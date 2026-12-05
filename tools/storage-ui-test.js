@@ -277,7 +277,8 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     const fr = await tabOn();
     check("Plan on the fridge's own tab: its room's plan, the fridge selected", fr === "Kitchen rack" && await R(".pturn").count() === 1, fr);
     const pcs = await R(".pi").count();
-    await R("[data-act=addsec][data-t=box]").click(); await p.waitForTimeout(200); await R("[data-act=addsec][data-t=loose]").click(); await p.waitForTimeout(300);
+    check("the plan's one + Add menu holds storage and the room; the view bar has no extra add buttons", (await R(".addm [data-act=adddoor]").count()) === 1 && (await R("[data-act=boxform]").count()) === (await R(".addm [data-act=boxform]").count()));
+    await R(".addm summary").click(); await R("[data-act=addsec][data-t=box]").click(); await p.waitForTimeout(200); await R(".addm summary").click(); await R("[data-act=addsec][data-t=loose]").click(); await p.waitForTimeout(300);
     check("a rack's plan takes an empty box and loose bottles, beside the rack", await R(".pi").count() === pcs + 2, pcs);
     await R("[data-act=view][data-v='2d']").click(); await p.waitForTimeout(300);
     const loose = await ev(() => { const z = document.getElementById("planner").shadowRoot.querySelector(".zone.loose"); return z && { n: z.querySelectorAll(".sl").length, lid: !!z.querySelector("[data-act=boxtoggle]") }; });

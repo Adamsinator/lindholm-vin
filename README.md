@@ -593,9 +593,12 @@ It is in all four languages, like the page around it, the tours and the front pa
   drawn there as one cabinet, on the plan and in 3D; once it stands somewhere, *Plan* on its tab shows that room with
   it selected (until then it asks where it stands). The selected item has a bar with ⟲ ⟳ to turn
   it, as well as dragging and *R*.
+- **One + Add menu:** the plan's toolbar is one row (room, name, size, *+ Add*, *Tidy up*); *+ Add* holds the
+  storage for that room (rack, bin cabinet, wall niches, empty box, loose bottles, a case you bought) and the room
+  itself (door, another room, hallway).
 - **Boxes and loose bottles:** a rack's or cellar's plan adds an empty box (6 places, *Size* makes it more) or
   loose bottles (a `case` zone with `loose: 1`: places with no box, no lid and no stacking, drawn dashed on the plan
-  and as bare bottles in 3D); *Customize* adds several, and the wizard's rack card asks for both. *Add a case you
+  and as bare bottles in 3D); *Customize* adds several, and the wizard's rack card asks for both. *A case you
   bought* is the other thing: a new case of one wine, added to the cellar too.
 - **Many bottles at once:** *Select several* › *Select all*, tap the few that are right to leave them out, *Take
   out*: they wait under *Not placed yet*.
