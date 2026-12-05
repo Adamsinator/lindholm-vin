@@ -590,7 +590,7 @@ It is in all four languages, like the page around it, the tours and the front pa
 - **The plan:** a fridge stands in a room of a rack or cellar (`at: {sid, room, x, z, a}` on the fridge's store),
   drawn there as one cabinet; its own *Plan* tab asks where it stands. The selected item has a bar with ⟲ ⟳ to turn
   it, as well as dragging and *R*.
-- **Help:** a *?* by the title opens *How do I…* (placing, sizes, depth, the plan, moving, the cellar, undo), and
+- **Help:** a *?* by the title opens *How do I…* (placing, sizes, depth, the plan, moving, the cellar, deleting or starting over, undo), and
   small *?*s by the views, a free place, *Customize* and *Size* open their topic.
 - **The rest of the site knows:** app.js reads the saved layout itself (`stgInfo()`, matching wines as `syncWines`
   does), so the cellar's list shows each wine's place as a pin (*Show it in Storage*, which opens the page with its

@@ -45,10 +45,10 @@ h4{font:600 16px/1.3 var(--serif);margin:0 0 8px}
 .tab.on{background:var(--sel);border-color:var(--sel);color:#fff}
 .tab.on small{color:#F4DDE2}
 .tab.add{justify-content:center;color:var(--accent);border-style:dashed;background:transparent}
-.work{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:28px;align-items:start}
-.side{position:sticky;top:12px;display:grid;gap:14px;max-height:calc(100vh - 24px);overflow:auto;padding:2px}
-.panel,.find{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.find label{font:600 20px/1.2 var(--serif);display:block;margin-bottom:8px}
+.work{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,26vw,340px);gap:20px;align-items:start}
+.side{position:sticky;top:12px;display:grid;gap:10px;font-size:15px;max-height:calc(100vh - 24px);overflow:auto;padding:2px}
+.panel,.find{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.side .panel,.side .find{padding:12px 14px}.side h2{font-size:20px}.side .m{font-size:13px}.side .chips{gap:5px;margin-top:8px}.side .chip{font-size:13px;min-height:30px;padding:3px 9px;gap:5px}.side .chip small{font-size:12px}
+.find label{font:600 18px/1.2 var(--serif);display:block;margin-bottom:6px}
 .qrow{display:flex;gap:8px}
 input,select{font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line2);border-radius:8px;background:var(--field);color:var(--ink);width:100%}
 input[type=checkbox],input[type=radio]{width:18px;height:18px;padding:0;accent-color:var(--accent)}
@@ -261,16 +261,16 @@ kbd{font:13px ui-monospace,Menlo,monospace;background:var(--hover);border:1px so
 .row>span{display:block}
 .price{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:10px}
 .price input{width:8.5em}
-.bigv{font:600 30px/1.1 var(--serif);margin:.3em 0 0!important;font-variant-numeric:tabular-nums}
+.bigv{font:600 24px/1.1 var(--serif);margin:.3em 0 0!important;font-variant-numeric:tabular-nums}
 .wl li .v{min-width:5.5em;text-align:right}
 .zc{display:grid;gap:6px}
 .zc .nmi{font:600 20px var(--serif);padding:6px 10px}
 .zc .nti{font-size:15px;padding:6px 10px}
-.plan{position:relative;height:min(66vh,620px);min-height:260px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.plan{position:relative;height:min(76vh,820px);min-height:260px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
 .plan svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
 .plan .pi{cursor:grab}
 .plan text{fill:var(--ink)}.plan .pill{fill:var(--panel);stroke:var(--line2)}.plan .pill+text{fill:var(--ink)}
-.pmsg{display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+.pmsg{display:grid;place-items:center;padding:32px 24px;height:auto;min-height:220px;text-align:center;color:var(--mute)}
 .ptools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .ptools label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute);white-space:nowrap}
 .ptools input{width:5.2em;padding:6px 8px}
@@ -841,7 +841,7 @@ function planHtml(s){
   <div class="plan"><svg id="psvg" role="img" aria-label="${esc(_t('Floor plan of {0}',s.name))}"></svg>${(()=>{const o=zsel&&zmap.get(zsel);return o&&o.s===s?`<div class="pturn"><b>${esc(o.z.name)}</b><button data-act="zrot" data-z="${o.z.id}" data-v="90" aria-label="${_t('Turn left')}" title="${_t('Turn left')}">⟲</button><button data-act="zrot" data-z="${o.z.id}" data-v="-90" aria-label="${_t('Turn right')}" title="${_t('Turn right')}">⟳</button>${o.z.type!=='cab'?`<button data-act="zfront" data-z="${o.z.id}">${_t('Bottles')}</button>`:`<button data-act="tab" data-id="${o.z.fs.id}">${_t('Open')}</button>`}</div>`:''})()}<div class="pz"><button data-act="pzin" aria-label="${_t('Zoom in')}">+</button><button data-act="pzout" aria-label="${_t('Zoom out')}">−</button><button data-act="pzfit">${_t('Fit')}</button></div></div>
   <p class="m">${coarse?_t('Pinch to zoom. One finger on the floor scrolls the page, or pans once zoomed in. Tap a rack to select it, then drag it, or press and hold any rack to pick it up.'):_t('Drag racks, bins, boxes and doors. Ctrl or ⌘ + scroll, or pinch on a trackpad, zooms; drag the floor to pan; double-click to zoom in.')} ${_t('Items snap to walls and line up with each other; drag a room by its name bar.')}${coarse?'':' '+_t('Arrow keys nudge the selected rack, R turns it.')}</p>`}
 let planFz=null;
-function planM(s,svg){if(planFz&&planFz.sid===s.id)return{...planFz,rc:svg.getBoundingClientRect()};const B=floorBox(s),pad=.8,bw=B.x1-B.x0+2*pad,bh=B.z1-B.z0+2*pad+.2,rc=svg.getBoundingClientRect(),k0=Math.min(rc.width/bw,rc.height/bh)||60,Z=PZ[s.id]||{s:1},cx=Z.cx??(B.x0+B.x1)/2,cz=Z.cz??(B.z0+B.z1)/2+.1;
+function planM(s,svg){if(planFz&&planFz.sid===s.id)return{...planFz,rc:svg.getBoundingClientRect()};const B=floorBox(s),pad=Math.min(.8,Math.max(.35,.06*Math.max(B.x1-B.x0,B.z1-B.z0))),bw=B.x1-B.x0+2*pad,bh=B.z1-B.z0+2*pad+.2,rc=svg.getBoundingClientRect(),k0=Math.min(rc.width/bw,rc.height/bh)||60,Z=PZ[s.id]||{s:1},cx=Z.cx??(B.x0+B.x1)/2,cz=Z.cz??(B.z0+B.z1)/2+.1;
   return{B,bw,bh,rc,k0,Z,cx,cz,k:k0*Z.s}}
 const toWorld=(M,x,y)=>({x:M.cx+(x-M.rc.left-M.rc.width/2)/M.k,z:M.cz+(y-M.rc.top-M.rc.height/2)/M.k});
 function setZoom(s,ns,px,py){const svg=$('#psvg');if(!svg)return;const M=planM(s,svg);ns=Math.max(.6,Math.min(14,ns));
@@ -966,6 +966,7 @@ function helpTopics(){return [
  ['find',_t('Find a bottle, or room for new ones'),`<p>${_t('Type in Find a bottle: the matches light up in gold and the list says where they are; tap one to go there. Room for … bottles? shows the sections with that many free places together.')}</p>`],
  ['move',_t('Move, take out or drink bottles'),`<ul><li>${_t('Tap a bottle, then Move and tap where it goes (a full place swaps). On a computer you can drag it.')}</li><li>${_t('Select several picks more bottles at once; Ctrl/⌘-click and Shift-click do too.')}</li><li>${_t('Take out puts a bottle in Not placed. Drunk it marks it drunk in the cellar as well.')}</li></ul>`],
  ['cellar',_t('Between the cellar and storage'),`<p>${_t('A bottle’s panel has Open it in the cellar. In the cellar, a wine that has a place here shows a pin with where it is; tap it to come straight here. Bottles you drink or buy in the cellar leave or join storage by themselves.')}</p>`],
+ ['del',_t('Delete a storage, or start over'),`<p>${_t('To delete one fridge, rack or cellar: open its tab, tap Customize, then Delete storage (tap twice). Its bottles go back to Not placed yet; your cellar list is not touched.')}</p><p>${_t('To start over: tap + Add storage, set up what you have, and pick Replace everything at the bottom. Untick “Put my … unplaced bottles in them” to place each bottle yourself.')}</p><p>${_t('Empty all places (next to Delete storage) keeps the storage and takes its bottles out. Undo brings any of it back.')}</p>`],
  ['undo',_t('Undo and backups'),`<p>${_t('Every change can be undone (the arrow in the head, or Ctrl/⌘ + Z); History lists them. Backups keeps copies in this browser, and your layout is saved with your account.')}</p>`]]}
 function helpHtml(){if(!helpT)return '';return `<div class="help" role="region" aria-label="${_t('Help')}"><div class="hh"><h3>${_t('How do I…')}</h3><button class="b sm" data-act="help">${_t('Close')}</button></div>${helpTopics().map(([k,t,b])=>`<details data-h="${k}"${helpT===k?' open':''}><summary>${t}</summary>${b}</details>`).join('')}</div>`}
 

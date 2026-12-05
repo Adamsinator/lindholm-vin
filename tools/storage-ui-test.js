@@ -273,7 +273,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     const tr2 = await ev(() => document.getElementById("planner").shadowRoot.querySelector('.pi[data-pz^="F"]').getAttribute("transform"));
     check("…and the bar turns it", tr2 && tr2 !== cab.tr, tr2);
     await R("#helpBtn").click(); await p.waitForTimeout(200);
-    check("the ? opens How do I… with its topics", (await R(".help details").count()) >= 8);
+    check("the ? opens How do I… with its topics, deleting and starting over among them", (await R(".help details").count()) >= 9 && (await R(".help details[data-h=del]").count()) === 1);
     check("demo: no page errors", !errs.length, errs.join(" | "));
     await ctx.close();
   }
