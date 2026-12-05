@@ -566,7 +566,9 @@ It is in all four languages, like the page around it, the tours and the front pa
   place; a new one waits under *Not placed yet*. *Drunk* on the Storage page marks it drunk in the cellar, and a wine
   added there is added to the cellar. It opens only once the cellar has loaded, so an empty list is never taken
   for "everything drunk".
-- **Saving:** the layout is JSON in a `Lager` tab (`storage`/`setstorage`), written a second after the last change,
+- **Saving:** the layout is JSON in a `Lager` tab (`storage`/`setstorage`), written after a 3-second pause in the
+  work (and at once on leaving the page or the tab), without the site's waiting mark (`cellar-qol.js` leaves
+  `setstorage` out),
   in 40,000-character parts, at most 4 MB. Each save carries the version it started from; if another device saved
   in between, the server says `stale-storage`, the page shows that device's layout and asks to redo the change.
   An encrypted cellar keeps `Lager` among its sealed tabs (`vault.js`), so the server never sees it.
@@ -588,12 +590,20 @@ It is in all four languages, like the page around it, the tours and the front pa
   or *staggered* (half a bottle over, as most fridges stack them), drawn back row first and named "behind" / "row 3
   from the front"; the setup wizard asks for both.
 - **The plan:** a fridge stands in a room of a rack or cellar (`at: {sid, room, x, z, a}` on the fridge's store),
-  drawn there as one cabinet; its own *Plan* tab asks where it stands. The selected item has a bar with ⟲ ⟳ to turn
+  drawn there as one cabinet, on the plan and in 3D; once it stands somewhere, *Plan* on its tab shows that room with
+  it selected (until then it asks where it stands). The selected item has a bar with ⟲ ⟳ to turn
   it, as well as dragging and *R*.
+- **Boxes and loose bottles:** a rack's or cellar's plan adds an empty box (6 places, *Size* makes it more) or
+  loose bottles (a `case` zone with `loose: 1`: places with no box, no lid and no stacking, drawn dashed on the plan
+  and as bare bottles in 3D); *Customize* adds several, and the wizard's rack card asks for both. *Add a case you
+  bought* is the other thing: a new case of one wine, added to the cellar too.
+- **Many bottles at once:** *Select several* › *Select all*, tap the few that are right to leave them out, *Take
+  out*: they wait under *Not placed yet*.
 - **Help:** a *?* by the title opens *How do I…* (placing, sizes, depth, the plan, moving, the cellar, deleting or starting over, undo), and
   small *?*s by the views, a free place, *Customize* and *Size* open their topic.
 - **The rest of the site knows:** app.js reads the saved layout itself (`stgInfo()`, matching wines as `syncWines`
-  does), so the cellar's list shows each wine's place as a pin (*Show it in Storage*, which opens the page with its
+  does), so the cellar's list shows each wine's place as a pin (a wine's own row and the sommelier get the exact places:
+  "Rack: row C, column 5", "Wine fridge › Upper zone: shelf 2, no. 3, behind") (*Show it in Storage*, which opens the page with its
   bottles selected), as does a wine's own row. The sommelier gets the places as locations, and `ctx.storage` (the
   sections with what's free, what waits for a place) answers "where is there room for 6 bottles?", "where should I
   put the Leflaive?" (next to its own, else a fridge for white and bubbles) and "what is not placed?" in four

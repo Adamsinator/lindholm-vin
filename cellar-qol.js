@@ -224,7 +224,7 @@ $("selDrink").addEventListener("click", async ()=>{
    bottle, left, empties as the glass, right, fills, in ten steps) shows mid-screen until it's done. Only for what the
    person did (a call that starts within a second and a half of a click, a tap or Enter), not the quiet refreshes
    behind; only after a third of a second, so a quick answer shows none; and not while a progress line already says
-   what's happening. No words on screen; "One moment…" for screen readers. */
+   what's happening, nor for Storage's saves, which follow a pause in the work. No words on screen; "One moment…" for screen readers. */
 (()=>{
   const W = { da: "Et øjeblik…", fr: "Un instant…", de: "Einen Moment…" }, say = () => W[window.I18N && I18N.lang] || "One moment…";
   document.head.insertAdjacentHTML("beforeend", `<style>#busy{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:300;pointer-events:none;padding:10px 12px;background:var(--bg)}
@@ -232,6 +232,7 @@ $("selDrink").addEventListener("click", async ()=>{
   const el = document.createElement("div"); el.id = "busy"; el.setAttribute("role", "status"); el.hidden = true;
   document.body.appendChild(el);
   let act = 0, pending = 0, timer = 0;
+  const QUIET = new Set(["setstorage"]); // saves that run behind the person's work (Storage's layout), never a wait
   ["pointerdown", "keydown", "submit"].forEach(t => document.addEventListener(t, e => { if(t !== "keydown" || e.key === "Enter") act = Date.now(); }, true));
   // drawn afresh each time, so its ten steps start from an empty glass
   const show = () => { if(document.querySelector(".prog:not([hidden]), .spin-slow:not([hidden]), .sm-wait")) return;
@@ -239,7 +240,7 @@ $("selDrink").addEventListener("click", async ()=>{
   const hide = () => { clearTimeout(timer); el.hidden = true; el.innerHTML = ""; };
   const orig = window.api;
   window.api = async function(...a){
-    const mine = Date.now() - act < 1500;
+    const mine = Date.now() - act < 1500 && !(a[0] && QUIET.has(a[0].action));
     if(mine && !pending++) timer = setTimeout(show, 350);
     try{ return await orig.apply(this, a); }
     finally{ if(mine && !--pending) hide(); }
