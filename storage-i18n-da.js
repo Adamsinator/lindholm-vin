@@ -120,6 +120,7 @@ STORAGE_I18N.da = {
 "Door in {0}: {1} cm wide": "Dør i {0}: {1} cm bred",
 "Door, {0} cm. Drag along the walls.": "Dør, {0} cm. Træk den langs væggene.",
 "Doorway": "Døråbning",
+"See it in {0}": "Se det i {0}",
 "Double, 1.6 m": "Dobbelt, 1,6 m",
 "Drag a bottle": "Træk en flaske",
 "Drag in Plan": "Træk i Plan",

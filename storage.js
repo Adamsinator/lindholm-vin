@@ -356,7 +356,7 @@ const HTML = _t => `
       <div id="mbar" hidden></div>
       <div id="bar" class="bar"></div>
       <div id="s2d"></div>
-      <div id="s3d" class="s3" hidden><div class="cv"></div><div class="tip" hidden></div><div class="msg">${_t('Loading 3D…')}</div><div class="ctl"><button class="b sm" data-act="cam" data-v="door">${_t('Doorway')}</button><button class="b sm" data-act="cam" data-v="top">${_t('From above')}</button><button class="b sm" data-act="cam" data-v="fit">${_t('Overview')}</button><button class="b sm" data-act="walls">${_t('Low walls')}</button></div><div class="hint">${_t('Drag to turn, pinch or scroll to zoom, right-drag or Shift-drag to pan')}</div><div class="sheet" hidden></div></div>
+      <div id="s3d" class="s3" hidden><div class="cv"></div><div class="tip" hidden></div><div class="msg">${_t('Loading 3D…')}</div><div class="ctl"><button class="b sm" data-act="cam" data-v="door">${_t('Doorway')}</button><button class="b sm" data-act="cam" data-v="top">${_t('From above')}</button><button class="b sm" data-act="cam" data-v="fit">${_t('Overview')}</button><button class="b sm" data-act="walls">${_t('Low walls')}</button><button class="b sm pri" data-act="host3" hidden></button></div><div class="hint">${_t('Drag to turn, pinch or scroll to zoom, right-drag or Shift-drag to pan')}</div><div class="sheet" hidden></div></div>
     </section>
     <aside class="side">
       <div class="find">
@@ -1484,6 +1484,7 @@ R.addEventListener('click',e=>{R.querySelectorAll('details.more[open]').forEach(
     case 'zzoom':UI.view='3d';saveUI();render();fly3(d.z);break;
     case 'hostgo':{const f=S.stores.find(x=>x.id===d.f),[sid,rid]=($('#hostsel').value||'').split('|'),h=S.stores.find(x=>x.id===sid);if(!f||!h)break;
       act(_t('Put {0} in {1}',f.name,h.name),()=>{ensurePlan(h);const R=h.rooms.find(r=>r.id===rid)||h.rooms.find(r=>!isHall(r))||h.rooms[0];f.at={sid:h.id,room:R.id};ensurePlan(h);S.cur=h.id;UI.view='plan';zsel='F'+f.id;multi.clear();emptySel=null});saveUI();break}
+    case 'host3':{const f=cur(),h=hostOf(f);if(!h)break;S.cur=h.id;UI.view='3d';saveUI();zsel='F'+f.id;multi.clear();emptySel=null;save();render();break}
     case 'hostplan':{const f=S.stores.find(x=>x.id===d.f),h=hostOf(f);if(!h)break;S.cur=h.id;UI.view='plan';saveUI();zsel='F'+f.id;multi.clear();emptySel=null;save();render();break}
     case 'unhost':{const f=S.stores.find(x=>x.id===d.f);if(!f||!f.at)break;act(_t('Took {0} off the plan',f.name),()=>{delete f.at;if(zsel==='F'+f.id)zsel=null});break}
     case 'zplan':UI.view='plan';saveUI();zsel=d.z;render();break;
@@ -1684,6 +1685,7 @@ function tileTex(dark){const c=document.createElement('canvas');c.width=256;c.he
 const wallMode=s=>UI.walls||(roomsOf(s).length>1?'low':'up');
 function build3(s){
   const wb=R.querySelector('#s3d [data-act=walls]');if(wb){wb.hidden=s.kind==='fridge';wb.textContent=wallMode(s)==='up'?_t('Low walls'):_t('Full walls')}
+  const hb=R.querySelector('#s3d [data-act=host3]'),hh=hostOf(s);if(hb){hb.hidden=!hh;hb.textContent=hh?_t('See it in {0}',hh.name):''}
   const key=s.id+'|'+JSON.stringify(s.rooms||s.room||0)+'|'+wallMode(s)+'|'+s.zones.map(z=>z.id+':'+z.rows+'x'+z.cols+'x'+(z.k||1)+'x'+z.slots.length+(z.closed?'c':'')+z.name+(z.pl?z.pl.x+','+z.pl.z+','+z.pl.a:'')).join(',')+'|'+guests(s).map(g=>g.id+':'+g.room+':'+g.pl.x+','+g.pl.z+','+g.pl.a).join(',');if(G.key===key)return;G.key=key;
   const T=G.T;if(G.grp){G.sc.remove(G.grp);G.grp.traverse(o=>{if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}})}
   const grp=new T.Group();G.grp=grp;G.sc.add(grp);const{its,room}=lay3(s);G.its=its;G.room=room;

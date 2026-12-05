@@ -272,6 +272,14 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R(".pturn [data-act=zrot][data-v='90']").click(); await p.waitForTimeout(250);
     const tr2 = await ev(() => document.getElementById("planner").shadowRoot.querySelector('.pi[data-pz^="F"]').getAttribute("transform"));
     check("…and the bar turns it", tr2 && tr2 !== cab.tr, tr2);
+    const fid = await ev(() => document.getElementById("planner").shadowRoot.querySelector('.pi[data-pz^="F"]').dataset.pz.slice(1));
+    await R("[data-act=view][data-v='3d']").click(); await p.waitForTimeout(300); await R(`#tabs [data-act=tab][data-id="${fid}"]`).click(); await p.waitForTimeout(1500);
+    const h3 = R("#s3d [data-act=host3]");
+    check("the fridge's own 3D offers its room: See it in Kitchen rack", await h3.isVisible() && /See it in Kitchen rack/.test(await h3.textContent()), await h3.textContent());
+    await h3.click(); await p.waitForTimeout(1200);
+    const v3 = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on b").textContent, s3: !r.querySelector("#s3d").hidden, btn: r.querySelector("#s3d [data-act=host3]").hidden }; });
+    check("…and it opens that room in 3D, the fridge standing there", v3.tab === "Kitchen rack" && v3.s3 && v3.btn, JSON.stringify(v3));
+    await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(250);
     const tabOn = () => ev(() => document.getElementById("planner").shadowRoot.querySelector(".tab.on b").textContent);
     await R("#tabs [data-act=tab]").last().click(); await p.waitForTimeout(300);
     const fr = await tabOn();
