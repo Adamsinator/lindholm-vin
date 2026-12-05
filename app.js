@@ -2402,12 +2402,12 @@ function storeNote(){ let seen = true; try{ seen = localStorage.getItem(STORE_KE
   $("storeNote").hidden = !cfg.user || isBiz() || !tourSeen() || seen || !$("tips").hidden || location.hash === "#storage"; }
 function storeSeen(){ try{ localStorage.setItem(STORE_KEY(), "1"); }catch(e){} $("storeNote").hidden = true; }
 function storageTour(){ storeSeen(); if(location.hash !== "#storage"){ location.hash = "#storage"; route(); } // route now: stgLoading is set below
-  (stgLoading || Promise.resolve()).then(()=>window.TOUR ? null : loadJS("tour.js?v=3"))
+  (stgLoading || Promise.resolve()).then(()=>window.TOUR ? null : loadJS("tour.js?v=4"))
     .then(()=>{ if(STG && !$("pageStorage").hidden) setTimeout(()=>TOUR.start(0, "storage"), 120); }) // after the planner's first draw
     .catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
 $("storeGo").addEventListener("click", storageTour);
 $("storeNo").addEventListener("click", storeSeen);
-function startTour(){ $("tourNote").hidden = true; (window.TOUR ? Promise.resolve() : loadJS("tour.js?v=3")).then(()=>TOUR.start()).catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
+function startTour(){ $("tourNote").hidden = true; (window.TOUR ? Promise.resolve() : loadJS("tour.js?v=4")).then(()=>TOUR.start()).catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
 ["tipsTour","tourGo","tourBtn"].forEach(id=>$(id).addEventListener("click", startTour));
 $("tourNo").addEventListener("click", ()=>{ try{ localStorage.setItem(TOUR_KEY(), "1"); }catch(e){} $("tourNote").hidden = true; });
 
@@ -4541,20 +4541,41 @@ function openStorage(){
   if(stgLoading) return;
   const spin = $("stSpin"); spin.hidden = false; spin.textContent = tr("Opening your storage…");
   const user = cfg.user;
-  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=1"), api({action:"storage"})]).then(([, res])=>{
+  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=2"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
     if(cfg.user !== user) return; // logged out meanwhile
-    // a new element each time: the planner of a member who logged out here stays with them
-    const old = $("stHost"), el = document.createElement("div"); el.id = "stHost"; old.replaceWith(el);
-    const mine = p => cfg.user === user ? api(p) : Promise.reject(new Error("signed-out")); // never another member's save
-    const refresh = res => { WINES = normalize(res.wines); renderOverview(); renderTable(); renderEnjoyed(); };
-    STG = STORAGE.mount(el, { user, wines: ()=>WINES, api: mine, layout: res.storage || "", sver: res.sver || 0,
-      drink: async list => { let r = null; for(const x of list) r = await mine({action:"drink", row:x.row, qty:x.n}); if(r) refresh(r); },
-      add: async wine => { refresh(await mine({action:"add", wine:{...wine, acquired: todayStr()}})); },
-      show: row => { const w = WINES.find(x=>x.row===row); if(!w) return; location.hash = ""; setTimeout(()=>showWine(w), 60); },
-      tour: storageTour });
-    STG_USER = user; STG_DIRTY = false; spin.hidden = true;
+    mountStorage(user, res); spin.hidden = true;
   }).catch(err=>{ spin.textContent = tr("Couldn't open your storage: {0}", errText(err)); }).finally(()=>{ stgLoading = null; });
 }
+// the planner's own texts in the page's language (storage-i18n-da.js and so on; English is built in)
+const stgLang = () => { const l = window.I18N && I18N.lang; return ["da","de","fr"].includes(l) ? l : "en"; };
+const stgDict = () => { const l = stgLang(); return l === "en" || (window.STORAGE_I18N && STORAGE_I18N[l]) ? null : loadJS(`storage-i18n-${l}.js?v=1`); };
+function mountStorage(user, res){
+  // a new element each time: the planner of a member who logged out here stays with them
+  const old = $("stHost"), el = document.createElement("div"); el.id = "stHost"; old.replaceWith(el);
+  const mine = p => cfg.user === user ? api(p) : Promise.reject(new Error("signed-out")); // never another member's save
+  const refresh = res => { WINES = normalize(res.wines); renderOverview(); renderTable(); renderEnjoyed(); };
+  STG = STORAGE.mount(el, { user, lang: stgLang(), wines: ()=>WINES, api: mine, layout: res.storage || "", sver: res.sver || 0,
+    drink: async list => { let r = null; for(const x of list) r = await mine({action:"drink", row:x.row, qty:x.n}); if(r) refresh(r); },
+    add: async wine => { refresh(await mine({action:"add", wine:{...wine, acquired: todayStr()}})); },
+    show: row => { const w = WINES.find(x=>x.row===row); if(!w) return; location.hash = ""; setTimeout(()=>showWine(w), 60); },
+    tour: storageTour });
+  STG_USER = user; STG_DIRTY = false;
+}
+// another language: the planner is drawn again in it, from the layout it holds (its save finished first, so the
+// version it was given is the server's); its undo history starts over
+let stgRelang = null, stgRelangAgain = false;
+async function relangStorage(){
+  if(stgRelang){ stgRelangAgain = true; return; }
+  const old = STG, user = STG_USER; if(!old) return;
+  stgRelang = (async ()=>{
+    try{ old.flush(); }catch(e){}
+    for(let i = 0; i < 50 && old.pending(); i++) await new Promise(r => setTimeout(r, 200));
+    await stgDict();
+    if(STG !== old || cfg.user !== user) return;
+    const st = old.state(); mountStorage(user, { storage: st.layout, sver: st.sver });
+  })().catch(()=>{}).finally(()=>{ stgRelang = null; if(stgRelangAgain){ stgRelangAgain = false; relangStorage(); } });
+}
+if(window.I18N) I18N.onChange(relangStorage);
 // the cellar changed (a bottle drunk or bought, another device's save): the storage follows, now or when it next opens
 function storageFollows(){ if(!STG) return; if($("pageStorage").hidden) STG_DIRTY = true; else STG.cellarChanged(); }
 function dropStorage(){ if(STG) try{ STG.flush(); }catch(e){} STG = null; STG_USER = "";

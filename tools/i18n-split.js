@@ -21,8 +21,9 @@ const cellarStart = refs(rd("index.html")).concat("app.js", ...refs(rd("app.js")
 const others = reach(html.filter(f => f !== "index.html").flatMap(f => refs(rd(f))));
 const cellarOnly = [...reach(cellarStart)].filter(f => !others.has(f) && f !== "i18n.js");
 // big data that never holds a UI word: left out of the search to keep it quick; and storage.js, the storage planner,
-// whose words are its own English (storage-demo.html loads it too, but it never asks a dictionary)
-const corpus = html.filter(f => f !== "index.html").concat(js.filter(f => !cellarOnly.includes(f) && f !== "storage.js" && !/^atlas-[a-z]+(-(topo|ld|dem|geol|wx|bld|own))?\.js$/.test(f) && fs.statSync(path.join(R, f)).size < 3e6))
+// whose words have their own dictionaries (storage-i18n-da.js and so on; i18n-test checks those are complete), and its
+// demo page's storage-demo.js, which carries its few words in all four languages itself
+const corpus = html.filter(f => f !== "index.html").concat(js.filter(f => !cellarOnly.includes(f) && f !== "storage.js" && f !== "storage-demo.js" && !/^atlas-[a-z]+(-(topo|ld|dem|geol|wx|bld|own))?\.js$/.test(f) && fs.statSync(path.join(R, f)).size < 3e6))
   .map(f => rd(f)).join("\n");
 const ent = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // as a whole: "Red" isn't mentioned by "Reduce" (a word boundary where the text starts or ends with a letter or digit)

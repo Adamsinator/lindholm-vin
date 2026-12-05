@@ -73,6 +73,21 @@ for (const l of ["de", "fr"]) {
   check(`vintage notes ${l}: all ${Object.keys(V.da).length}`, !miss.length, miss.slice(0, 3).join(" | "));
 }
 
+// the storage planner's own dictionaries: every text storage.js shows (tools/storage-i18n-keys.js finds them), with the
+// same {0} {1} … as the English, and nothing left over from texts that are gone
+{ const { keys } = require("./storage-i18n-keys.js"), K = keys(), w = { STORAGE_I18N: {} }; w.window = w;
+  const ph = s => (s.match(/\{\d\}/g) || []).sort().join();
+  for (const l of ["da", "de", "fr"]) {
+    const f = path.join(__dirname, "..", `storage-i18n-${l}.js`);
+    new Function("window", "STORAGE_I18N", fs.readFileSync(f, "utf8"))(w, w.STORAGE_I18N);
+    const D = w.STORAGE_I18N[l] || {}, miss = K.filter(k => !(k in D)), extra = Object.keys(D).filter(k => !K.includes(k)),
+      bad = Object.keys(D).filter(k => ph(k) !== ph(D[k]) || !String(D[k]).trim());
+    check(`storage planner, ${l}: all ${K.length} texts translated`, !miss.length, miss.slice(0, 8).join(" | "));
+    check(`storage planner, ${l}: no texts it no longer has`, !extra.length, extra.slice(0, 8).join(" | "));
+    check(`storage planner, ${l}: the same {0} {1} … as the English, none empty`, !bad.length, bad.slice(0, 8).join(" | "));
+  }
+}
+
 const n = results.filter(Boolean).length;
 console.log(`\n${n}/${results.length} passed`);
 process.exit(n === results.length ? 0 : 1);

@@ -6,6 +6,7 @@
 //   • another device's save wins over a stale one, with a note; logging out drops the planner
 //   • the what's-new note for a member who knows the page, its "Show me" (the storage tour, 7 steps), the intro tour's
 //     stop on Storage, and the front page's card that leads to storage-demo.html (which runs on its own)
+//   • the planner in Danish, German and French (storage-i18n-*.js): a language picked while it's open draws it again
 //   node tools/run-tests.js storage-ui
 "use strict";
 const { chromium } = require("./pw");
@@ -133,6 +134,39 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await ctx.close();
   }
   {
+    // the planner in the member's language: its own dictionaries (storage-i18n-*.js), loaded with it; another language
+    // picked while it's open draws it again in that one, from the layout it holds, without asking the server
+    // a new member, so the starter fridge and its zones are named in Danish (names already given stay as they are: they're the member's)
+    const { ctx, p, errs, LOG } = await session(b, { seen: true });
+    await p.evaluate(() => I18N.setLang("da")); await p.waitForTimeout(300);
+    await openStorage(p);
+    const texts = () => p.evaluate(() => { const out = new Set(), walk = n => { if (n.nodeType === 11) { n.childNodes.forEach(walk); return; }
+      if (n.nodeType === 3) { const t = n.textContent.trim(); if (t) out.add(t); return; } if (n.nodeType !== 1 || n.hidden || n.tagName === "STYLE") return;
+      for (const a of ["aria-label", "title", "placeholder"]) if (n.getAttribute(a)) out.add(n.getAttribute(a)); n.childNodes.forEach(walk); };
+      walk(document.getElementById("stHost").shadowRoot); return [...out]; });
+    const english = async l => { const D = await p.evaluate(l => STORAGE_I18N[l], l); return (await texts()).filter(t => D[t] !== undefined && D[t] !== t); };
+    const da = { h: await p.textContent("#stHost >> h1"), edit: await p.textContent("#stHost >> #editBtn"), eng: await english("da") }; // the setup wizard is open
+    await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(1800); da.eng.push(...await english("da"));
+    await clickIn(p, "[data-act=view][data-v=plan]"); await p.waitForTimeout(300); da.eng.push(...await english("da"));
+    check("in Danish: the planner's own texts are Danish (Lager, Tilpas), its starter fridge too, none left in English", da.h === "Lager" && da.edit === "Tilpas" && !da.eng.length
+      && (await stats(p)).placed === 12 && /Vinkøleskab/.test(await p.textContent("#stHost >> #tabs")), JSON.stringify(da));
+    const before = await stats(p), saves = LOG.filter(a => a === "setstorage").length, gets = LOG.filter(a => a === "storage").length;
+    await p.evaluate(() => I18N.setLang("de")); await p.waitForFunction(() => { const r = document.getElementById("stHost").shadowRoot; return r && r.getElementById("editBtn").textContent === "Anpassen"; }, null, { timeout: 10000 }).catch(() => {});
+    const after = await stats(p), de = { edit: await p.textContent("#stHost >> #editBtn"), eng: await english("de") };
+    check("…German picked while it's open: drawn again in German, the same layout, not fetched again", de.edit === "Anpassen" && !de.eng.length && after.placed === before.placed && after.sver === before.sver
+      && LOG.filter(a => a === "storage").length === gets, JSON.stringify({ de, before, after }));
+    await clickIn(p, "[data-act=view][data-v=\"2d\"]"); await p.waitForTimeout(200);
+    await clickIn(p, ".sl[data-f], .cub, [data-act=openzone]"); await p.waitForTimeout(300);
+    await p.evaluate(() => I18N.setLang("da")); await p.waitForTimeout(1500);
+    await clickIn(p, "#editBtn"); await p.waitForTimeout(200); await clickIn(p, "#editBtn"); await p.waitForTimeout(1600);
+    check("…a change after that saves without a clash", LOG.filter(a => a === "setstorage").length >= saves && !(await p.evaluate(() => STG.pending())) && (await stats(p)).sver >= after.sver);
+    await p.evaluate(() => storageTour()); await p.waitForSelector(".tour-card", { timeout: 8000 });
+    let h = []; for (let i = 0; i < 7; i++) { const st = await state(p); h.push(st && st.h); await p.click(".tour-card .primary").catch(() => {}); await p.waitForTimeout(400); }
+    check("…its tour in Danish names the Danish buttons (Tilpas)", h.includes("Tilpas") && h.includes("Forfra, Plan og 3D"), h.join(" · "));
+    check("languages: no page errors", !errs.length, errs.join(" | "));
+    await p.evaluate(() => I18N.setLang("en")); await ctx.close();
+  }
+  {
     // an encrypted account: the layout is one of the vault's tabs, sealed in the browser; the server never sees it plain
     const gas = H({ Ark1: [HEAD, ...ROWS] }, { settings: { OWNER_USER: "adam", OWNER_PASSWORD: "owner-pass-1" } }); gas.run("makeOwner()");
     const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } }), errs = [];
@@ -167,6 +201,13 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("storage-demo.html: the sample cellar with its four storages", demo === 4, demo);
     await p.locator("#planner").locator('[data-act=view][data-v="3d"]').click(); await p.waitForTimeout(2500);
     check("…its 3D view draws (three.js from vendor/)", await p.evaluate(() => !!document.getElementById("planner").shadowRoot.querySelector("#s3d canvas")));
+    await p.goto(BASE + "storage-demo.html?lang=fr"); await p.waitForTimeout(800);
+    const fr = await p.evaluate(() => { const r = document.getElementById("planner").shadowRoot; return { lang: document.documentElement.lang, h: r.querySelector("h1").textContent,
+      cur: document.querySelector("#langs [aria-current]").textContent, cta: document.querySelector(".demohead .cta").textContent }; });
+    check("storage-demo.html?lang=fr: in French, the page around it too", fr.lang === "fr" && fr.h === "Planificateur de rangement" && fr.cur === "FR" && /cave/.test(fr.cta), JSON.stringify(fr));
+    await p.locator("#planner").locator("[data-act=import]").first().click(); await p.locator("#planner").locator("[data-act=impsample]").click(); await p.waitForTimeout(300);
+    const st = await p.evaluate(() => [...document.getElementById("planner").shadowRoot.querySelectorAll(".itab .stt")].map(s => s.className.split(" ")[1]).join(","));
+    check("…its example list is French, and finds the places as the English one does", st === "newz,zone,exact,exact,zone,zone,zone,newz,zone,none", st);
     check("the front page and the demo: no page errors", !errs.length, errs.join(" | "));
     await ctx.close();
   }
