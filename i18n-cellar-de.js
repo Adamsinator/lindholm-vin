@@ -1128,5 +1128,7 @@ Object.assign(window.I18N_DICT.de = window.I18N_DICT.de || {}, {
   "Draw your wine fridges, racks and cellar, and see where every bottle is, in 2D, on a floor plan or in 3D.": "Zeichnen Sie Ihre Weinkühlschränke, Regale und Ihren Keller, und sehen Sie, wo jede Flasche steht, in 2D, auf einem Grundriss oder in 3D.",
   "Show me": "Zeig es mir",
   "Opening your storage…": "Ihr Lager wird geöffnet…",
-  "Couldn't open your storage: {0}": "Ihr Lager ließ sich nicht öffnen: {0}"
+  "Couldn't open your storage: {0}": "Ihr Lager ließ sich nicht öffnen: {0}",
+  "Show it in Storage": "Im Lager zeigen",
+  "In Storage: {0}": "Im Lager: {0}"
 });

@@ -131,6 +131,22 @@ const SAY = {
   countOf: [" — {0}", " — {0}", " — {0}", " – {0}"],
   byStyle: ["By style: {0}.", "Fordelt på stil: {0}.", "Par style : {0}.", "Nach Stil: {0}."],
   where: ["Here's where they are:", "Her er de:", "Voici où ils sont :", "Hier liegen sie:"],
+  // Storage (ctx.storage: the planner's fridges, racks and rooms)
+  stNone: ["You haven't set up Storage yet. Open Storage to draw your fridges and racks, and I can tell you where every bottle is and where there's room.", "Du har ikke sat dit lager op endnu. Åbn Lager og tegn dine vinkøleskabe og reoler, så kan jeg fortælle, hvor hver flaske står, og hvor der er plads.", "Vous n'avez pas encore configuré votre rangement. Ouvrez Rangement pour dessiner vos armoires à vin et casiers ; je pourrai alors vous dire où se trouve chaque bouteille et où il reste de la place.", "Sie haben Ihr Lager noch nicht eingerichtet. Öffnen Sie Lager und zeichnen Sie Ihre Weinkühlschränke und Regale, dann kann ich Ihnen sagen, wo jede Flasche liegt und wo Platz ist."],
+  stFull: ["Every place in your storage is taken. Add a rack or a box in Storage, or make a section bigger.", "Alle pladser på dit lager er optaget. Tilføj en reol eller en kasse på Lager, eller gør en sektion større.", "Toutes les places de votre rangement sont prises. Ajoutez un casier ou une caisse dans Rangement, ou agrandissez une section.", "Alle Plätze in Ihrem Lager sind belegt. Fügen Sie unter Lager ein Regal oder eine Kiste hinzu, oder vergrößern Sie einen Bereich."],
+  stFor: ["For {0}:", "Til {0}:", "Pour {0} :", "Für {0}:"],
+  stSame: ["next to its own bottles: {0}", "ved siden af sine egne flasker: {0}", "à côté de ses bouteilles : {0}", "neben den eigenen Flaschen: {0}"],
+  stFit: ["room in {0} ({1} free)", "plads i {0} ({1} ledige)", "de la place dans {0} ({1} libres)", "Platz in {0} ({1} frei)"],
+  stNoFit: ["No section has {0} free places together; the most is in {1} ({2} free).", "Ingen sektion har {0} ledige pladser samlet; flest er der i {1} ({2} ledige).", "Aucune section n'a {0} places libres d'un seul tenant ; le plus est dans {1} ({2} libres).", "Kein Bereich hat {0} freie Plätze zusammen; die meisten hat {1} ({2} frei)."],
+  stRoom: ["Room for {0} bottles together:", "Plads til {0} flasker samlet:", "De la place pour {0} bouteilles ensemble :", "Platz für {0} Flaschen zusammen:"],
+  stOutK: ["{0} without a place", "{0} uden plads", "{0} sans place", "{0} ohne Platz"],
+  stFree1: ["{0} free", "{0} ledige", "{0} libres", "{0} frei"],
+  stFreeAll: ["Free places in your storage:", "Ledige pladser på dit lager:", "Places libres dans votre rangement :", "Freie Plätze in Ihrem Lager:"],
+  stFreeOf: ["{0} free of {1}", "{0} ledige af {1}", "{0} libres sur {1}", "{0} frei von {1}"],
+  stOut: ["Not placed in Storage yet, {0} in all:", "Endnu ikke placeret på lageret, {0} i alt:", "Pas encore placées dans le rangement, {0} en tout :", "Noch nicht im Lager platziert, insgesamt {0}:"],
+  stOutN: ["{0} still wait for a place; ask me “what is not placed?”", "{0} venter stadig på en plads; spørg mig “hvad er ikke placeret?”", "{0} attendent encore une place ; demandez-moi « qu'est-ce qui n'est pas placé ? »", "{0} warten noch auf einen Platz; fragen Sie mich „was ist nicht platziert?“"],
+  stOutNone: ["Every bottle in your cellar has a place in Storage.", "Alle flasker i din kælder har en plads på lageret.", "Chaque bouteille de votre cave a sa place dans le rangement.", "Jede Flasche Ihres Kellers hat einen Platz im Lager."],
+  stHow: ["To put one there: in Storage, tap a free place and type the wine's name.", "Sådan lægger du den der: tryk på en ledig plads på Lager, og skriv vinens navn.", "Pour l'y mettre : dans Rangement, touchez une place libre et tapez le nom du vin.", "So legen Sie sie dorthin: Tippen Sie unter Lager auf einen freien Platz und geben Sie den Namen des Weins ein."],
   noLoc: ["no location set", "ingen placering", "pas d'emplacement", "kein Lagerort"],
   haveYes: ["Yes, {0}:", "Ja, {0}:", "Oui, {0} :", "Ja, {0}:"],
   haveNo: ["No, I can't find {0} in your cellar.", "Nej, jeg kan ikke finde {0} i din kælder.", "Non, je ne trouve pas {0} dans votre cave.", "Nein, {0} finde ich in Ihrem Keller nicht."],
@@ -193,6 +209,8 @@ const W = {
   pair: ["goes with", "go with", "goes well", "go well", "well with", "what wine with", "wine with", "vin til", "vin avec", "wein zu", "pair", "pairing", "match with", "with dinner", "eat with", "drink with", "serve with", "passer til", "passer med", "til maden", "drikke til", "avec", "accord", "accorder", "accompagner", "passt zu", "passen zu", "dazu", "zum essen", "trinken zu"],
   drinkNow: ["drink now", "tonight", "this evening", "ce soir", "ready", "drinkable", "ready to drink", "open tonight", "should i open", "should i drink", "what to drink", "what to open", "drikke nu", "drikkeklar", "drikkeklare", "klar til", "klar", "parat", "skal jeg abne", "skal jeg drikke", "i aften", "a boire", "pret a boire", "pret", "prete", "que boire", "quoi ouvrir", "ouvrir ce soir", "trinkreif", "trinkbereit", "jetzt trinken", "soll ich offnen", "soll ich trinken", "heute abend"],
   howMany: ["how many", "how much", "hvor mange", "hvor meget", "combien", "wie viele", "wie viel", "number of", "antal", "count"],
+  stFree: ["free space", "free places", "free spots", "room for", "space for", "where can i put", "where should i put", "where do i put", "where to put", "plads til", "ledig plads", "ledige pladser", "fri plads", "hvor skal jeg laegge", "hvor skal jeg placere", "hvor skal jeg stille", "hvor kan jeg laegge", "hvor kan jeg stille", "de la place", "place libre", "places libres", "ou ranger", "ou mettre", "ou placer", "platz fur", "freie platze", "freier platz", "wohin mit", "wohin soll ich", "wo kann ich"],
+  stOut: ["not placed", "unplaced", "without a place", "have no place", "ikke placeret", "ikke placerede", "uden plads", "non place", "non places", "non placees", "sans place", "nicht platziert", "ohne platz"],
   where: ["where is", "where are", "where s", "wheres", "hvor er", "hvor star", "hvor ligger", "ou est", "ou sont", "wo ist", "wo sind", "wo liegt", "wo liegen", "wo steht", "find my", "find min", "find mine"],
   have: ["do i have", "have i got", "have i", "har jeg", "ai je", "est ce que j ai", "habe ich", "hab ich"],
   pricey: ["most expensive", "priciest", "dyreste", "plus cher", "plus chers", "plus chere", "teuerste", "teuersten"],
@@ -524,6 +542,8 @@ function answer(q, ctx) {
   const wines = ctx.wines || null;
   const res = (html, kind) => ({ html, kind: kind || "about", chips: chips(lang, ctx), subject: subjectOf(ents), year: years[0] || null });
   if (!text) return res(help(lang, ctx), "help");
+  // Storage: room for bottles, where to put a wine, what has no place yet (ctx.storage, from the planner's layout)
+  if ((hasW(text, "stFree") || hasW(text, "stOut")) && wines) return res(ctx.storage ? stAnswer(lang, text, ents, years, wines, ctx.storage, hasW(text, "stOut")) : p(say(lang, "stNone")), "cellar");
   // "how much wine for 10 people": the sum, for that many
   const party = text.match(/\b(how much wine|how many bottles|hvor meget vin|hvor mange flasker|combien de (bouteilles|vin)|wie viel wein|wie viele flaschen)\b.*?\b(\d{1,3})\b/);
   if (party) { const n = Number(party[3]); if (n >= 2 && n <= 500) return Object.assign(res(p(esc(say(lang, "party", n, n % 2 ? `${Math.ceil(n / 2)}–${Math.ceil(n * .6)}` : `${n / 2}–${Math.ceil(n * .6)}`, Math.max(1, Math.round(n / 6))))), "serve"), { noLead: true }); }
@@ -1290,6 +1310,24 @@ function pairing(lang, f, ctx) {
 }
 const styleOk = (s, w) => ({ R: "Rød", W: "Hvid", S: "Bobler", P: "Rosé" })[s] ? w.style === ({ R: "Rød", W: "Hvid", S: "Bobler", P: "Rosé" })[s] : true;
 
+function stAnswer(lang, text, ents, years, wines, st, outQ) {
+  if (outQ) { if (!st.out.length) return p(say(lang, "stOutNone")); const tot = st.out.reduce((a, o) => a + o.n, 0);
+    return p(say(lang, "stOut", esc(bottlesTxt(lang, tot)))) + ul(st.out.slice().sort((a, b) => b.n - a.n).slice(0, 10).map(o => wineLine(lang, o.w) + ` <span class="sm-m">· ${esc(say(lang, "stOutK", o.n))}</span>`)) + p(say(lang, "stHow")); }
+  const zs = st.zones.filter(z => z.free > 0); if (!zs.length) return p(say(lang, "stFull"));
+  const want = Number((text.replace(/\b(1[89]|20)\d\d\b/g, " ").match(/\b(\d{1,3})\b/) || [])[1]) || 0, k = Math.max(1, want);
+  const most = zs.slice().sort((a, b) => b.free - a.free)[0], noFit = () => p(say(lang, "stNoFit", k, esc(most.place), most.free));
+  const sel = selectWines(text, ents, years, wines.filter(w => left(w) > 0), lang), w = sel.label && sel.list.length ? sel.list[0] : null;
+  if (w) { const at = st.at(w.row), light = /hvid|white|blanc|weis|mousser|bobler|spark|champ|crémant|ros/i.test((w.style || "") + " " + (w.type || ""));
+    const fit = zs.filter(z => z.free >= k).sort((a, b) => (light ? b.fridge - a.fridge : a.fridge - b.fridge) || a.free - b.free)[0], items = [];
+    if (at) items.push(esc(say(lang, "stSame", at)));
+    if (fit) items.push(esc(say(lang, "stFit", fit.place, fit.free)));
+    return p(say(lang, "stFor", `<b>${esc(w.producer)}</b> ${esc([w.name, w.vintage].filter(Boolean).join(" "))}`)) + (items.length ? ul(items) : "") + (fit ? "" : noFit()) + p(say(lang, "stHow")); }
+  if (want) { const fit = zs.filter(z => z.free >= want).sort((a, b) => a.free - b.free);
+    return (fit.length ? p(say(lang, "stRoom", want)) + ul(fit.slice(0, 5).map(z => `${esc(z.place)} <span class="sm-m">· ${esc(say(lang, "stFree1", z.free))}</span>`)) : noFit()) + p(say(lang, "stHow")); }
+  const by = new Map(); st.zones.forEach(z => { const e = by.get(z.store) || { free: 0, cap: 0 }; e.free += z.free; e.cap += z.cap; by.set(z.store, e); });
+  const out = st.out.reduce((a, o) => a + o.n, 0);
+  return p(say(lang, "stFreeAll")) + ul([...by].map(([n, e]) => `${esc(n)} <span class="sm-m">· ${esc(say(lang, "stFreeOf", e.free, e.cap))}</span>`)) + (out ? p(esc(say(lang, "stOutN", bottlesTxt(lang, out)))) : "");
+}
 function examples(lang, ctx) {
   const prod = ((ctx.wines || []).find(w => left(w) > 0 && w.producer) || {}).producer;
   const E = {
@@ -1298,7 +1336,9 @@ function examples(lang, ctx) {
     fr: ["Quel cépage pour le Sancerre ?", "2005 est-il un bon millésime pour la Côte de Nuits rouge ?", "Que boire maintenant ?", "Quel vin avec l'agneau ?", prod ? `Où est mon ${prod} ?` : "Qui possède le Musigny ?", "Qu'est-ce qu'un monopole ?", "À quelle température servir un Chablis ?", "Faut-il carafer un Barolo ?", "Combien de temps garder un Barolo ?", "Conseille-moi un Barolo à moins de 100 €", "Barolo ou Barbaresco ?"],
     de: ["Welche Rebsorte ist Sancerre?", "Ist 2005 ein guter Jahrgang für rote Côte de Nuits?", "Was soll ich jetzt trinken?", "Was passt zu Lamm?", prod ? `Wo ist mein ${prod}?` : "Wem gehört Musigny?", "Was ist ein Monopol?", "Wie kalt serviert man Chablis?", "Soll ich Barolo dekantieren?", "Wie lange kann ich Barolo lagern?", "Empfiehl einen Barolo unter 100 €", "Barolo oder Barbaresco?"],
   };
-  return E[lang] || E.en;
+  const ex = (E[lang] || E.en).slice();
+  if (ctx.storage) ex.splice(4, 0, { en: "Where is there room for 6 bottles?", da: "Hvor er der plads til 6 flasker?", fr: "Où ai-je de la place pour 6 bouteilles ?", de: "Wo ist Platz für 6 Flaschen?" }[lang] || "Where is there room for 6 bottles?");
+  return ex;
 }
 const rotate = (a, k) => { k = ((k % a.length) + a.length) % a.length; return a.slice(k).concat(a.slice(0, k)); };
 function help(lang, ctx) { return p(say(lang, "hello")) + p(say(lang, "tryAsk")) + ul(rotate(examples(lang, ctx), ctx.turn || 0).slice(0, 3).map(esc)); }

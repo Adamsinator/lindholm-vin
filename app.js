@@ -1293,7 +1293,7 @@ function detailHTML(w){
           ${FORMATS.map(f=>`<option value="${f.key==="Bottle"?"":esc(f.key)}"${formatOf(w).key===f.key?" selected":""}>${esc(tr(f.key))} · ${esc(f.note)}</option>`).join("")}
         </select></label>
       ${isElsewhere(w)?"":`<label class="locwrap">${esc(tr("Location"))}
-        <input class="setloc" list="locList" data-row="${w.row}" value="${esc(w.location)}" placeholder="${esc(tr("e.g. Rack 2"))}"></label>`}
+        <input class="setloc" list="locList" data-row="${w.row}" value="${esc(w.location)}" placeholder="${esc(tr("e.g. Rack 2"))}">${w.left>0&&stgWhere(w.row)?`<button type="button" class="wstg" data-stg="${w.row}">${svgi("pin")} ${esc(tr("In Storage: {0}", stgWhere(w.row, 4)))}</button>`:""}</label>`}
       <label class="datewrap">${esc(tr("Acquired"))}
         <input class="setdate" type="date" data-field="acquired" data-row="${w.row}" value="${esc(w.acquired||"")}"></label>
       ${w.drunk>0?`<label class="datewrap">${esc(tr("Last drunk"))}
@@ -1443,7 +1443,8 @@ function renderTable(){
     // the colour as a dot before the wine (the style has its filter and its chart)
     const dot = `<span class="sdot" title="${esc(tr(STYLE_EN[w.style])||w.style||"")}" style="background:var(${STYLE_VAR[w.style]||"--muted"})"></span>`;
     const wine = `${fmtChip(w)}${esc(w.name)}${classChip(w, !!w.name)}${w.rating?` · <span class="myscore">${w.rating}/10</span>`:""}`;
-    const loc = w.location ? `<span class="wloc">${svgi("pin")} ${esc(w.location)}</span>` : "";
+    const sp = w.left>0 ? stgWhere(w.row) : "";
+    const loc = sp ? `<button type="button" class="wloc wstg" data-stg="${w.row}" title="${esc(tr("Show it in Storage"))}">${svgi("pin")} ${esc(sp)}</button>` : w.location ? `<span class="wloc">${svgi("pin")} ${esc(w.location)}</span>` : "";
     // the commune in its own span: with the Commune column shown (cellar-qol.js) it isn't said twice
     const cm = w.commune && w.commune!==w.name ? w.commune : "";
     const where = (cm ? `<span class="ocm">${esc(cm)}${w.region||w.country ? " · " : ""}</span>` : "") + esc(w.region||"") + (w.country ? `<span class="ctry">${w.region ? " · " : ""}${esc(w.country)}</span>` : "");
@@ -1602,6 +1603,7 @@ async function loadData(quiet){
     LOADED_AT = new Date(); stampText(); CELLAR_OF = cfg.user;
     $("spin").hidden = true; $("content").hidden = false;
     if(!$("pageStorage").hidden) openStorage(); // opened at #storage: it waited for the cellar
+    else stgPeek(); // where the wines are in Storage, for the list
     if(!VINT_W && VINT_CELLAR.length) drawVintages(VINT_CELLAR); // drawn while hidden (no width yet): again, for the width it has now
     if(!window.CELLAR_QOL) loadJS("cellar-qol.js?v=17").catch(()=>{}); // the conveniences: swipes, keys, several wines at once
     if(/^test/i.test(cfg.user||"") && !window.TESTKIT) loadJS("testkit.js?v=2").then(()=>TESTKIT.mount()).catch(()=>{}); // test data
@@ -2257,7 +2259,7 @@ function sommLoad(){
   if(!window.WINE_KB) need.push("wine-kb.js?v=2");
   if(!window.SOMM_DATA) need.push("sommelier-data.js?v=6");
   if(!window.SOMM_WORLD) need.push("sommelier-world.js?v=3");
-  if(!window.SOMMELIER) need.push("sommelier.js?v=12");
+  if(!window.SOMMELIER) need.push("sommelier.js?v=13");
   if(!window.BURG_VINTAGES) need.push("burgundy-vintages.js?v=6");
   if(["da","fr","de"].includes(lang) && !(window.BURG_I18N && BURG_I18N[lang])) need.push(`burgundy-i18n-${lang}.js?v=${lang==="de"?2:7}`);
   SOMM.lang = lang;
@@ -2265,7 +2267,9 @@ function sommLoad(){
 }
 function sommCtx(){
   const lang = (window.I18N && I18N.lang) || "en";
-  return {lang, wines:WINES, burg:window.BURG, vint:window.BURG_VINTAGES, burgI18n:(window.BURG_I18N||{})[lang] || null,
+  const sp = STG_TXT ? stgInfo() : null;
+  const wines = sp && sp.at.size ? WINES.map(w => { const t = w.left > 0 && stgWhere(w.row, 4); return t ? {...w, location: t + (w.location && w.location !== t ? " · " + w.location : "")} : w; }) : WINES;
+  return {lang, wines, storage: sp ? { zones: sp.zones, out: sp.out.map(o => ({ w: o.w, n: o.n })), placed: sp.placed, at: row => stgWhere(row, 4) } : null, burg:window.BURG, vint:window.BURG_VINTAGES, burgI18n:(window.BURG_I18N||{})[lang] || null,
     readiness, window:drinkWindow, prev:SOMM.prev || "", hist:SOMM.hist || [], offer:SOMM.offer || "", lastLead:SOMM.lastLead || "",
     journal:JENTRIES || [], notes:Object.fromEntries(Object.entries(window.PRODUCER_NOTES||{}).map(([k,v])=>[k,[v[0],noteText(v[1])]]))};
 }
@@ -4534,6 +4538,42 @@ window.addEventListener("hashchange", route);
 
 /* ---------- the storage planner (storage.js, API 68): fridges, racks and cellar rooms with every bottle in its place.
    Loaded the first time the page opens; the layout is the account's, the bottles are the cellar's (WINES) ---------- */
+/* where each wine is in Storage, for the cellar's list, a wine's row and the sommelier. Read from the layout itself
+   (the account's "Lager" tab: places hold wine ids, the ids map to producer|name|vintage|size, as storage.js's
+   syncWines matches them), so the cellar shows it without opening the planner. Fetched once after the cellar loads;
+   the planner hands over each layout it saves */
+var STG_TXT = null, STG_INFO = null, STG_PEEK = ""; // var: the list can be drawn before this line has run
+function stgSet(txt){ txt = txt || ""; if(txt === STG_TXT) return; STG_TXT = txt; STG_INFO = null; if(CELLAR_OF === cfg.user) renderTable(); }
+function stgPeek(){ if(isBiz() || STG || STG_PEEK === cfg.user) return; const u = STG_PEEK = cfg.user;
+  api({action:"storage"}).then(r => { if(cfg.user === u && !STG) stgSet(r && r.storage); }).catch(() => { STG_PEEK = ""; }); }
+function stgInfo(){
+  if(STG_INFO && STG_INFO.wines === WINES && STG_INFO.txt === STG_TXT) return STG_INFO;
+  const info = STG_INFO = { wines: WINES, txt: STG_TXT, at: new Map(), zones: [], out: [], placed: 0 };
+  let o = null; try{ o = STG_TXT ? JSON.parse(STG_TXT) : null; }catch(e){}
+  if(!o || !Array.isArray(o.stores) || !o.wines || typeof o.wines !== "object") return info;
+  const key = w => [w.producer, w.name, w.vintage, w.size].map(x => String(x ?? "").trim().toLowerCase()).join("|");
+  const byKey = new Map(); WINES.filter(w => w.left > 0).forEach(w => { const k0 = key(w); let k = k0, n = 1; while(byKey.has(k)) k = k0 + "#" + (++n); byKey.set(k, w); });
+  const idW = new Map(), seen = new Set();
+  Object.entries(o.wines).forEach(([id, e]) => { const w = e && byKey.get(e.k); if(!w || seen.has(e.k)) return; seen.add(e.k); idW.set(+id, w); });
+  const cnt = new Map();
+  o.stores.forEach(st => (st.zones || []).forEach(z => { const one = (st.zones || []).length === 1, place = one ? String(st.name) : st.name + " › " + z.name; let free = 0;
+    (z.slots || []).forEach(v => { const w = v && idW.get(v); if(!v){ if(!(z.type === "case" && z.closed)) free++; return; } if(!w) return;
+      const c = (cnt.get(w) || 0) + 1; if(c > w.left) return; cnt.set(w, c); info.placed++;
+      let a = info.at.get(w.row); if(!a) info.at.set(w.row, a = []); let e = a.find(x => x.place === place); if(!e) a.push(e = { place, n: 0 }); e.n++; });
+    info.zones.push({ place, free, cap: (z.slots || []).length, fridge: st.kind === "fridge", store: String(st.name) }); }));
+  WINES.filter(w => w.left > 0).forEach(w => { const n = w.left - (cnt.get(w) || 0); if(n > 0) info.out.push({ w, n }); });
+  return info;
+}
+function stgWhere(row, max = 2){ if(!STG_TXT) return ""; const a = stgInfo().at.get(row); if(!a) return "";
+  const s = [...a].sort((x, y) => y.n - x.n), t = s.slice(0, max).map(e => e.place + (e.n > 1 && s.length > 1 ? ` (${e.n})` : "")).join(", ");
+  return s.length > max ? t + " …" : t; }
+// a pin in the cellar: open Storage at that wine's place
+async function goStorage(row){
+  if(location.hash !== "#storage"){ location.hash = "#storage"; route(); }
+  for(let i = 0; i < 80 && !STG; i++){ if(stgLoading) await stgLoading.catch(() => {}); else await new Promise(r => setTimeout(r, 100)); }
+  if(STG && STG.goRow) setTimeout(() => STG.goRow(row), 80);
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".wstg"); if(!b) return; e.preventDefault(); e.stopPropagation(); goStorage(+b.dataset.stg); }, true);
 function openStorage(){
   // never before this member's cellar is here: the planner would take an empty WINES for "every bottle drunk"
   if(CELLAR_OF !== cfg.user){ $("stSpin").hidden = false; $("stSpin").textContent = tr("Opening your storage…"); return; }
@@ -4541,14 +4581,14 @@ function openStorage(){
   if(stgLoading) return;
   const spin = $("stSpin"); spin.hidden = false; spin.textContent = tr("Opening your storage…");
   const user = cfg.user;
-  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=2"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
+  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=3"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
     if(cfg.user !== user) return; // logged out meanwhile
-    mountStorage(user, res); spin.hidden = true;
+    mountStorage(user, res); spin.hidden = true; stgSet(res.storage);
   }).catch(err=>{ spin.textContent = tr("Couldn't open your storage: {0}", errText(err)); }).finally(()=>{ stgLoading = null; });
 }
 // the planner's own texts in the page's language (storage-i18n-da.js and so on; English is built in)
 const stgLang = () => { const l = window.I18N && I18N.lang; return ["da","de","fr"].includes(l) ? l : "en"; };
-const stgDict = () => { const l = stgLang(); return l === "en" || (window.STORAGE_I18N && STORAGE_I18N[l]) ? null : loadJS(`storage-i18n-${l}.js?v=1`); };
+const stgDict = () => { const l = stgLang(); return l === "en" || (window.STORAGE_I18N && STORAGE_I18N[l]) ? null : loadJS(`storage-i18n-${l}.js?v=2`); };
 function mountStorage(user, res){
   // a new element each time: the planner of a member who logged out here stays with them
   const old = $("stHost"), el = document.createElement("div"); el.id = "stHost"; old.replaceWith(el);
@@ -4558,7 +4598,7 @@ function mountStorage(user, res){
     drink: async list => { let r = null; for(const x of list) r = await mine({action:"drink", row:x.row, qty:x.n}); if(r) refresh(r); },
     add: async wine => { refresh(await mine({action:"add", wine:{...wine, acquired: todayStr()}})); },
     show: row => { const w = WINES.find(x=>x.row===row); if(!w) return; location.hash = ""; setTimeout(()=>showWine(w), 60); },
-    tour: storageTour });
+    tour: storageTour, saved: txt => stgSet(txt) });
   STG_USER = user; STG_DIRTY = false;
 }
 // another language: the planner is drawn again in it, from the layout it holds (its save finished first, so the
@@ -4578,7 +4618,7 @@ async function relangStorage(){
 if(window.I18N) I18N.onChange(relangStorage);
 // the cellar changed (a bottle drunk or bought, another device's save): the storage follows, now or when it next opens
 function storageFollows(){ if(!STG) return; if($("pageStorage").hidden) STG_DIRTY = true; else STG.cellarChanged(); }
-function dropStorage(){ if(STG) try{ STG.flush(); }catch(e){} STG = null; STG_USER = "";
+function dropStorage(){ if(STG) try{ STG.flush(); }catch(e){} STG = null; STG_USER = ""; STG_TXT = null; STG_INFO = null; STG_PEEK = "";
   // the planner goes now, not when the next member's opens: nothing of this member's stays in the page
   const old = $("stHost"); if(old && old.shadowRoot){ const el = document.createElement("div"); el.id = "stHost"; old.replaceWith(el); } }
 

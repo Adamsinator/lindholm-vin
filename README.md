@@ -578,6 +578,26 @@ It is in all four languages, like the page around it, the tours and the front pa
   locations in all four languages ("køleskab øverst", "Keller hinten Regal 2", "cave gauche casier 3").
   `node tools/storage-i18n-keys.js` lists every text, and `i18n-test.js` checks each dictionary has them all, with
   the same `{0}`s. `storage-demo.html` takes `?lang=`, else the language picked on the site, else the browser's.
+- **Placing what's already on the shelf:** tapping a free place asks *Which bottle goes here?*: the bottles waiting
+  under *Not placed yet* are listed first, and typing searches every wine in the cellar (accents and case ignored).
+  A wine whose bottles all have a place can still be picked: one moves here from where it was. Enter takes the first
+  match, and with *Then go to the next free place* on, the panel moves on, so a rack is filled one name after the
+  other. *Not placed yet* gets the same search once it holds more than 8 wines.
+- **Sizes:** each section's header has *Size* (rows, columns, shelves, bottles per shelf, bottles deep, what a hole
+  holds); *Customize* changes everything at once. A fridge shelf can be up to 4 bottles deep, the rows behind straight
+  or *staggered* (half a bottle over, as most fridges stack them), drawn back row first and named "behind" / "row 3
+  from the front"; the setup wizard asks for both.
+- **The plan:** a fridge stands in a room of a rack or cellar (`at: {sid, room, x, z, a}` on the fridge's store),
+  drawn there as one cabinet; its own *Plan* tab asks where it stands. The selected item has a bar with ⟲ ⟳ to turn
+  it, as well as dragging and *R*.
+- **Help:** a *?* by the title opens *How do I…* (placing, sizes, depth, the plan, moving, the cellar, undo), and
+  small *?*s by the views, a free place, *Customize* and *Size* open their topic.
+- **The rest of the site knows:** app.js reads the saved layout itself (`stgInfo()`, matching wines as `syncWines`
+  does), so the cellar's list shows each wine's place as a pin (*Show it in Storage*, which opens the page with its
+  bottles selected), as does a wine's own row. The sommelier gets the places as locations, and `ctx.storage` (the
+  sections with what's free, what waits for a place) answers "where is there room for 6 bottles?", "where should I
+  put the Leflaive?" (next to its own, else a fridge for white and bubbles) and "what is not placed?" in four
+  languages.
 - **Undo and history** are the planner's own, per device; logging out drops the planner, and the next member gets
   a new one.
 - **Telling members:** the front page has a card for it (`landing-biz.js`, above the one for business) that leads to
@@ -585,8 +605,9 @@ It is in all four languages, like the page around it, the tours and the front pa
   tour gets a one-time note; *Show me* opens the page and its own tour (`TOUR.start(0, "storage")`, 7 steps). The
   intro tour has a stop on the tab.
 - **Tests:** `tools/storage-ui-test.js` (the first visit, saving, the cellar leading, a stale save, a phone, the
-  note and the tour, the front page card, the demo, an encrypted account, and the planner in Danish, German and
-  French).
+  note and the tour, the front page card, the demo, an encrypted account, the planner in Danish, German and
+  French, placing by search, the cellar's pins, a staggered fridge standing in a room) and the storage questions in
+  `tools/sommelier-test.js`.
 
 ## Suggestions in Add wine
 
