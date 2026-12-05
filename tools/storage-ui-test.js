@@ -61,7 +61,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await shot(p, "1-wizard");
     s = await stats(p);
     check("setting up places every bottle", s.stores >= 1 && !s.wizard && s.placed === 12 && s.out === 0, JSON.stringify(s));
-    await p.waitForTimeout(1800); await shot(p, "2-placed");
+    await p.waitForTimeout(3600); await shot(p, "2-placed");
     let sv = saved(gas);
     check("…and saves the layout to the Lager tab (version 1)", sv.sver === 1 && /"stores"/.test(sv.storage) && (await stats(p)).sver === 1, JSON.stringify({ sver: sv.sver, n: sv.storage.length }));
     check("…the save names wines by producer|name|vintage|size, not by row", /krug\|grande cuvée\|nv/i.test(sv.storage) && !/"row"/.test(sv.storage));
@@ -70,7 +70,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await p.evaluate(async () => { const w = WINES.find(x => x.producer === "Krug"); const r = await api({ action: "drink", row: w.row, qty: 2 }); WINES = normalize(r.wines); renderOverview(); });
     await p.waitForTimeout(300); s = await stats(p);
     check("two Krug drunk in the cellar: two fewer bottles in their places", s.placed === 10 && s.out === 0, JSON.stringify(s));
-    await p.waitForTimeout(1800); sv = saved(gas);
+    await p.waitForTimeout(3600); sv = saved(gas);
     check("…and that layout is saved (version 2)", sv.sver === 2, sv.sver);
     // drinking here: select a bottle, Drunk, and the cellar marks it
     const before = await p.evaluate(() => WINES.reduce((a, w) => a + w.left, 0));
@@ -81,7 +81,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     s = await stats(p);
     check("a bottle marked drunk here is drunk in the cellar too, and leaves its place", after === before - 1 && s.placed === 9, JSON.stringify({ before, after, s }));
     // reload: the same layout comes back
-    await p.waitForTimeout(1800);
+    await p.waitForTimeout(3600);
     await p.reload(); await p.waitForFunction(() => window.STORAGE && STG, null, { timeout: 15000 }); await p.waitForTimeout(300);
     s = await stats(p);
     check("after a reload (#storage) the same layout is back: 9 bottles in their places, no wizard", s.placed === 9 && !s.wizard && s.sver === 3, JSON.stringify(s));
@@ -89,7 +89,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     const other = JSON.parse(saved(gas).storage); other.stores[0].name = "Saved elsewhere";
     const w2 = gas.call({ action: "setstorage", data: JSON.stringify(other), ver: 3, code: "test-code" });
     await p.locator("#stHost").locator(".sl[data-f]").first().click().catch(() => {});
-    await clickIn(p, "[data-act=out]").catch(() => {}); await p.waitForTimeout(2200);
+    await clickIn(p, "[data-act=out]").catch(() => {}); await p.waitForTimeout(3800);
     const tabs = await p.evaluate(() => document.getElementById("stHost").shadowRoot.getElementById("tabs").textContent);
     const toast = await p.evaluate(() => document.getElementById("stHost").shadowRoot.getElementById("toast").textContent);
     check("another device's save wins over this one's stale save, with a note", w2.ok && /Saved elsewhere/.test(tabs) && /Another device/.test(toast) && saved(gas).sver === 4, JSON.stringify({ w2, toast }));
@@ -148,7 +148,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
       walk(document.getElementById("stHost").shadowRoot); return [...out]; });
     const english = async l => { const D = await p.evaluate(l => STORAGE_I18N[l], l); return (await texts()).filter(t => D[t] !== undefined && D[t] !== t); };
     const da = { h: await p.textContent("#stHost >> h1"), edit: await p.textContent("#stHost >> #editBtn"), eng: await english("da") }; // the setup wizard is open
-    await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(1800); da.eng.push(...await english("da"));
+    await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(3600); da.eng.push(...await english("da"));
     await clickIn(p, "[data-act=view][data-v=plan]"); await p.waitForTimeout(300); da.eng.push(...await english("da"));
     check("in Danish: the planner's own texts are Danish (Lager, Tilpas), its starter fridge too, none left in English", da.h === "Lager" && da.edit === "Tilpas" && !da.eng.length
       && (await stats(p)).placed === 12 && /Vinkøleskab/.test(await p.textContent("#stHost >> #tabs")), JSON.stringify(da));
@@ -160,7 +160,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await clickIn(p, "[data-act=view][data-v=\"2d\"]"); await p.waitForTimeout(200);
     await clickIn(p, ".sl[data-f], .cub, [data-act=openzone]"); await p.waitForTimeout(300);
     await p.evaluate(() => I18N.setLang("da")); await p.waitForTimeout(1500);
-    await clickIn(p, "#editBtn"); await p.waitForTimeout(200); await clickIn(p, "#editBtn"); await p.waitForTimeout(1600);
+    await clickIn(p, "#editBtn"); await p.waitForTimeout(200); await clickIn(p, "#editBtn"); await p.waitForTimeout(3400);
     check("…a change after that saves without a clash", LOG.filter(a => a === "setstorage").length >= saves && !(await p.evaluate(() => STG.pending())) && (await stats(p)).sver >= after.sver);
     await p.evaluate(() => storageTour()); await p.waitForSelector(".tour-card", { timeout: 8000 });
     let h = []; for (let i = 0; i < 7; i++) { const st = await state(p); h.push(st && st.h); await p.click(".tour-card .primary").catch(() => {}); await p.waitForTimeout(400); }
@@ -178,7 +178,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await p.goto(BASE); await p.fill("#gateUser", "adam"); await p.fill("#gatePass", "owner-pass-1"); await p.click("#gateSubmit");
     await p.waitForSelector("#recModal.open", { timeout: 20000 }); await p.check("#recOk"); await p.click("#recDone");
     await p.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await p.waitForTimeout(1500);
-    await openStorage(p); await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(2500);
+    await openStorage(p); await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(3800);
     const v = await p.evaluate(() => VAULT.call({ action: "storage" }));
     const plain = (gas.rows("Lager") || []).length;
     check("an encrypted account: the layout saves in the vault (version 1, every bottle placed)", v.sver === 1 && /"stores"/.test(v.storage) && (await stats(p)).placed === 12, JSON.stringify({ sver: v.sver }));
@@ -230,7 +230,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R("#pq").fill(who.slice(0, 4).toLowerCase()); await p.waitForTimeout(120);
     await R("#pq").press("Enter"); await p.waitForTimeout(250); s = await stats(p);
     check("Enter places the first match; the panel moves on to the next free place", s.placed === 12 && s.out === 0 && /free/.test(await R("#detail h3").textContent()), JSON.stringify(s));
-    await p.waitForTimeout(1800); // saved
+    await p.waitForTimeout(3600); // saved
     // the cellar: a pin with the place, and it leads back
     await p.click('.gbar .tabs [data-page="cellar"]'); await p.waitForTimeout(400);
     await shot(p, "7-pins");
@@ -239,7 +239,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await p.locator("#tbl td.c-wine .wstg").first().click(); await p.waitForTimeout(700);
     check("…and the pin opens Storage with that wine's bottles selected", /#storage$/.test(p.url()) && await inPlanner(p, ".sl.sel") > 0, p.url());
     const ctxS = await p.evaluate(() => { const c = sommCtx(); return c.storage && { zones: c.storage.zones.length, loc: (c.wines.find(w => w.producer === "Krug") || {}).location }; });
-    check("the sommelier knows Storage: its sections and where each wine is", ctxS && ctxS.zones > 0 && /fridge/i.test(ctxS.loc || ""), JSON.stringify(ctxS));
+    check("the sommelier knows Storage: its sections and where each wine is, to the shelf and number", ctxS && ctxS.zones > 0 && /fridge.*: shelf \d+, no\. \d+/i.test(ctxS.loc || ""), JSON.stringify(ctxS));
     await p.evaluate(() => forgetAuth()); await p.waitForTimeout(150);
     check("logging out forgets the places", await p.evaluate(() => STG_TXT === null));
     check("no page errors", !errs.length, errs.join(" | "));
@@ -272,8 +272,34 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R(".pturn [data-act=zrot][data-v='90']").click(); await p.waitForTimeout(250);
     const tr2 = await ev(() => document.getElementById("planner").shadowRoot.querySelector('.pi[data-pz^="F"]').getAttribute("transform"));
     check("…and the bar turns it", tr2 && tr2 !== cab.tr, tr2);
+    const fid = await ev(() => document.getElementById("planner").shadowRoot.querySelector('.pi[data-pz^="F"]').dataset.pz.slice(1));
+    await R("[data-act=view][data-v='3d']").click(); await p.waitForTimeout(300); await R(`#tabs [data-act=tab][data-id="${fid}"]`).click(); await p.waitForTimeout(1500);
+    const h3 = R("#s3d [data-act=host3]");
+    check("the fridge's own 3D offers its room: See it in Kitchen rack", await h3.isVisible() && /See it in Kitchen rack/.test(await h3.textContent()), await h3.textContent());
+    await h3.click(); await p.waitForTimeout(1200);
+    const v3 = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on b").textContent, s3: !r.querySelector("#s3d").hidden, btn: r.querySelector("#s3d [data-act=host3]").hidden }; });
+    check("…and it opens that room in 3D, the fridge standing there", v3.tab === "Kitchen rack" && v3.s3 && v3.btn, JSON.stringify(v3));
+    await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(250);
+    const tabOn = () => ev(() => document.getElementById("planner").shadowRoot.querySelector(".tab.on b").textContent);
+    await R("#tabs [data-act=tab]").last().click(); await p.waitForTimeout(300);
+    const fr = await tabOn();
+    check("Plan on the fridge's own tab: its room's plan, the fridge selected", fr === "Kitchen rack" && await R(".pturn").count() === 1, fr);
+    const pcs = await R(".pi").count();
+    check("the plan's one + Add menu holds storage and the room; the view bar has no extra add buttons", (await R(".addm [data-act=adddoor]").count()) === 1 && (await R("[data-act=boxform]").count()) === (await R(".addm [data-act=boxform]").count()));
+    await R(".addm summary").click(); await R("[data-act=addsec][data-t=box]").click(); await p.waitForTimeout(200); await R(".addm summary").click(); await R("[data-act=addsec][data-t=loose]").click(); await p.waitForTimeout(300);
+    check("a rack's plan takes an empty box and loose bottles, beside the rack", await R(".pi").count() === pcs + 2, pcs);
+    await R("[data-act=view][data-v='2d']").click(); await p.waitForTimeout(300);
+    const loose = await ev(() => { const z = document.getElementById("planner").shadowRoot.querySelector(".zone.loose"); return z && { n: z.querySelectorAll(".sl").length, lid: !!z.querySelector("[data-act=boxtoggle]") }; });
+    check("…loose bottles in the front view: 12 places, no box and no lid", loose && loose.n === 12 && !loose.lid, JSON.stringify(loose));
+    await R("[data-act=selmode]").click(); await p.waitForTimeout(150); await R("[data-act=selstore]").click(); await p.waitForTimeout(200);
+    const all = await ev(() => document.getElementById("planner").shadowRoot.querySelectorAll(".sl.sel").length);
+    await R(".sl.sel").first().click(); await p.waitForTimeout(200);
+    const left = await ev(() => document.getElementById("planner").shadowRoot.querySelectorAll(".sl.sel").length);
+    await R("#detail [data-act=out]").click(); await p.waitForTimeout(300);
+    const rest = await ev(() => document.getElementById("planner").shadowRoot.querySelectorAll(".sl[data-f]").length);
+    check("Select several › Select all, tap one to leave it out, Take out: all but that one wait in Not placed", all > 5 && left === all - 1 && rest === 1, JSON.stringify({ all, left, rest }));
     await R("#helpBtn").click(); await p.waitForTimeout(200);
-    check("the ? opens How do I… with its topics", (await R(".help details").count()) >= 8);
+    check("the ? opens How do I… with its topics, deleting and starting over among them", (await R(".help details").count()) >= 9 && (await R(".help details[data-h=del]").count()) === 1);
     check("demo: no page errors", !errs.length, errs.join(" | "));
     await ctx.close();
   }

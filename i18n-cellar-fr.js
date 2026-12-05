@@ -1130,5 +1130,12 @@ Object.assign(window.I18N_DICT.fr = window.I18N_DICT.fr || {}, {
   "Opening your storage…": "Ouverture de votre rangement…",
   "Couldn't open your storage: {0}": "Impossible d'ouvrir votre rangement : {0}",
   "Show it in Storage": "La voir dans le rangement",
+  "row {0}, column {1}": "rangée {0}, colonne {1}",
+  "hole {0}": "alvéole {0}",
+  "bin {0}": "case {0}",
+  "shelf {0}, no. {1}": "clayette {0}, n° {1}",
+  "shelf {0}, no. {1}, front": "clayette {0}, n° {1}, devant",
+  "shelf {0}, no. {1}, behind": "clayette {0}, n° {1}, derrière",
+  "shelf {0}, no. {1}, row {2} from the front": "clayette {0}, n° {1}, rangée {2} depuis l’avant",
   "In Storage: {0}": "Dans le rangement : {0}"
 });

@@ -1130,5 +1130,12 @@ Object.assign(window.I18N_DICT.de = window.I18N_DICT.de || {}, {
   "Opening your storage…": "Ihr Lager wird geöffnet…",
   "Couldn't open your storage: {0}": "Ihr Lager ließ sich nicht öffnen: {0}",
   "Show it in Storage": "Im Lager zeigen",
+  "row {0}, column {1}": "Reihe {0}, Spalte {1}",
+  "hole {0}": "Fach {0}",
+  "bin {0}": "Fach {0}",
+  "shelf {0}, no. {1}": "Boden {0}, Nr. {1}",
+  "shelf {0}, no. {1}, front": "Boden {0}, Nr. {1}, vorn",
+  "shelf {0}, no. {1}, behind": "Boden {0}, Nr. {1}, hinten",
+  "shelf {0}, no. {1}, row {2} from the front": "Boden {0}, Nr. {1}, Reihe {2} von vorn",
   "In Storage: {0}": "Im Lager: {0}"
 });

@@ -1293,7 +1293,7 @@ function detailHTML(w){
           ${FORMATS.map(f=>`<option value="${f.key==="Bottle"?"":esc(f.key)}"${formatOf(w).key===f.key?" selected":""}>${esc(tr(f.key))} · ${esc(f.note)}</option>`).join("")}
         </select></label>
       ${isElsewhere(w)?"":`<label class="locwrap">${esc(tr("Location"))}
-        <input class="setloc" list="locList" data-row="${w.row}" value="${esc(w.location)}" placeholder="${esc(tr("e.g. Rack 2"))}">${w.left>0&&stgWhere(w.row)?`<button type="button" class="wstg" data-stg="${w.row}">${svgi("pin")} ${esc(tr("In Storage: {0}", stgWhere(w.row, 4)))}</button>`:""}</label>`}
+        <input class="setloc" list="locList" data-row="${w.row}" value="${esc(w.location)}" placeholder="${esc(tr("e.g. Rack 2"))}">${w.left>0&&stgWhere(w.row)?`<button type="button" class="wstg" data-stg="${w.row}">${svgi("pin")} ${esc(tr("In Storage: {0}", stgWhere(w.row, 4, true)))}</button>`:""}</label>`}
       <label class="datewrap">${esc(tr("Acquired"))}
         <input class="setdate" type="date" data-field="acquired" data-row="${w.row}" value="${esc(w.acquired||"")}"></label>
       ${w.drunk>0?`<label class="datewrap">${esc(tr("Last drunk"))}
@@ -1605,7 +1605,7 @@ async function loadData(quiet){
     if(!$("pageStorage").hidden) openStorage(); // opened at #storage: it waited for the cellar
     else stgPeek(); // where the wines are in Storage, for the list
     if(!VINT_W && VINT_CELLAR.length) drawVintages(VINT_CELLAR); // drawn while hidden (no width yet): again, for the width it has now
-    if(!window.CELLAR_QOL) loadJS("cellar-qol.js?v=17").catch(()=>{}); // the conveniences: swipes, keys, several wines at once
+    if(!window.CELLAR_QOL) loadJS("cellar-qol.js?v=18").catch(()=>{}); // the conveniences: swipes, keys, several wines at once
     if(/^test/i.test(cfg.user||"") && !window.TESTKIT) loadJS("testkit.js?v=2").then(()=>TESTKIT.mount()).catch(()=>{}); // test data
     loadJournalSilently(); refreshDeleted(); checkOwner(); takePrefill();
     if(location.hash === "#tour"){ history.replaceState(null, "", location.pathname + location.search); startTour(); } // the help page's link // checkOwner asks "me", which says if the feed is on
@@ -2268,7 +2268,7 @@ function sommLoad(){
 function sommCtx(){
   const lang = (window.I18N && I18N.lang) || "en";
   const sp = STG_TXT ? stgInfo() : null;
-  const wines = sp && sp.at.size ? WINES.map(w => { const t = w.left > 0 && stgWhere(w.row, 4); return t ? {...w, location: t + (w.location && w.location !== t ? " · " + w.location : "")} : w; }) : WINES;
+  const wines = sp && sp.at.size ? WINES.map(w => { const t = w.left > 0 && stgWhere(w.row, 4, true); return t ? {...w, location: t + (w.location && w.location !== t ? " · " + w.location : "")} : w; }) : WINES;
   return {lang, wines, storage: sp ? { zones: sp.zones, out: sp.out.map(o => ({ w: o.w, n: o.n })), placed: sp.placed, at: row => stgWhere(row, 4) } : null, burg:window.BURG, vint:window.BURG_VINTAGES, burgI18n:(window.BURG_I18N||{})[lang] || null,
     readiness, window:drinkWindow, prev:SOMM.prev || "", hist:SOMM.hist || [], offer:SOMM.offer || "", lastLead:SOMM.lastLead || "",
     journal:JENTRIES || [], notes:Object.fromEntries(Object.entries(window.PRODUCER_NOTES||{}).map(([k,v])=>[k,[v[0],noteText(v[1])]]))};
@@ -4524,6 +4524,7 @@ function route(){
   document.querySelectorAll("#ptabs button").forEach(t=>t.classList.toggle("on", t.dataset.page===page));
   $("pFab").hidden = page==="feed" || page==="storage";
   if(page==="storage" && cfg.token){ openStorage(); storeSeen(); }
+  else if(STG) try{ STG.flush(); }catch(e){} // leaving Storage: its layout is saved now, not after its pause
   if(page==="journal" && cfg.token) loadJournal();
   if(page==="wishlist" && cfg.token) loadWishlist();
   if(page==="feed" && cfg.token) loadFeed();
@@ -4557,15 +4558,27 @@ function stgInfo(){
   Object.entries(o.wines).forEach(([id, e]) => { const w = e && byKey.get(e.k); if(!w || seen.has(e.k)) return; seen.add(e.k); idW.set(+id, w); });
   const cnt = new Map();
   o.stores.forEach(st => (st.zones || []).forEach(z => { const one = (st.zones || []).length === 1, place = one ? String(st.name) : st.name + " › " + z.name; let free = 0;
-    (z.slots || []).forEach(v => { const w = v && idW.get(v); if(!v){ if(!(z.type === "case" && z.closed)) free++; return; } if(!w) return;
+    (z.slots || []).forEach((v, i) => { const w = v && idW.get(v); if(!v){ if(!(z.type === "case" && z.closed)) free++; return; } if(!w) return;
       const c = (cnt.get(w) || 0) + 1; if(c > w.left) return; cnt.set(w, c); info.placed++;
-      let a = info.at.get(w.row); if(!a) info.at.set(w.row, a = []); let e = a.find(x => x.place === place); if(!e) a.push(e = { place, n: 0 }); e.n++; });
+      let a = info.at.get(w.row); if(!a) info.at.set(w.row, a = []); let e = a.find(x => x.place === place); if(!e) a.push(e = { place, n: 0, pos: [] }); e.n++; const ps = stgPos(z, i); if(ps) e.pos.push(ps); });
     info.zones.push({ place, free, cap: (z.slots || []).length, fridge: st.kind === "fridge", store: String(st.name) }); }));
   WINES.filter(w => w.left > 0).forEach(w => { const n = w.left - (cnt.get(w) || 0); if(n > 0) info.out.push({ w, n }); });
   return info;
 }
-function stgWhere(row, max = 2){ if(!STG_TXT) return ""; const a = stgInfo().at.get(row); if(!a) return "";
-  const s = [...a].sort((x, y) => y.n - x.n), t = s.slice(0, max).map(e => e.place + (e.n > 1 && s.length > 1 ? ` (${e.n})` : "")).join(", ");
+// a place inside a section, named as the planner's front view shows it (storage.js pos): rows A, B, C… and columns 1, 2,
+// 3… in a rack; shelf and number in a fridge, with the rows behind; a hole or a bin by its letter and number
+const stgL = r => r < 26 ? String.fromCharCode(65 + r) : String.fromCharCode(64 + Math.floor(r / 26)) + String.fromCharCode(65 + r % 26);
+function stgPos(z, i){ const cols = Math.max(1, z.cols | 0), k = Math.max(1, z.k | 0);
+  if(z.type === "case") return "";
+  if(z.type === "bin" || (z.type !== "shelf" && k > 1)){ const cu = Math.floor(i / k); return tr(z.type === "bin" ? "bin {0}" : "hole {0}", stgL(Math.floor(cu / cols)) + (cu % cols + 1)); }
+  if(z.type === "shelf"){ const cu = Math.floor(i / k), j = i % k, r = Math.floor(cu / cols) + 1, c = cu % cols + 1;
+    return k === 1 ? tr("shelf {0}, no. {1}", r, c) : j === 0 ? tr("shelf {0}, no. {1}, front", r, c) : k === 2 ? tr("shelf {0}, no. {1}, behind", r, c) : tr("shelf {0}, no. {1}, row {2} from the front", r, c, j + 1); }
+  return tr("row {0}, column {1}", stgL(Math.floor(i / cols)), i % cols + 1);
+}
+// where a wine is: its places, most bottles first; exact adds the positions in each ("Rack: row C, column 5")
+function stgWhere(row, max = 2, exact = false){ if(!STG_TXT) return ""; const a = stgInfo().at.get(row); if(!a) return "";
+  const s = [...a].sort((x, y) => y.n - x.n), t = s.slice(0, max).map(e => e.place + (exact && e.pos.length ? ": " + e.pos.slice(0, 3).join("; ") + (e.pos.length > 3 ? " …" : "")
+    : e.n > 1 && s.length > 1 ? ` (${e.n})` : "")).join(exact ? " · " : ", ");
   return s.length > max ? t + " …" : t; }
 // a pin in the cellar: open Storage at that wine's place
 async function goStorage(row){
@@ -4581,14 +4594,14 @@ function openStorage(){
   if(stgLoading) return;
   const spin = $("stSpin"); spin.hidden = false; spin.textContent = tr("Opening your storage…");
   const user = cfg.user;
-  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=3"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
+  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=6"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
     if(cfg.user !== user) return; // logged out meanwhile
     mountStorage(user, res); spin.hidden = true; stgSet(res.storage);
   }).catch(err=>{ spin.textContent = tr("Couldn't open your storage: {0}", errText(err)); }).finally(()=>{ stgLoading = null; });
 }
 // the planner's own texts in the page's language (storage-i18n-da.js and so on; English is built in)
 const stgLang = () => { const l = window.I18N && I18N.lang; return ["da","de","fr"].includes(l) ? l : "en"; };
-const stgDict = () => { const l = stgLang(); return l === "en" || (window.STORAGE_I18N && STORAGE_I18N[l]) ? null : loadJS(`storage-i18n-${l}.js?v=2`); };
+const stgDict = () => { const l = stgLang(); return l === "en" || (window.STORAGE_I18N && STORAGE_I18N[l]) ? null : loadJS(`storage-i18n-${l}.js?v=5`); };
 function mountStorage(user, res){
   // a new element each time: the planner of a member who logged out here stays with them
   const old = $("stHost"), el = document.createElement("div"); el.id = "stHost"; old.replaceWith(el);

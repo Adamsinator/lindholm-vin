@@ -1130,5 +1130,12 @@ Object.assign(window.I18N_DICT.da = window.I18N_DICT.da || {}, {
   "Opening your storage…": "Åbner dit lager…",
   "Couldn't open your storage: {0}": "Kunne ikke åbne dit lager: {0}",
   "Show it in Storage": "Vis den på lageret",
+  "row {0}, column {1}": "række {0}, kolonne {1}",
+  "hole {0}": "hul {0}",
+  "bin {0}": "rum {0}",
+  "shelf {0}, no. {1}": "hylde {0}, nr. {1}",
+  "shelf {0}, no. {1}, front": "hylde {0}, nr. {1}, forrest",
+  "shelf {0}, no. {1}, behind": "hylde {0}, nr. {1}, bagved",
+  "shelf {0}, no. {1}, row {2} from the front": "hylde {0}, nr. {1}, række {2} forfra",
   "In Storage: {0}": "På lageret: {0}"
 });
