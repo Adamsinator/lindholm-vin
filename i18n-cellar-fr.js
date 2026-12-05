@@ -1123,5 +1123,10 @@ Object.assign(window.I18N_DICT.fr = window.I18N_DICT.fr || {}, {
   "Source, e.g. Wine-Searcher": "Source, p. ex. Wine-Searcher",
   "Look it up on Wine-Searcher ↗": "La chercher sur Wine-Searcher ↗",
   "Valuation added: {0} on {1}": "Estimation ajoutée : {0} le {1}",
-  "Valuation removed": "Estimation retirée"
+  "Valuation removed": "Estimation retirée",
+  "New: Storage.": "Nouveau : Rangement.",
+  "Draw your wine fridges, racks and cellar, and see where every bottle is, in 2D, on a floor plan or in 3D.": "Dessinez vos caves à vin, casiers et votre cave, et voyez où est chaque bouteille, en 2D, sur un plan ou en 3D.",
+  "Show me": "Montrez-moi",
+  "Opening your storage…": "Ouverture de votre rangement…",
+  "Couldn't open your storage: {0}": "Impossible d'ouvrir votre rangement : {0}"
 });

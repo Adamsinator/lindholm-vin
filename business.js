@@ -49,7 +49,7 @@ window.BIZ = (() => {
   const PAGES = () => [["inventory", "Inventory", '<path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="1.6"/>'],
     ["accounts", KIND === "winemaker" ? "Accounts" : "Sales & accounts", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
     ["winecard", words().card, '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>']];
-  const PERSONAL = ["enjoyed", "wishlist", "journal"];
+  const PERSONAL = ["enjoyed", "wishlist", "journal", "storage"]; // (storage: a collector's, "Drunk it" there marks a bottle drunk, not sold)
   function pages() {
     const tabs = document.querySelector(".gbar .tabs"), pt = $("ptabs"); if (!tabs) return;
     const cellarTab = tabs.querySelector('.tab[data-page="cellar"]'), cellarP = pt && pt.querySelector('button[data-page="cellar"]');

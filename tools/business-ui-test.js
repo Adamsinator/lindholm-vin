@@ -38,7 +38,7 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   await p.selectOption("#acctKind", "business"); await p.waitForFunction(() => !!window.BIZ && !!document.getElementById("bizPanel"), null, { timeout: 5000 }).catch(() => {});
   await p.keyboard.press("Escape"); await p.waitForTimeout(400);
   const tabs = async () => p.$$eval(".gbar .tabs .tab", ts => ts.filter(t => !t.hidden).map(t => t.dataset.page).join(","));
-  check("Account → a restaurant: its own pages, Inventory first; no Enjoyed, Wishlist or Journal", (await tabs()) === "inventory,cellar,accounts,winecard"
+  check("Account → a restaurant: its own pages, Inventory first; no Enjoyed, Wishlist, Journal or Storage", (await tabs()) === "inventory,cellar,accounts,winecard"
     && await p.isVisible("#pageInventory") && await p.isHidden("#pageCellar"), await tabs());
   check("…the same on a phone's bar", await p.$$eval("#ptabs button[data-page]", ts => ts.filter(t => !t.hidden).map(t => t.dataset.page).join(",")) === "inventory,cellar,accounts,winecard");
   await p.evaluate(() => { location.hash = "journal"; }); await p.waitForTimeout(300);
@@ -342,8 +342,8 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   check("the domaine is kept in the encrypted vault's prefs, not only on this device", await p.evaluate(() => VAULT.active() && VAULT.prefs().domaine === "Rousseau"));
   check("a restaurant, merchant or winemaker of before opens as a business, on the inventory", await p.evaluate(() => KIND === "business" && !!window.BIZ) && await p.isVisible("#pageInventory"));
   await p.click("#acctBtn"); await p.waitForSelector("#acctModal.open"); await p.selectOption("#acctKind", "private"); await p.keyboard.press("Escape"); await p.waitForTimeout(400);
-  check("back to private: the business pages, the button and the extra fields are gone; Enjoyed, Wishlist and Journal are back; the wines are the same",
-    (await tabs()) === "cellar,enjoyed,wishlist,journal" && await p.isVisible("#pageCellar") && await p.isHidden("#bizPanel") && await p.isHidden("#bizCardBtn") && (await p.textContent("#wallTitle")) === "Your cellar"
+  check("back to private: the business pages, the button and the extra fields are gone; Enjoyed, Wishlist, Journal and Storage are back; the wines are the same",
+    (await tabs()) === "cellar,enjoyed,wishlist,journal,storage" && await p.isVisible("#pageCellar") && await p.isHidden("#bizPanel") && await p.isHidden("#bizCardBtn") && (await p.textContent("#wallTitle")) === "Your cellar"
     && await p.evaluate(() => WINES.length === 3 && WINES.find(w => w.producer === "Armand Rousseau").menuPrice === 950));
   check("no page errors", !errs.length, errs.join(" | "));
   await b.close();

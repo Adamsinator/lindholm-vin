@@ -42,7 +42,7 @@ function setting(key) {
 // The legacy code only works once you've set a real one: the placeholder from the template is public.
 function accessCode() { const c = setting('ACCESS_CODE'); return c === 'CHANGE-ME' ? '' : c; }
 
-const API_VERSION = 67; // returned in every response; used to verify deployments
+const API_VERSION = 68; // returned in every response; used to verify deployments
 
 // Per-request spreadsheet for the authenticated user. Set in handle(); every
 // sheet helper reads it via ss(). Falls back to the bound (owner's) spreadsheet.
@@ -341,6 +341,11 @@ function handle(p) {
       case 'setinfomany':
         setInfoMany(p.edits || []);
         return json(p.quiet ? { ok: true } : { ok: true, wines: readAll() });
+      // the storage planner's layout: fridges, racks, rooms and which bottle sits where (one JSON text, in parts)
+      case 'storage':
+        return json(Object.assign({ ok: true }, readStorage()));
+      case 'setstorage':
+        return json(writeStorage(p.data, p.ver));
       case 'mergerows':
         mergeRows(p.groups || []);
         return json(p.quiet ? { ok: true } : { ok: true, wines: readAll() });
@@ -1372,7 +1377,7 @@ function makeOwner() {
 // instead of overwriting another device's change. Journal photos are encrypted files in a "Vault" folder.
 const PRIVATE_ACTIONS = { data: 1, add: 1, drink: 1, undrink: 1, delete: 1, deleted: 1, undelete: 1, rate: 1, setvalue: 1, setprice: 1, setdate: 1,
   setsize: 1, setwindow: 1, setinfo: 1, enjoysync: 1, classfill: 1, enjoyadd: 1, addmany: 1, setinfomany: 1, mergerows: 1, journal: 1, jadd: 1, jedit: 1,
-  jdelete: 1, wish: 1, wadd: 1, wedit: 1, wdelete: 1, wtocellar: 1, photo: 1 };
+  jdelete: 1, wish: 1, wadd: 1, wedit: 1, wdelete: 1, wtocellar: 1, photo: 1, storage: 1, setstorage: 1 };
 const VAULT_TAB = 'Vault';
 const VAULT_COLS = ['Key', 'Ver', 'Updated', 'Part', 'Data'];
 const VAULT_PART = 40000, VAULT_MAX = 8000000;
@@ -1466,7 +1471,7 @@ function vaultExport() {
   const u = CTX_ACCOUNT;
   if (!u || u.state !== 'migrating') throw new Error('not-migrating');
   const tabs = {}, book = ss();
-  [setting('SHEET_NAME'), JOURNAL_SHEET, WISHLIST_SHEET].forEach(name => {
+  [setting('SHEET_NAME'), JOURNAL_SHEET, WISHLIST_SHEET, STORAGE_SHEET].forEach(name => {
     const sh = book.getSheetByName(name);
     if (!sh) return;
     const lr = sh.getLastRow(), lc = sh.getLastColumn();
@@ -1489,7 +1494,7 @@ function doVaultFinish(p) {
   if (u.spreadsheetId === master) {
     const main = book.getSheetByName(setting('SHEET_NAME'));
     if (main) main.clear();
-    [JOURNAL_SHEET, WISHLIST_SHEET].forEach(n => { const sh = book.getSheetByName(n); if (sh) book.deleteSheet(sh); });
+    [JOURNAL_SHEET, WISHLIST_SHEET, STORAGE_SHEET].forEach(n => { const sh = book.getSheetByName(n); if (sh) book.deleteSheet(sh); });
   } else {
     try { DriveApp.getFileById(u.spreadsheetId).setTrashed(true); } catch (err) {}
   }
@@ -2347,6 +2352,38 @@ function getPhoto(id) {
   if (!feedPhotoIds()[id] && (vaulted || !journalPhotoIds()[id])) throw new Error('Unknown photo');
   const blob = DriveApp.getFileById(id).getBlob(), type = String(blob.getContentType() || '');
   return 'data:' + (/^image\/[a-z0-9.+-]{1,20}$/.test(type) ? type : 'image/jpeg') + ';base64,' + Utilities.base64Encode(blob.getBytes());
+}
+
+// ── Storage planner — where each bottle sits; its own tab, auto-created on first save ──
+// One JSON text (stores, rooms, sections and the wine keys in their places) split over rows of 40 000 characters,
+// with a version number so a save from a stale copy (another device saved since) fails instead of overwriting it.
+const STORAGE_SHEET = 'Lager';
+const STORAGE_PART = 40000, STORAGE_MAX = 4000000;
+function readStorage() {
+  const sh = ss().getSheetByName(STORAGE_SHEET);
+  if (!sh || sh.getLastRow() < 2) return { storage: '', sver: 0 };
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues();
+  return { storage: rows.map(r => String(r[2] || '')).join(''), sver: Number(rows[0][0]) || 0 };
+}
+function writeStorage(data, ver) {
+  data = String(data || '');
+  if (data.length > STORAGE_MAX) return { ok: false, error: 'too-big' };
+  if (data) { try { const o = JSON.parse(data); if (!o || typeof o !== 'object' || !Array.isArray(o.stores)) throw new Error('x'); } catch (err) { return { ok: false, error: 'bad-storage' }; } }
+  const lock = typeof LockService !== 'undefined' ? LockService.getScriptLock() : null; if (lock) lock.waitLock(20000);
+  try {
+    const now = readStorage();
+    if (Number(ver) !== now.sver) return Object.assign({ ok: false, error: 'stale-storage' }, now);
+    const book = ss();
+    let sh = book.getSheetByName(STORAGE_SHEET);
+    if (!sh) { sh = book.insertSheet(STORAGE_SHEET); sh.appendRow(['Ver', 'Opdateret', 'Data']); }
+    if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+    const v = now.sver + 1, at = new Date().toISOString(), parts = [];
+    // a part never starts with = + - or @, which Sheets would take for a formula
+    for (let i = 0; i < data.length;) { let j = Math.min(data.length, i + STORAGE_PART); while (j < data.length && /[=+\-@]/.test(data[j])) j--; parts.push([v, at, data.slice(i, j)]); i = j; }
+    if (!parts.length) parts.push([v, at, '']);
+    sh.getRange(2, 1, parts.length, 3).setValues(parts);
+    return { ok: true, sver: v };
+  } finally { if (lock) lock.releaseLock(); }
 }
 
 // ── Wishlist — wines you want to buy; its own tab, auto-created on first use ──

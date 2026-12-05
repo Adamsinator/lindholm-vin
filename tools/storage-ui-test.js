@@ -1,0 +1,175 @@
+// Browser test of the storage page (storage.js in app.js's #storage, API 68's storage/setstorage), against the real
+// Code.gs (gas-harness.js):
+//   • the Storage tab (desktop and the phone's bar); a first visit: a starter fridge with the setup wizard open
+//   • setting up places the cellar's bottles; the layout saves to the "Lager" tab and comes back after a reload
+//   • the cellar leads: a bottle drunk in the cellar leaves its place; drinking one here marks it drunk in the cellar
+//   • another device's save wins over a stale one, with a note; logging out drops the planner
+//   • the what's-new note for a member who knows the page, its "Show me" (the storage tour, 7 steps), the intro tour's
+//     stop on Storage, and the front page's card that leads to storage-demo.html (which runs on its own)
+//   node tools/run-tests.js storage-ui
+"use strict";
+const { chromium } = require("./pw");
+const H = require("./gas-harness");
+const BASE = process.env.BASE || "http://localhost:8765/";
+const shot = (p, name) => process.env.SHOTS ? p.screenshot({ path: require("path").join(process.env.SHOTS, name + ".png") }) : null; // SHOTS=dir: pictures to look at
+const HEAD = ["Producent", "Land", "Område", "Kommune", "Mark/Navn", "Klassifikation", "Type", "Drue", "Årgang", "Antal", "Pris kr (WS)", "Drukket", "Kilde", "Note", "Drik fra", "Drik til"];
+const ROWS = [
+  ["Krug", "Frankrig", "Champagne", "", "Grande Cuvée", "", "Mousserende", "", "NV", 6, 1800, "", "", "", 2024, 2034],
+  ["Rousseau", "Frankrig", "Bourgogne", "Gevrey-Chambertin", "Clos St-Jacques", "1er Cru", "Rød", "Pinot Noir", 2015, 4, 2500, 1, "", "", 2025, 2040],
+  ["Raveneau", "Frankrig", "Bourgogne", "Chablis", "Montée de Tonnerre", "1er Cru", "Hvid", "Chardonnay", 2019, 3, 900, "", "", "", 2024, 2032],
+];
+const results = []; const check = (name, ok, extra = "") => { results.push(ok); console.log((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  " + extra)); };
+async function session(b, opts = {}) {
+  const gas = opts.gas || H({ Ark1: [HEAD, ...ROWS] }), ctx = await b.newContext(opts.vp || { viewport: { width: 1366, height: 900 } }), errs = [];
+  await require("./turnstile-fake")(ctx);
+  const LOG = []; await ctx.route(require("./api-route"), async r => { const p = JSON.parse(r.request().postData() || "{}"); let x; LOG.push(p.action);
+    if (p.action === "login") x = { ok: true, user: p.user, token: "tok", v: 26 }; else if (p.action === "prelogin") x = { ok: false, error: "bad-code" };
+    else { delete p.user; delete p.token; p.code = "test-code"; try { x = gas.call(p); } catch (e) { console.log("FAIL harness " + p.action + ": " + e.message); x = { ok: false, error: String(e.message) }; } } await r.fulfill({ contentType: "application/json", body: JSON.stringify(x) }); });
+  if (opts.seen) await ctx.addInitScript(() => { try { localStorage.setItem("vinTour:adam", "1"); } catch (e) {} });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push("console: " + m.text()); });
+  await p.goto(BASE); await p.fill("#gateUser", "adam"); await p.fill("#gatePass", "pw"); await p.click("#gateSubmit");
+  await p.waitForSelector("#content:not([hidden])", { timeout: 20000 }); await p.waitForTimeout(400);
+  return { gas, ctx, p, errs, LOG };
+}
+const stats = p => p.evaluate(() => STG && STG.stats());
+const inPlanner = (p, sel) => p.evaluate(s => { const r = document.getElementById("stHost").shadowRoot; return r ? r.querySelectorAll(s).length : -1; }, sel);
+const clickIn = (p, sel) => p.locator("#stHost").locator(sel).first().click();
+const openStorage = async p => { await p.click('.gbar .tabs [data-page="storage"]'); await p.waitForFunction(() => window.STORAGE && STG, null, { timeout: 15000 }); await p.waitForTimeout(300); };
+const saved = (gas) => gas.call({ action: "storage", code: "test-code" });
+const state = p => p.evaluate(() => { const c = document.querySelector(".tour-card"); if (!c) return null; const r = c.getBoundingClientRect();
+  return { n: c.querySelector(".tour-n").textContent, h: c.querySelector("h3").textContent, on: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; });
+
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+  let gas0;
+  {
+    const { gas, ctx, p, errs, LOG } = await session(b); gas0 = gas;
+    check("a member who hasn't seen the tour gets no storage note (the tour comes first)", !(await p.isVisible("#storeNote")));
+    check("the Storage tab is in the page bar", await p.isVisible('.gbar .tabs [data-page="storage"]'));
+    await openStorage(p);
+    let s = await stats(p);
+    check("a first visit: a starter fridge, the setup wizard open, the cellar's 12 bottles known and none placed yet",
+      s.stores === 1 && s.wizard && s.wines === 3 && s.out === 12 && s.placed === 0, JSON.stringify(s));
+    check("…the add button (＋) is gone on this page, the page marked as the one open", await p.evaluate(() => document.getElementById("pFab").hidden) && p.url().endsWith("#storage")
+      && await p.evaluate(() => document.querySelector('.gbar .tabs [data-page="storage"]').classList.contains("active")),
+      JSON.stringify(await p.evaluate(() => [document.getElementById("pFab").hidden, location.hash, document.querySelector('.gbar .tabs [data-page="storage"]').className])));
+    check("…nothing saved yet, just from looking", saved(gas).storage === "");
+    await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(300);
+    await shot(p, "1-wizard");
+    s = await stats(p);
+    check("setting up places every bottle", s.stores >= 1 && !s.wizard && s.placed === 12 && s.out === 0, JSON.stringify(s));
+    await p.waitForTimeout(1800); await shot(p, "2-placed");
+    let sv = saved(gas);
+    check("…and saves the layout to the Lager tab (version 1)", sv.sver === 1 && /"stores"/.test(sv.storage) && (await stats(p)).sver === 1, JSON.stringify({ sver: sv.sver, n: sv.storage.length }));
+    check("…the save names wines by producer|name|vintage|size, not by row", /krug\|grande cuvée\|nv/i.test(sv.storage) && !/"row"/.test(sv.storage));
+    check("…the footer says it's saved", /saved/i.test(await p.evaluate(() => document.getElementById("stHost").shadowRoot.getElementById("svst").textContent)));
+    // the cellar leads: a bottle drunk in the cellar leaves its place here
+    await p.evaluate(async () => { const w = WINES.find(x => x.producer === "Krug"); const r = await api({ action: "drink", row: w.row, qty: 2 }); WINES = normalize(r.wines); renderOverview(); });
+    await p.waitForTimeout(300); s = await stats(p);
+    check("two Krug drunk in the cellar: two fewer bottles in their places", s.placed === 10 && s.out === 0, JSON.stringify(s));
+    await p.waitForTimeout(1800); sv = saved(gas);
+    check("…and that layout is saved (version 2)", sv.sver === 2, sv.sver);
+    // drinking here: select a bottle, Drunk, and the cellar marks it
+    const before = await p.evaluate(() => WINES.reduce((a, w) => a + w.left, 0));
+    await p.locator("#stHost").locator(".sl[data-f]").first().click().catch(() => {});
+    const drunkBtn = p.locator("#stHost").locator("[data-act=drunk]");
+    if (await drunkBtn.count()) { await drunkBtn.first().click(); await p.waitForTimeout(150); await drunkBtn.first().click(); await p.waitForTimeout(800); } // it asks once more first
+    const after = await p.evaluate(() => WINES.reduce((a, w) => a + w.left, 0));
+    s = await stats(p);
+    check("a bottle marked drunk here is drunk in the cellar too, and leaves its place", after === before - 1 && s.placed === 9, JSON.stringify({ before, after, s }));
+    // reload: the same layout comes back
+    await p.waitForTimeout(1800);
+    await p.reload(); await p.waitForFunction(() => window.STORAGE && STG, null, { timeout: 15000 }); await p.waitForTimeout(300);
+    s = await stats(p);
+    check("after a reload (#storage) the same layout is back: 9 bottles in their places, no wizard", s.placed === 9 && !s.wizard && s.sver === 3, JSON.stringify(s));
+    // another device saves meanwhile: this one's next save is stale, and the other's layout wins, with a note
+    const other = JSON.parse(saved(gas).storage); other.stores[0].name = "Saved elsewhere";
+    const w2 = gas.call({ action: "setstorage", data: JSON.stringify(other), ver: 3, code: "test-code" });
+    await p.locator("#stHost").locator(".sl[data-f]").first().click().catch(() => {});
+    await clickIn(p, "[data-act=out]").catch(() => {}); await p.waitForTimeout(2200);
+    const tabs = await p.evaluate(() => document.getElementById("stHost").shadowRoot.getElementById("tabs").textContent);
+    const toast = await p.evaluate(() => document.getElementById("stHost").shadowRoot.getElementById("toast").textContent);
+    check("another device's save wins over this one's stale save, with a note", w2.ok && /Saved elsewhere/.test(tabs) && /Another device/.test(toast) && saved(gas).sver === 4, JSON.stringify({ w2, toast }));
+    check("the server refuses a stale version", gas.call({ action: "setstorage", data: JSON.stringify(other), ver: 1, code: "test-code" }).error === "stale-storage");
+    check("…and something that isn't a layout", gas.call({ action: "setstorage", data: "{\"x\":1}", ver: 4, code: "test-code" }).error === "bad-storage");
+    // log out: the planner goes with the member
+    await p.evaluate(() => forgetAuth()); await p.waitForTimeout(200);
+    check("logging out drops the planner, and nothing of it stays in the page", await p.evaluate(() => STG === null && !document.getElementById("stHost").shadowRoot));
+    check("no page errors", !errs.length, errs.join(" | "));
+    await ctx.close();
+  }
+  {
+    const { ctx, p, errs } = await session(b, { seen: true });
+    await shot(p, "3-note");
+    check("a member who has seen the tour: a one-time note on Storage", await p.isVisible("#storeNote") && !(await p.isVisible("#tourNote")));
+    await p.click("#storeGo"); await p.waitForSelector(".tour-card", { timeout: 15000 });
+    await p.waitForTimeout(300); await shot(p, "4-tour1"); let s = await state(p); const bad = [];
+    check("“Show me”: the storage page and its tour, 1 of 7", /#storage$/.test(p.url()) && /1 of 7/.test(s.n) && s.on && !(await p.isVisible("#storeNote")), JSON.stringify(s));
+    for (let k = 2; k <= 7; k++) { await p.click(".tour-card .primary"); await p.waitForTimeout(450); s = await state(p); if (!s || !new RegExp(`${k} of 7`).test(s.n) || !s.on) bad.push(k + " " + JSON.stringify(s)); }
+    check("…each step's card on screen", !bad.length, bad.join(" | "));
+    await p.click(".tour-card .primary"); await p.waitForTimeout(200);
+    check("…Done ends it", !(await p.$(".tour-card")));
+    await p.goto(BASE); await p.waitForSelector("#content:not([hidden])"); await p.waitForTimeout(400);
+    check("…and the note doesn't come back", !(await p.isVisible("#storeNote")) && !(await p.isVisible("#tourNote")));
+    check("no page errors", !errs.length, errs.join(" | "));
+    await ctx.close();
+  }
+  {
+    const { ctx, p, errs } = await session(b, { seen: true });
+    await p.click("#storeNo"); await p.reload(); await p.waitForSelector("#content:not([hidden])"); await p.waitForTimeout(300);
+    check("“Not now” puts the storage note away for good", !(await p.isVisible("#storeNote")));
+    await ctx.close();
+  }
+  {
+    const { ctx, p, errs } = await session(b, { vp: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, gas: gas0 });
+    const bar = await p.evaluate(() => { const t = document.querySelector('#ptabs [data-page="storage"]'), r = t.getBoundingClientRect(), pt = document.getElementById("ptabs");
+      return { w: r.width, in: r.right <= innerWidth, fits: pt.scrollWidth <= pt.clientWidth + 1, n: pt.querySelectorAll("button[data-page]").length }; });
+    check("a phone: Storage in the bar at the bottom, the bar still fits", bar.w > 40 && bar.in && bar.fits, JSON.stringify(bar));
+    await p.tap('#ptabs [data-page="storage"]'); await p.waitForFunction(() => window.STORAGE && STG, null, { timeout: 15000 }); await p.waitForTimeout(400);
+    await shot(p, "5-phone");
+    const s = await stats(p), wide = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+    check("…it opens the saved layout, and the page doesn't scroll sideways", s.placed > 0 && wide, JSON.stringify({ s, wide }));
+    check("a phone: no page errors", !errs.length, errs.join(" | "));
+    await ctx.close();
+  }
+  {
+    // an encrypted account: the layout is one of the vault's tabs, sealed in the browser; the server never sees it plain
+    const gas = H({ Ark1: [HEAD, ...ROWS] }, { settings: { OWNER_USER: "adam", OWNER_PASSWORD: "owner-pass-1" } }); gas.run("makeOwner()");
+    const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } }), errs = [];
+    await require("./turnstile-fake")(ctx);
+    await ctx.route(require("./api-route"), async r => { const x = gas.call(JSON.parse(r.request().postData() || "{}")); await r.fulfill({ contentType: "application/json", body: JSON.stringify(x) }); });
+    const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
+    await p.goto(BASE); await p.fill("#gateUser", "adam"); await p.fill("#gatePass", "owner-pass-1"); await p.click("#gateSubmit");
+    await p.waitForSelector("#recModal.open", { timeout: 20000 }); await p.check("#recOk"); await p.click("#recDone");
+    await p.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await p.waitForTimeout(1500);
+    await openStorage(p); await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(2500);
+    const v = await p.evaluate(() => VAULT.call({ action: "storage" }));
+    const plain = (gas.rows("Lager") || []).length;
+    check("an encrypted account: the layout saves in the vault (version 1, every bottle placed)", v.sver === 1 && /"stores"/.test(v.storage) && (await stats(p)).placed === 12, JSON.stringify({ sver: v.sver }));
+    check("…and the server holds no plain Lager tab", plain === 0, plain);
+    await p.reload(); await p.waitForFunction(() => window.STORAGE && STG, null, { timeout: 30000 }); await p.waitForTimeout(300);
+    const s = await stats(p);
+    check("…a reload opens it again from the vault", s.placed === 12 && s.sver === 1 && !s.wizard, JSON.stringify(s));
+    check("an encrypted account: no page errors", !errs.length, errs.join(" | "));
+    await ctx.close();
+  }
+  {
+    const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } }), p = await ctx.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message));
+    await require("./turnstile-fake")(ctx);
+    await p.goto(BASE); await p.waitForSelector("#storeband", { timeout: 15000 }).catch(() => {});
+    await p.evaluate(() => document.getElementById("storeband") && document.getElementById("storeband").scrollIntoView()); await p.waitForTimeout(300); await shot(p, "6-band");
+    const band = await p.evaluate(() => { const a = document.getElementById("storeband"), z = document.getElementById("bizband"); return a && { href: a.getAttribute("href"), h: a.querySelector("h2").textContent, first: !!z && !!(a.compareDocumentPosition(z) & 4) }; });
+    check("the front page: a card for Storage, above the one for business, leading to the demo", band && band.href === "storage-demo.html" && /every bottle/.test(band.h) && band.first, JSON.stringify(band));
+    await p.evaluate(() => I18N.setLang("da")); await p.waitForTimeout(300);
+    check("…in Danish too", /Se, hvor hver flaske står/.test(await p.textContent("#storeband h2")));
+    await p.goto(BASE + "storage-demo.html"); await p.waitForTimeout(800);
+    const demo = await p.evaluate(() => { const r = document.getElementById("planner").shadowRoot; return r && r.querySelectorAll("#tabs [data-act=tab]").length; });
+    check("storage-demo.html: the sample cellar with its four storages", demo === 4, demo);
+    await p.locator("#planner").locator('[data-act=view][data-v="3d"]').click(); await p.waitForTimeout(2500);
+    check("…its 3D view draws (three.js from vendor/)", await p.evaluate(() => !!document.getElementById("planner").shadowRoot.querySelector("#s3d canvas")));
+    check("the front page and the demo: no page errors", !errs.length, errs.join(" | "));
+    await ctx.close();
+  }
+  await b.close();
+  const k = results.filter(Boolean).length; console.log(`\n${k}/${results.length} passed`); process.exit(k === results.length ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });

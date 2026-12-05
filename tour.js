@@ -1,4 +1,4 @@
-// A short tour of the cellar page (9 steps): each step lights up the real control, the phone's where it differs (the ＋,
+// A short tour of the cellar page (10 steps), and one of the storage page (TOUR.start(0, "storage"), 7 steps): each step lights up the real control, the phone's where it differs (the ＋,
 // the ⋯ menu, the bar at the bottom), with a line on what it does. app.js offers it (the welcome card, a one-time note,
 // the account menu, index.html#tour) and loads this file only then. Its texts are here, in the four languages.
 //   TOUR.start()     Esc, ← and → work; it remembers it was seen (per member, on this device)
@@ -12,9 +12,22 @@ const STEPS = [
   { k: "find", at: ["#q"] },
   { k: "somm", at: ["#sommBtn"] },
   { k: "pages", at: [".gbar .tabs", "#ptabs"] },
+  { k: "store", at: [".gbar .tabs [data-page=storage]", "#ptabs [data-page=storage]"] },
   { k: "atlas", at: ["a.tablink"] },
   { k: "help", at: ["#helpLink", "#pMe"] },
 ];
+// the storage page: the planner sits in a shadow root (storage.js), so "host >> inside" looks in there
+const SSTEPS = [
+  { k: "s_hi" },
+  { k: "s_tabs", at: ["#stHost >> #tabs"] },
+  { k: "s_view", at: ["#stHost >> #bar .seg"] },
+  { k: "s_drag", at: ["#stHost >> #s2d", "#stHost >> #s3d"] },
+  { k: "s_find", at: ["#stHost >> #q"] },
+  { k: "s_edit", at: ["#stHost >> #editBtn"] },
+  { k: "s_place", at: ["#stHost >> [data-act=import]"] },
+];
+const TOURS = { main: STEPS, storage: SSTEPS };
+let STEPS_NOW = STEPS, WHICH = "main";
 const T = {
   en: { hi: ["Welcome to AllWine", "A one-minute look at what your cellar can do. Leave whenever you like: the tour is in the help menu."],
     add: ["Add a wine", "Type a few letters from the label: region, grape and classification fill in from what it says."],
@@ -25,6 +38,14 @@ const T = {
     pages: ["Enjoyed, Wishlist, Journal", "What you've drunk, what you'd like to buy, and your tasting notes."],
     atlas: ["The wine atlas", "Every vineyard from the official maps, from Burgundy to Holbæk, with your bottles on them."],
     help: ["Help is here", "Answers and tips, and this tour again whenever you want it."],
+    store: ["Storage", "Your fridges, racks and cellar rooms, with every bottle in its place: find a bottle in seconds, in 2D, on a floor plan or in 3D."],
+    s_hi: ["Your storage", "Draw what you keep wine in and put the bottles where they really are. It saves to your account and follows the cellar: a bottle you drink leaves its place."],
+    s_tabs: ["One tab per storage", "A wine fridge, a rack, a cellar with rooms. Set up my storage adds more; Customize renames, resizes or removes them."],
+    s_view: ["Front, Plan and 3D", "The front of each rack, the floor plan with rooms, hallways and doors, or the whole cellar in 3D."],
+    s_drag: ["Drag, tap and zoom", "Drag a bottle to a free place, or tap it and then the place. Drag across empty places to select several. Pinch or scroll to zoom; on a phone, press and hold before dragging."],
+    s_find: ["Where is it?", "Search a producer, wine or vintage: its places light up on every view."],
+    s_edit: ["Customize", "Move and turn racks and boxes, and draw rooms, hallways and doors on the plan."],
+    s_place: ["Place by location", "Bottles whose location in the cellar says “fridge upper” or “cellar rack 2” go to those places, all at once."],
     next: "Next", back: "Back", done: "Done", skip: "Skip tour", close: "Close the tour", of: "{0} of {1}" },
   da: { hi: ["Velkommen til AllWine", "Et minuts kig på, hvad din kælder kan. Gå ud når du vil: rundvisningen ligger i hjælpemenuen."],
     add: ["Tilføj en vin", "Skriv et par bogstaver fra etiketten: område, drue og klassifikation udfyldes ud fra, hvad der står."],
@@ -35,6 +56,14 @@ const T = {
     pages: ["Nydt, Ønskeliste, Journal", "Hvad du har drukket, hvad du gerne vil købe, og dine smagsnoter."],
     atlas: ["Vinatlas", "Hver vinmark fra de officielle kort, fra Bourgogne til Holbæk, med dine flasker på."],
     help: ["Hjælpen er her", "Svar og tips, og denne rundvisning igen, når du vil."],
+    store: ["Lager", "Dine vinkøleskabe, reoler og kælderrum, med hver flaske på sin plads: find en flaske på sekunder, i 2D, på en plantegning eller i 3D."],
+    s_hi: ["Dit lager", "Tegn det, du opbevarer vin i, og sæt flaskerne, hvor de faktisk står. Det gemmes på din konto og følger kælderen: en flaske, du drikker, forlader sin plads."],
+    s_tabs: ["Én fane pr. lager", "Et vinkøleskab, en reol, en kælder med rum. Set up my storage tilføjer flere; Customize omdøber, ændrer størrelse eller fjerner dem."],
+    s_view: ["Front, Plan og 3D", "Forsiden af hver reol, plantegningen med rum, gange og døre, eller hele kælderen i 3D."],
+    s_drag: ["Træk, tryk og zoom", "Træk en flaske til en ledig plads, eller tryk på den og så på pladsen. Træk hen over tomme pladser for at vælge flere. Knib eller scroll for at zoome; på en telefon holdes fingeren et øjeblik, før du trækker."],
+    s_find: ["Hvor står den?", "Søg på producent, vin eller årgang: dens pladser lyser op i alle visninger."],
+    s_edit: ["Customize", "Flyt og drej reoler og kasser, og tegn rum, gange og døre på plantegningen."],
+    s_place: ["Placér efter placering", "Flasker, hvis placering i kælderen siger “køleskab øverst” eller “kælder reol 2”, sættes på de pladser, alle på én gang."],
     next: "Næste", back: "Tilbage", done: "Færdig", skip: "Spring over", close: "Luk rundvisningen", of: "{0} af {1}" },
   fr: { hi: ["Bienvenue sur AllWine", "Une minute pour voir ce que fait votre cave. Partez quand vous voulez : la visite est dans le menu d'aide."],
     add: ["Ajouter un vin", "Tapez quelques lettres de l'étiquette : région, cépage et classement se remplissent d'après ce qu'elle dit."],
@@ -45,6 +74,14 @@ const T = {
     pages: ["Dégustés, Liste d'envies, Journal", "Ce que vous avez bu, ce que vous aimeriez acheter, et vos notes de dégustation."],
     atlas: ["L'atlas des vins", "Chaque vignoble d'après les cartes officielles, de la Bourgogne à Holbæk, avec vos bouteilles dessus."],
     help: ["L'aide est ici", "Réponses et astuces, et cette visite quand vous voulez."],
+    store: ["Rangement", "Vos caves à vin, casiers et pièces de cave, chaque bouteille à sa place : trouvez une bouteille en quelques secondes, en 2D, sur un plan ou en 3D."],
+    s_hi: ["Votre rangement", "Dessinez ce dans quoi vous gardez le vin et mettez les bouteilles là où elles sont vraiment. C'est enregistré sur votre compte et suit la cave : une bouteille bue quitte sa place."],
+    s_tabs: ["Un onglet par rangement", "Une cave à vin, un casier, une cave avec des pièces. Set up my storage en ajoute ; Customize les renomme, les redimensionne ou les retire."],
+    s_view: ["Face, Plan et 3D", "La face de chaque casier, le plan avec pièces, couloirs et portes, ou toute la cave en 3D."],
+    s_drag: ["Glisser, toucher, zoomer", "Glissez une bouteille vers une place libre, ou touchez-la puis la place. Glissez sur des places vides pour en choisir plusieurs. Pincez ou faites défiler pour zoomer ; sur un téléphone, appuyez un instant avant de glisser."],
+    s_find: ["Où est-elle ?", "Cherchez un producteur, un vin ou un millésime : ses places s'allument dans chaque vue."],
+    s_edit: ["Customize", "Déplacez et tournez casiers et caisses, et dessinez pièces, couloirs et portes sur le plan."],
+    s_place: ["Placer selon l'emplacement", "Les bouteilles dont l'emplacement dit « frigo haut » ou « cave casier 2 » vont à ces places, toutes d'un coup."],
     next: "Suivant", back: "Retour", done: "Terminé", skip: "Passer la visite", close: "Fermer la visite", of: "{0} sur {1}" },
   de: { hi: ["Willkommen bei AllWine", "Eine Minute, um zu sehen, was Ihr Keller kann. Gehen Sie jederzeit: Die Tour ist im Hilfemenü."],
     add: ["Einen Wein hinzufügen", "Ein paar Buchstaben vom Etikett: Region, Rebsorte und Klassifikation füllen sich nach dem, was darauf steht."],
@@ -55,11 +92,20 @@ const T = {
     pages: ["Genossen, Wunschliste, Journal", "Was Sie getrunken haben, was Sie kaufen möchten, und Ihre Verkostungsnotizen."],
     atlas: ["Der Weinatlas", "Jeder Weinberg nach den amtlichen Karten, vom Burgund bis Holbæk, mit Ihren Flaschen darauf."],
     help: ["Hier ist die Hilfe", "Antworten und Tipps, und diese Tour, wann immer Sie möchten."],
+    store: ["Lager", "Ihre Weinkühlschränke, Regale und Kellerräume, jede Flasche an ihrem Platz: eine Flasche in Sekunden finden, in 2D, auf einem Grundriss oder in 3D."],
+    s_hi: ["Ihr Lager", "Zeichnen Sie, worin Sie Wein aufbewahren, und stellen Sie die Flaschen dorthin, wo sie wirklich stehen. Es wird in Ihrem Konto gespeichert und folgt dem Keller: Eine getrunkene Flasche verlässt ihren Platz."],
+    s_tabs: ["Ein Reiter je Lager", "Ein Weinkühlschrank, ein Regal, ein Keller mit Räumen. Set up my storage fügt weitere hinzu; Customize benennt um, ändert die Größe oder entfernt sie."],
+    s_view: ["Front, Plan und 3D", "Die Vorderseite jedes Regals, der Grundriss mit Räumen, Gängen und Türen, oder der ganze Keller in 3D."],
+    s_drag: ["Ziehen, tippen, zoomen", "Ziehen Sie eine Flasche auf einen freien Platz, oder tippen Sie sie und dann den Platz an. Über leere Plätze ziehen wählt mehrere. Mit zwei Fingern oder dem Mausrad zoomen; am Telefon kurz gedrückt halten, dann ziehen."],
+    s_find: ["Wo steht sie?", "Suchen Sie Erzeuger, Wein oder Jahrgang: Ihre Plätze leuchten in jeder Ansicht auf."],
+    s_edit: ["Customize", "Regale und Kisten verschieben und drehen, und Räume, Gänge und Türen in den Grundriss zeichnen."],
+    s_place: ["Nach Lagerort platzieren", "Flaschen, deren Lagerort „Kühlschrank oben“ oder „Keller Regal 2“ lautet, kommen auf diese Plätze, alle auf einmal."],
     next: "Weiter", back: "Zurück", done: "Fertig", skip: "Tour überspringen", close: "Tour schließen", of: "{0} von {1}" },
 };
 const L = () => T[(window.I18N && I18N.lang) || "en"] || T.en, esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const shown = e => { if (!e) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && !e.closest("[hidden]"); };
-const target = s => (s.at || []).map(q => document.querySelector(q)).find(shown) || null;
+const find = q => { const [h, s] = q.split(" >> "); if (!s) return document.querySelector(q); const r = document.querySelector(h); return r && r.shadowRoot && r.shadowRoot.querySelector(s); };
+const target = s => (s.at || []).map(find).find(shown) || null;
 // its look, here so the cellar page carries none of it: the page dimmed but for the control, a card beside it
 const CSS = `.tour-shade{position:fixed;inset:0;z-index:2000}
 .tour-hole{position:fixed;z-index:2001;border-radius:12px;box-shadow:0 0 0 3px var(--gold,#c9a227),0 0 0 9999px rgba(20,10,12,.55);pointer-events:none;transition:all .3s cubic-bezier(.2,.8,.2,1)}
@@ -82,24 +128,27 @@ function place() {
   card.style.top = top + "px"; card.style.left = Math.min(vw - cw - 12, Math.max(12, r.left + r.width / 2 - cw / 2)) + "px";
 }
 function show(n) {
-  i = Math.max(0, Math.min(STEPS.length - 1, n));
-  const s = STEPS[i], t = L(), [h, p] = t[s.k], last = i === STEPS.length - 1;
+  i = Math.max(0, Math.min(STEPS_NOW.length - 1, n));
+  const s = STEPS_NOW[i], t = L(), [h, p] = t[s.k], last = i === STEPS_NOW.length - 1;
   tgt = target(s);
   card.innerHTML = `<button type="button" class="tour-x" data-t="x" aria-label="${esc(t.close)}">×</button>
-    <p class="tour-n">${esc(t.of.replace("{0}", i + 1).replace("{1}", STEPS.length))}</p><h3 id="tourH">${esc(h)}</h3><p>${esc(p)}</p>
+    <p class="tour-n">${esc(t.of.replace("{0}", i + 1).replace("{1}", STEPS_NOW.length))}</p><h3 id="tourH">${esc(h)}</h3><p>${esc(p)}</p>
     <div class="tour-b">${last ? "" : `<button type="button" class="tour-skip" data-t="x">${esc(t.skip)}</button>`}${i ? `<button type="button" class="btn quiet" data-t="back">${esc(t.back)}</button>` : ""}<button type="button" class="btn primary" data-t="${last ? "x" : "next"}">${esc(last ? t.done : t.next)}</button></div>`;
   if (tgt && getComputedStyle(tgt).position !== "fixed" && !tgt.closest(".ptabs")) { const r = tgt.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 160) tgt.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
   place(); setTimeout(place, 350); // after the scroll
   card.querySelector(".tour-b .primary").focus({ preventScroll: true });
 }
 function end() {
-  try { localStorage.setItem(typeof TOUR_KEY === "function" ? TOUR_KEY() : "vinTour", "1") /* app.js's TOUR_KEY: a const, so not on window */; } catch (e) {}
+  // app.js's TOUR_KEY: a const, so not on window. The cellar tour has a stop on Storage, so its news is seen too
+  const key = typeof TOUR_KEY === "function" ? TOUR_KEY() : "vinTour";
+  try { if (WHICH === "main") localStorage.setItem(key, "1"); localStorage.setItem(key + ":storage", "1"); } catch (e) {}
   [hole, card, document.querySelector(".tour-shade")].forEach(e => e && e.remove()); hole = card = tgt = null;
   removeEventListener("keydown", onKey, true); removeEventListener("resize", onMove); removeEventListener("scroll", onMove, true);
   document.body.classList.remove("touring");
 }
-function start(n) {
+function start(n, which) {
   if (card) end();
+  WHICH = TOURS[which] ? which : "main"; STEPS_NOW = TOURS[WHICH];
   if (!document.getElementById("tourCss")) { const st = document.createElement("style"); st.id = "tourCss"; st.textContent = CSS; document.head.appendChild(st); }
   document.body.classList.add("touring");
   const shade = document.createElement("div"); shade.className = "tour-shade"; document.body.appendChild(shade); // takes stray taps: the page waits
@@ -111,5 +160,5 @@ function start(n) {
   addEventListener("keydown", onKey, true); addEventListener("resize", onMove); addEventListener("scroll", onMove, true);
   show(n || 0);
 }
-window.TOUR = { start, end, steps: STEPS.length, step: () => i, open: () => !!card };
+window.TOUR = { start, end, steps: STEPS.length, storageSteps: SSTEPS.length, step: () => i, open: () => !!card, which: () => WHICH };
 })();
