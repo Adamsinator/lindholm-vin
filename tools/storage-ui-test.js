@@ -94,7 +94,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("…and something that isn't a layout", gas.call({ action: "setstorage", data: "{\"x\":1}", ver: 4, code: "test-code" }).error === "bad-storage");
     // log out: the planner goes with the member
     await p.evaluate(() => forgetAuth()); await p.waitForTimeout(200);
-    check("logging out drops the planner", await p.evaluate(() => STG === null));
+    check("logging out drops the planner, and nothing of it stays in the page", await p.evaluate(() => STG === null && !document.getElementById("stHost").shadowRoot));
     check("no page errors", !errs.length, errs.join(" | "));
     await ctx.close();
   }

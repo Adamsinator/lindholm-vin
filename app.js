@@ -1091,7 +1091,7 @@ function loadKind(){
 function setKindLocal(k, keepStored){
   KIND = k; document.documentElement.dataset.kind = k; $("acctKind").value = k;
   if(!keepStored) try{ localStorage.setItem(kindKey(), k); }catch(e){}
-  if(k!=="private" && !window.BIZ){ const s = document.createElement("script"); s.src = "business.js?v=21";
+  if(k!=="private" && !window.BIZ){ const s = document.createElement("script"); s.src = "business.js?v=22";
     s.onload = ()=>{ if(WINES.length){ renderOverview(); renderTable(); } }; document.head.appendChild(s); }
   else if(window.BIZ) BIZ.apply();
 }
@@ -2399,7 +2399,7 @@ function tourNote(){ $("tourNote").hidden = !cfg.user || tourSeen() || !$("tips"
 // the storage planner is new (API 68): once, for a member who already knows the place (the tour seen, the welcome card gone)
 const STORE_KEY = () => TOUR_KEY() + ":storage";
 function storeNote(){ let seen = true; try{ seen = localStorage.getItem(STORE_KEY()) === "1"; }catch(e){}
-  $("storeNote").hidden = !cfg.user || !tourSeen() || seen || !$("tips").hidden || location.hash === "#storage"; }
+  $("storeNote").hidden = !cfg.user || isBiz() || !tourSeen() || seen || !$("tips").hidden || location.hash === "#storage"; }
 function storeSeen(){ try{ localStorage.setItem(STORE_KEY(), "1"); }catch(e){} $("storeNote").hidden = true; }
 function storageTour(){ storeSeen(); if(location.hash !== "#storage"){ location.hash = "#storage"; route(); } // route now: stgLoading is set below
   (stgLoading || Promise.resolve()).then(()=>window.TOUR ? null : loadJS("tour.js?v=3"))
@@ -4507,7 +4507,7 @@ function route(){
   const h = location.hash, raw = h.slice(1), social = document.body.classList.contains("social");
   let page = h==="#journal" ? "journal" : h==="#enjoyed" ? "enjoyed" : h==="#wishlist" ? "wishlist"
              : h==="#storage" ? "storage" : h==="#feed" && social ? "feed" : "cellar";
-  if(isBiz()) page = BIZ_PAGES.includes(raw) ? raw : raw==="cellar" ? "cellar" : raw==="storage" ? "storage" : raw==="feed" && social ? "feed" : "inventory";
+  if(isBiz()) page = BIZ_PAGES.includes(raw) ? raw : raw==="cellar" ? "cellar" : raw==="feed" && social ? "feed" : "inventory";
   BIZ_PAGES.forEach(n=>{ const el = $("page"+n[0].toUpperCase()+n.slice(1)); if(el) el.hidden = page!==n; });
   $("pageCellar").hidden = page!=="cellar";
   $("pageEnjoyed").hidden = page!=="enjoyed";
@@ -4557,7 +4557,9 @@ function openStorage(){
 }
 // the cellar changed (a bottle drunk or bought, another device's save): the storage follows, now or when it next opens
 function storageFollows(){ if(!STG) return; if($("pageStorage").hidden) STG_DIRTY = true; else STG.cellarChanged(); }
-function dropStorage(){ if(STG) try{ STG.flush(); }catch(e){} STG = null; STG_USER = ""; }
+function dropStorage(){ if(STG) try{ STG.flush(); }catch(e){} STG = null; STG_USER = "";
+  // the planner goes now, not when the next member's opens: nothing of this member's stays in the page
+  const old = $("stHost"); if(old && old.shadowRoot){ const el = document.createElement("div"); el.id = "stHost"; old.replaceWith(el); } }
 
 /* ---------- another device's saves (API 54): a business checks now and then, and when the page comes back ---------- */
 // only the vault's versions are asked for; the cellar is fetched when they differ (VAULT.checkFresh); not while typing
