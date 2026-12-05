@@ -338,6 +338,25 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
   check("no put-on openings any more (\"Ah, vintages: my favourite subject\", \"Wine words, decoded\")", !leads.some(l => /favourite subject|decoded|simpler than it sounds|Ooh|a fun one|Timing is half/.test(l)), leads.join(" | "));
 }
 
+{ // Storage (ctx.storage from app.js: the planner's sections, what waits for a place, where each wine is)
+  const by = r => wines.find(w => w.row === r);
+  const storage = { zones: [{ place: "Fridge › Top", free: 2, cap: 12, fridge: true, store: "Fridge" }, { place: "Fridge › Bottom", free: 0, cap: 12, fridge: true, store: "Fridge" },
+    { place: "Rack", free: 9, cap: 24, fridge: false, store: "Rack" }], out: [{ w: by(4), n: 3 }, { w: by(5), n: 2 }], placed: 7,
+    at: r => ({ 2: "Rack", 3: "Fridge › Top" })[r] || "" };
+  const st = { storage };
+  t("storage: what has no place", "en", "what is not placed?", /Not placed in Storage yet, 5 bottles in all:.*Conterno.*Lynch-Bages.*tap a free place/, st);
+  t("storage: what has no place", "da", "hvad er ikke placeret", /Endnu ikke placeret på lageret, 5 flasker i alt/, st);
+  t("storage: room for six", "en", "where is there room for 6 bottles?", /Room for 6 bottles together:.*Rack · 9 free/, st);
+  t("storage: room for six, not in the fridge with two", "en", "where is there room for 6 bottles?", /^(?!.*Fridge › Top).*$/, st);
+  t("storage: room for more than any section has", "da", "plads til 20 flasker", /Ingen sektion har 20 ledige pladser samlet; flest er der i Rack \(9 ledige\)/, st);
+  t("storage: a white wine goes next to its own, else the fridge", "en", "where should i put the leflaive?", /For Domaine Leflaive.*next to its own bottles: Fridge › Top.*room in Fridge › Top/, st);
+  t("storage: a red goes to the rack", "en", "where should i put the conterno", /For Giacomo Conterno.*room in Rack \(9 free\)/, st);
+  t("storage: free places by storage", "fr", "places libres", /Places libres dans votre rangement :.*Fridge · 2 libres sur 24.*Rack · 9 libres sur 24.*5 bouteilles attendent/, st);
+  t("storage: not set up", "en", "where is there room for 6 bottles?", /haven't set up Storage yet/);
+  const ex = c => S.examples(c.lang, c).map(e => typeof e === "string" ? e : e.q || JSON.stringify(e)).join(" | ");
+  check("storage: the examples offer the room question only with Storage", /room for 6 bottles/.test(ex(ctx("en", st))) && !/room for 6/.test(ex(ctx("en"))) && /plads til 6 flasker/.test(ex(ctx("da", st))), ex(ctx("en", st)));
+}
+
 const n = results.filter(Boolean).length;
 console.log(`\n${n}/${results.length} passed`);
 process.exit(n === results.length ? 0 : 1);

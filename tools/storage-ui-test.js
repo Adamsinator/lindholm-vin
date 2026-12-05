@@ -7,6 +7,8 @@
 //   • the what's-new note for a member who knows the page, its "Show me" (the storage tour, 7 steps), the intro tour's
 //     stop on Storage, and the front page's card that leads to storage-demo.html (which runs on its own)
 //   • the planner in Danish, German and French (storage-i18n-*.js): a language picked while it's open draws it again
+//   • placing by search from a free place (Enter, then the next free place); the cellar's pins lead to Storage and the
+//     sommelier's context knows the places; the demo: a fridge 2 deep and staggered, Size, standing in a room, turned, help
 //   node tools/run-tests.js storage-ui
 "use strict";
 const { chromium } = require("./pw");
@@ -209,6 +211,70 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     const st = await p.evaluate(() => [...document.getElementById("planner").shadowRoot.querySelectorAll(".itab .stt")].map(s => s.className.split(" ")[1]).join(","));
     check("…its example list is French, and finds the places as the English one does", st === "newz,zone,exact,exact,zone,zone,zone,newz,zone,none", st);
     check("the front page and the demo: no page errors", !errs.length, errs.join(" | "));
+    await ctx.close();
+  }
+  {
+    // placing by search, the cellar's pins to storage and back, and the sommelier knowing the places
+    const { gas, ctx, p, errs } = await session(b);
+    await openStorage(p); await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(400);
+    const R = sel => p.locator("#stHost").locator(sel);
+    await R(".sl[data-f]").first().click(); await clickIn(p, "[data-act=out]"); await p.waitForTimeout(200);
+    let s = await stats(p);
+    check("a bottle taken out waits in Not placed", s.out === 1 && s.placed === 11, JSON.stringify(s));
+    await R(".sl:not([data-f])").first().click(); await p.waitForTimeout(150);
+    const head = await R("#detail h3").textContent(), wait = await R("#plist").innerText(), who = (await R("#plist .pn").first().textContent()).split(" ")[0];
+    check("a free place asks which bottle goes there, the one waiting first", /free/.test(head) && /1 not placed/.test(wait), head + " / " + wait);
+    const other = who === "Krug" ? "rous" : "krug";
+    await R("#pq").fill(other); await p.waitForTimeout(120);
+    check("…the search finds any wine in the cellar: one with all its bottles placed can move here", /All placed\. Move one here from/.test(await R("#plist").innerText()), await R("#plist").innerText());
+    await R("#pq").fill(who.slice(0, 4).toLowerCase()); await p.waitForTimeout(120);
+    await R("#pq").press("Enter"); await p.waitForTimeout(250); s = await stats(p);
+    check("Enter places the first match; the panel moves on to the next free place", s.placed === 12 && s.out === 0 && /free/.test(await R("#detail h3").textContent()), JSON.stringify(s));
+    await p.waitForTimeout(1800); // saved
+    // the cellar: a pin with the place, and it leads back
+    await p.click('.gbar .tabs [data-page="cellar"]'); await p.waitForTimeout(400);
+    await shot(p, "7-pins");
+    const pin = await p.evaluate(() => { const b = document.querySelector("#tbl td.c-wine .wstg"); return b && { t: b.textContent.trim(), row: b.dataset.stg }; });
+    check("the cellar's list shows where a wine is in Storage, as a pin", pin && /fridge/i.test(pin.t), JSON.stringify(pin));
+    await p.locator("#tbl td.c-wine .wstg").first().click(); await p.waitForTimeout(700);
+    check("…and the pin opens Storage with that wine's bottles selected", /#storage$/.test(p.url()) && await inPlanner(p, ".sl.sel") > 0, p.url());
+    const ctxS = await p.evaluate(() => { const c = sommCtx(); return c.storage && { zones: c.storage.zones.length, loc: (c.wines.find(w => w.producer === "Krug") || {}).location }; });
+    check("the sommelier knows Storage: its sections and where each wine is", ctxS && ctxS.zones > 0 && /fridge/i.test(ctxS.loc || ""), JSON.stringify(ctxS));
+    await p.evaluate(() => forgetAuth()); await p.waitForTimeout(150);
+    check("logging out forgets the places", await p.evaluate(() => STG_TXT === null));
+    check("no page errors", !errs.length, errs.join(" | "));
+    await ctx.close();
+  }
+  {
+    // the demo: a fridge two deep and staggered, standing in the rack's room on the plan, turned there; the help
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }), p = await ctx.newPage(), errs = [];
+    p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push("console: " + m.text()); });
+    await p.goto(BASE + "storage-demo.html"); await p.waitForTimeout(700);
+    const R = sel => p.locator("#planner").locator(sel), ev = f => p.evaluate(f);
+    await R("[data-act=wizard]").first().click(); await p.waitForTimeout(150);
+    await R("#w-0-dp").fill("2"); await R("#w-0-dp").dispatchEvent("change"); await p.waitForTimeout(150);
+    await R("[data-act=wstag][data-v='1']").click(); await p.waitForTimeout(150);
+    const sum = await R("#wsum").textContent();
+    await R("[data-act=wizgo]").click(); await p.waitForTimeout(400);
+    const deep = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { shf: r.querySelectorAll(".shf.st").length, stg: r.querySelectorAll(".row.stg .sl").length, front: r.querySelectorAll(".shf .row:not(.bk) .sl").length, head: r.querySelector(".zh span").textContent }; });
+    check("setup: a fridge 2 deep, staggered: each shelf has a row behind, half a place over", /2 deep, staggered/.test(sum) && deep.shf > 0 && deep.stg === deep.front && /2 deep, staggered/.test(deep.head), JSON.stringify({ sum, deep }));
+    await R(".row.stg .sl").first().click(); await p.waitForTimeout(150);
+    check("…a place behind is named so", /behind/.test(await R("#detail").innerText()), await R("#detail").innerText());
+    await R(".zsz").first().click(); await p.waitForTimeout(150);
+    await R("#detail .size [data-d=k][data-v='1']").click(); await p.waitForTimeout(200);
+    check("Size on a section: its panel changes how deep, here 3", /3 deep/.test(await R(".zh span").first().textContent()), await R(".zh span").first().textContent());
+    // the fridge stands in the kitchen rack's room
+    await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(250);
+    check("a fridge's plan asks where it stands, not “a fridge keeps its shelves in one cabinet”", /Where does this fridge stand/.test(await R("#s2d").innerText()));
+    await R("#hostsel").selectOption({ index: 0 }); await R("[data-act=hostgo]").click(); await p.waitForTimeout(350);
+    const cab = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = r.querySelector('.pi[data-pz^="F"]'); return g && { tr: g.getAttribute("transform"), tab: r.querySelector(".tab.on b").textContent, bar: !!r.querySelector(".pturn") }; });
+    check("…Put it there: it's a cabinet on that room's plan, selected, with the turn bar", cab && cab.bar && cab.tab === "Kitchen rack", JSON.stringify(cab));
+    await R(".pturn [data-act=zrot][data-v='90']").click(); await p.waitForTimeout(250);
+    const tr2 = await ev(() => document.getElementById("planner").shadowRoot.querySelector('.pi[data-pz^="F"]').getAttribute("transform"));
+    check("…and the bar turns it", tr2 && tr2 !== cab.tr, tr2);
+    await R("#helpBtn").click(); await p.waitForTimeout(200);
+    check("the ? opens How do I… with its topics", (await R(".help details").count()) >= 8);
+    check("demo: no page errors", !errs.length, errs.join(" | "));
     await ctx.close();
   }
   await b.close();

@@ -1128,5 +1128,7 @@ Object.assign(window.I18N_DICT.da = window.I18N_DICT.da || {}, {
   "Draw your wine fridges, racks and cellar, and see where every bottle is, in 2D, on a floor plan or in 3D.": "Tegn dine vinkøleskabe, reoler og kælder, og se hvor hver flaske står, i 2D, på en plantegning eller i 3D.",
   "Show me": "Vis mig",
   "Opening your storage…": "Åbner dit lager…",
-  "Couldn't open your storage: {0}": "Kunne ikke åbne dit lager: {0}"
+  "Couldn't open your storage: {0}": "Kunne ikke åbne dit lager: {0}",
+  "Show it in Storage": "Vis den på lageret",
+  "In Storage: {0}": "På lageret: {0}"
 });
