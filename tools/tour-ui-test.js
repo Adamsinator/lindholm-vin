@@ -1,6 +1,6 @@
 // Browser test of the tour of the cellar page (tour.js, offered by app.js), against the real Code.gs (gas-harness.js):
 //   • a new member: the welcome card offers it; a member who knows the page: a one-time note, gone once taken or declined
-//   • 9 steps, each lighting up its control (the phone's own: the ＋, the ⋯ menu, the bar at the bottom); back, next,
+//   • 10 steps, each lighting up its control (the phone's own: the ＋, the ⋯ menu, the bar at the bottom); back, next,
 //     Esc; seen is remembered; the account menu and index.html#tour (the help page's link) start it again; in Danish too
 //   (cd .. && python3 -m http.server 8765) & node tools/tour-ui-test.js
 "use strict";
@@ -46,17 +46,17 @@ const WINE = ["Krug", "Frankrig", "Champagne", "", "Grande Cuvée", "", "Mousser
     check("a member who knows the page: a one-time note offers it", await p.isVisible("#tourNote") && !(await p.isVisible("#tips")));
     await p.click("#tourGo"); await p.waitForSelector(".tour-card");
     let s = await state(p);
-    check("step 1 of 9: welcome, the card in the middle", /1 of 9/.test(s.n) && /Welcome/.test(s.h) && onScreen(s) && !(await p.isVisible("#tourNote")), JSON.stringify(s));
-    const want = [null, "#addBtn", "#impBtn", "#wall", "#q", "#sommBtn", ".gbar .tabs", "a.tablink", "#helpLink"], bad = [];
-    for (let k = 1; k < 9; k++) { await p.click(".tour-card .primary"); await p.waitForTimeout(500); s = await state(p);
-      if (!new RegExp(`${k + 1} of 9`).test(s.n) || !(await around(p, s, want[k])) || !onScreen(s)) bad.push(k + 1 + " " + s.h); }
+    check("step 1 of 10: welcome, the card in the middle", /1 of 10/.test(s.n) && /Welcome/.test(s.h) && onScreen(s) && !(await p.isVisible("#tourNote")), JSON.stringify(s));
+    const want = [null, "#addBtn", "#impBtn", "#wall", "#q", "#sommBtn", ".gbar .tabs", ".gbar .tabs [data-page=storage]", "a.tablink", "#helpLink"], bad = [];
+    for (let k = 1; k < 10; k++) { await p.click(".tour-card .primary"); await p.waitForTimeout(500); s = await state(p);
+      if (!new RegExp(`${k + 1} of 10`).test(s.n) || !(await around(p, s, want[k])) || !onScreen(s)) bad.push(k + 1 + " " + s.h); }
     check("…each next step lights up its control, its card on screen", !bad.length, bad.join(" | "));
     check("…the last says Done", /Done/.test(await p.textContent(".tour-card .primary")));
     check("…the last step has no Skip, the others do", !(await p.$(".tour-card .tour-skip")));
     await p.click(".tour-card [data-t=back]"); await p.waitForTimeout(300);
-    check("…Back goes a step back", /8 of 9/.test((await state(p)).n));
+    check("…Back goes a step back", /9 of 10/.test((await state(p)).n));
     await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(300); const kb = (await state(p)).n; await p.keyboard.press("Escape"); await p.waitForTimeout(200);
-    check("…the arrow keys step through it; Esc ends it", /7 of 9/.test(kb) && !(await p.$(".tour-card")) && !(await p.$(".tour-shade")), kb);
+    check("…the arrow keys step through it; Esc ends it", /8 of 10/.test(kb) && !(await p.$(".tour-card")) && !(await p.$(".tour-shade")), kb);
     await p.reload(); await p.waitForSelector("#content:not([hidden])"); await p.waitForTimeout(400);
     check("seen is remembered: no note after a reload", !(await p.isVisible("#tourNote")));
     await p.goto(BASE + "index.html#tour"); await p.waitForSelector(".tour-card", { timeout: 15000 }).catch(() => {});
@@ -77,8 +77,8 @@ const WINE = ["Krug", "Frankrig", "Champagne", "", "Grande Cuvée", "", "Mousser
   {
     const { ctx, p, errs } = await session(b, [WINE], { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await p.click("#pMe"); await p.waitForSelector("#meSheet.open"); await p.click('#meMenu [data-press="tourBtn"]'); await p.waitForSelector(".tour-card", { timeout: 10000 });
-    const want = { 2: "#pFab", 3: "#pMore", 4: "#wall", 6: "#sommBtn", 7: "#ptabs", 9: "#pMe" }, bad = [];
-    for (let k = 2; k <= 9; k++) { await p.click(".tour-card .primary"); await p.waitForTimeout(600); const s = await state(p);
+    const want = { 2: "#pFab", 3: "#pMore", 4: "#wall", 6: "#sommBtn", 7: "#ptabs", 8: "#ptabs [data-page=storage]", 10: "#pMe" }, bad = [];
+    for (let k = 2; k <= 10; k++) { await p.click(".tour-card .primary"); await p.waitForTimeout(600); const s = await state(p);
       if (!onScreen(s)) bad.push(k + " off screen"); if (want[k] && !(await around(p, s, want[k]))) bad.push(k + " " + s.h); }
     check("a phone, from the account menu: the ＋, the ⋯ menu, the bar at the bottom and the account button lit up, each card on screen", !bad.length, bad.join(" | "));
     check("a phone: no page errors", !errs.length, errs.join(" | "));
@@ -89,7 +89,7 @@ const WINE = ["Krug", "Frankrig", "Champagne", "", "Grande Cuvée", "", "Mousser
     await p.evaluate(() => I18N.setLang("da")); await p.waitForTimeout(300);
     await p.evaluate(() => { localStorage.removeItem("vinTour:adam"); }); await p.click("#tourBtn", { force: true }).catch(() => p.evaluate(() => document.getElementById("tourBtn").click()));
     await p.waitForSelector(".tour-card"); const s = await state(p);
-    check("in Danish: “Velkommen til AllWine”, “1 af 9”", /Velkommen/.test(s.h) && /1 af 9/.test(s.n), JSON.stringify(s));
+    check("in Danish: “Velkommen til AllWine”, “1 af 10”", /Velkommen/.test(s.h) && /1 af 10/.test(s.n), JSON.stringify(s));
     check("no page errors", !errs.length, errs.join(" | "));
     await ctx.close();
   }

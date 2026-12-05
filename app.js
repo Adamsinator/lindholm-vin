@@ -536,6 +536,7 @@ function drawVintages(cellar){
 new ResizeObserver(()=>{ const box = $("vintChart") && $("vintChart").parentElement, w = box ? box.clientWidth : 0;
   if(w && Math.abs(w - VINT_W) > 24 && VINT_CELLAR.length) drawVintages(VINT_CELLAR); }).observe($("vintChart").parentElement);
 function renderOverview(){
+  storageFollows();
   renderTips();
   const cellar = WINES.filter(w=>w.left>0);
   renderRack(cellar);
@@ -1579,6 +1580,8 @@ function bindDetail(root){
 
 /* ---------- actions ---------- */
 let LOADED_AT = null; // when the cellar was last fetched, for "Updated …" in the interface language
+// the storage page (openStorage, further down): its planner, whose it is, and whose cellar has loaded
+let STG = null, STG_USER = "", STG_DIRTY = false, stgLoading = null, CELLAR_OF = null;
 function stampText(){ if(LOADED_AT) $("stamp").textContent = tr("Updated {0}", LOADED_AT.toLocaleString(I18N_LOCALE(),{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})); }
 const SPIN0 = $("spin").innerHTML; // the loading shapes, put back after an error
 async function loadData(quiet){
@@ -1596,8 +1599,9 @@ async function loadData(quiet){
     if(!LIST_RESTORED) restoreList();
     renderOverview(); renderTable(); renderEnjoyed();
     if(!LIST_RESTORED){ LIST_RESTORED = true; if(syncListControls()) renderTable(); if(syncListControls()) renderTable(); saveList(); }
-    LOADED_AT = new Date(); stampText();
+    LOADED_AT = new Date(); stampText(); CELLAR_OF = cfg.user;
     $("spin").hidden = true; $("content").hidden = false;
+    if(!$("pageStorage").hidden) openStorage(); // opened at #storage: it waited for the cellar
     if(!VINT_W && VINT_CELLAR.length) drawVintages(VINT_CELLAR); // drawn while hidden (no width yet): again, for the width it has now
     if(!window.CELLAR_QOL) loadJS("cellar-qol.js?v=17").catch(()=>{}); // the conveniences: swipes, keys, several wines at once
     if(/^test/i.test(cfg.user||"") && !window.TESTKIT) loadJS("testkit.js?v=2").then(()=>TESTKIT.mount()).catch(()=>{}); // test data
@@ -1819,7 +1823,7 @@ function showGate(msg){
   $("who").hidden = true; $("who").textContent = "";
   $("gateApiWrap").hidden = !!cfg.api;
   $("gateErr").textContent = msg||"";
-  if(!document.getElementById("bizband")) loadJS("landing-biz.js?v=3").catch(()=>{});
+  if(!document.getElementById("bizband")) loadJS("landing-biz.js?v=4").catch(()=>{});
   // On phones the atlas sits above the login; focusing would pop the keyboard and scroll past it.
   // Only if nothing has the focus yet: on a slow machine the moment came after typing had begun in another field, and
   // the rest of the typing went into the username (CI's sign-ups: "bodilbodil@example.com")
@@ -1908,6 +1912,7 @@ const AUTH_MSG = {
 };
 const authMsg = code => AUTH_MSG[code] ? tr(AUTH_MSG[code]) : tr("Could not sign in ({0}).", code);
 function forgetAuth(){
+  dropStorage(); CELLAR_OF = null;
   // the next one to log in here gets their own list as they left it, not this one's
   LIST_RESTORED = false; Object.assign(state, {q:"", country:"", region:"", style:"", status:"cellar", ready:"", loc:"", closes:"", sortK:"price", sortDir:-1});
   if(window.VCRYPTO) VCRYPTO.forget(cfg.user); // the session's unlocked key goes with the session
@@ -2390,8 +2395,19 @@ $("tipsClose").addEventListener("click", ()=>{ try{ localStorage.setItem(TIPS_KE
    seen it (the welcome card gone), the account menu, or index.html#tour (the help page links it) ---------- */
 const TOUR_KEY = () => "vinTour:" + String(cfg.user||"").toLowerCase();
 const tourSeen = () => { try{ return localStorage.getItem(TOUR_KEY()) === "1"; }catch(e){ return true; } };
-function tourNote(){ $("tourNote").hidden = !cfg.user || tourSeen() || !$("tips").hidden; }
-function startTour(){ $("tourNote").hidden = true; (window.TOUR ? Promise.resolve() : loadJS("tour.js?v=2")).then(()=>TOUR.start()).catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
+function tourNote(){ $("tourNote").hidden = !cfg.user || tourSeen() || !$("tips").hidden; storeNote(); }
+// the storage planner is new (API 68): once, for a member who already knows the place (the tour seen, the welcome card gone)
+const STORE_KEY = () => TOUR_KEY() + ":storage";
+function storeNote(){ let seen = true; try{ seen = localStorage.getItem(STORE_KEY()) === "1"; }catch(e){}
+  $("storeNote").hidden = !cfg.user || !tourSeen() || seen || !$("tips").hidden || location.hash === "#storage"; }
+function storeSeen(){ try{ localStorage.setItem(STORE_KEY(), "1"); }catch(e){} $("storeNote").hidden = true; }
+function storageTour(){ storeSeen(); if(location.hash !== "#storage"){ location.hash = "#storage"; route(); } // route now: stgLoading is set below
+  (stgLoading || Promise.resolve()).then(()=>window.TOUR ? null : loadJS("tour.js?v=3"))
+    .then(()=>{ if(STG && !$("pageStorage").hidden) setTimeout(()=>TOUR.start(0, "storage"), 120); }) // after the planner's first draw
+    .catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
+$("storeGo").addEventListener("click", storageTour);
+$("storeNo").addEventListener("click", storeSeen);
+function startTour(){ $("tourNote").hidden = true; (window.TOUR ? Promise.resolve() : loadJS("tour.js?v=3")).then(()=>TOUR.start()).catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
 ["tipsTour","tourGo","tourBtn"].forEach(id=>$(id).addEventListener("click", startTour));
 $("tourNo").addEventListener("click", ()=>{ try{ localStorage.setItem(TOUR_KEY(), "1"); }catch(e){} $("tourNote").hidden = true; });
 
@@ -4490,18 +4506,20 @@ const homePage = () => isBiz() ? "inventory" : "cellar";
 function route(){
   const h = location.hash, raw = h.slice(1), social = document.body.classList.contains("social");
   let page = h==="#journal" ? "journal" : h==="#enjoyed" ? "enjoyed" : h==="#wishlist" ? "wishlist"
-             : h==="#feed" && social ? "feed" : "cellar";
-  if(isBiz()) page = BIZ_PAGES.includes(raw) ? raw : raw==="cellar" ? "cellar" : raw==="feed" && social ? "feed" : "inventory";
+             : h==="#storage" ? "storage" : h==="#feed" && social ? "feed" : "cellar";
+  if(isBiz()) page = BIZ_PAGES.includes(raw) ? raw : raw==="cellar" ? "cellar" : raw==="storage" ? "storage" : raw==="feed" && social ? "feed" : "inventory";
   BIZ_PAGES.forEach(n=>{ const el = $("page"+n[0].toUpperCase()+n.slice(1)); if(el) el.hidden = page!==n; });
   $("pageCellar").hidden = page!=="cellar";
   $("pageEnjoyed").hidden = page!=="enjoyed";
   $("pageWishlist").hidden = page!=="wishlist";
   $("pageJournal").hidden = page!=="journal";
   $("pageFeed").hidden = page!=="feed";
+  $("pageStorage").hidden = page!=="storage";
   document.querySelectorAll(".tab").forEach(t=>
     t.classList.toggle("active", t.dataset.page===page));
   document.querySelectorAll("#ptabs button").forEach(t=>t.classList.toggle("on", t.dataset.page===page));
-  $("pFab").hidden = page==="feed";
+  $("pFab").hidden = page==="feed" || page==="storage";
+  if(page==="storage" && cfg.token){ openStorage(); storeSeen(); }
   if(page==="journal" && cfg.token) loadJournal();
   if(page==="wishlist" && cfg.token) loadWishlist();
   if(page==="feed" && cfg.token) loadFeed();
@@ -4513,6 +4531,33 @@ function route(){
 document.querySelector(".gbar .tabs").addEventListener("click", e=>{ const t = e.target.closest(".tab"); if(!t) return;
   location.hash = t.dataset.page===homePage() ? "" : t.dataset.page; });
 window.addEventListener("hashchange", route);
+
+/* ---------- the storage planner (storage.js, API 68): fridges, racks and cellar rooms with every bottle in its place.
+   Loaded the first time the page opens; the layout is the account's, the bottles are the cellar's (WINES) ---------- */
+function openStorage(){
+  // never before this member's cellar is here: the planner would take an empty WINES for "every bottle drunk"
+  if(CELLAR_OF !== cfg.user){ $("stSpin").hidden = false; $("stSpin").textContent = tr("Opening your storage…"); return; }
+  if(STG && STG_USER === cfg.user){ if(STG_DIRTY){ STG_DIRTY = false; STG.cellarChanged(); } return; }
+  if(stgLoading) return;
+  const spin = $("stSpin"); spin.hidden = false; spin.textContent = tr("Opening your storage…");
+  const user = cfg.user;
+  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=1"), api({action:"storage"})]).then(([, res])=>{
+    if(cfg.user !== user) return; // logged out meanwhile
+    // a new element each time: the planner of a member who logged out here stays with them
+    const old = $("stHost"), el = document.createElement("div"); el.id = "stHost"; old.replaceWith(el);
+    const mine = p => cfg.user === user ? api(p) : Promise.reject(new Error("signed-out")); // never another member's save
+    const refresh = res => { WINES = normalize(res.wines); renderOverview(); renderTable(); renderEnjoyed(); };
+    STG = STORAGE.mount(el, { user, wines: ()=>WINES, api: mine, layout: res.storage || "", sver: res.sver || 0,
+      drink: async list => { let r = null; for(const x of list) r = await mine({action:"drink", row:x.row, qty:x.n}); if(r) refresh(r); },
+      add: async wine => { refresh(await mine({action:"add", wine:{...wine, acquired: todayStr()}})); },
+      show: row => { const w = WINES.find(x=>x.row===row); if(!w) return; location.hash = ""; setTimeout(()=>showWine(w), 60); },
+      tour: storageTour });
+    STG_USER = user; STG_DIRTY = false; spin.hidden = true;
+  }).catch(err=>{ spin.textContent = tr("Couldn't open your storage: {0}", errText(err)); }).finally(()=>{ stgLoading = null; });
+}
+// the cellar changed (a bottle drunk or bought, another device's save): the storage follows, now or when it next opens
+function storageFollows(){ if(!STG) return; if($("pageStorage").hidden) STG_DIRTY = true; else STG.cellarChanged(); }
+function dropStorage(){ if(STG) try{ STG.flush(); }catch(e){} STG = null; STG_USER = ""; }
 
 /* ---------- another device's saves (API 54): a business checks now and then, and when the page comes back ---------- */
 // only the vault's versions are asked for; the cellar is fetched when they differ (VAULT.checkFresh); not while typing

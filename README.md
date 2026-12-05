@@ -550,6 +550,35 @@ Each wine can have a **location**: free text such as "Kælder, reol 3, hylde 2" 
 - **Import and export:** import maps `Placering` / `Location` / `Bin` / `Lagerort` / `Hylde`… to it, joining
   CellarTracker's Location and Bin. Export writes the column, so it round-trips.
 
+## Storage: fridges, racks and cellar rooms (API 68)
+
+The **Storage** page (`#storage`, a tab next to Journal and in the phone's bar) draws what the wine is kept in, with
+every bottle in its place: wine fridges with zones, racks, bin cabinets, wall niches, wooden cases, and cellar rooms
+with hallways and doors, seen from the front, on a floor plan or in 3D. Bottles move by drag and drop, by tapping a
+bottle and then a place, or all at once by their location (*Place by location*: "fridge upper", "cellar rack 2").
+Its own words are English for now; the page around it, the tours and the front page are in all four languages.
+
+- **The code:** `storage.js`, loaded the first time the page opens, mounts the planner in a shadow root, so its
+  styles and ids stay apart from the cellar page's. The 3D view uses three.js r128, kept in `vendor/three.min.js`
+  (MIT, its licence header kept; the CSP allows only the site's own scripts).
+- **The bottles are the cellar's:** a layout names wines by producer, name, vintage and size, never by row. Opening
+  the page, and every change in the cellar, reconciles the two: a bottle drunk or deleted in the cellar leaves its
+  place; a new one waits under *Not placed yet*. *Drunk* on the Storage page marks it drunk in the cellar, and a wine
+  added there is added to the cellar. It opens only once the cellar has loaded, so an empty list is never taken
+  for "everything drunk".
+- **Saving:** the layout is JSON in a `Lager` tab (`storage`/`setstorage`), written a second after the last change,
+  in 40,000-character parts, at most 4 MB. Each save carries the version it started from; if another device saved
+  in between, the server says `stale-storage`, the page shows that device's layout and asks to redo the change.
+  An encrypted cellar keeps `Lager` among its sealed tabs (`vault.js`), so the server never sees it.
+- **Undo and history** are the planner's own, per device; logging out drops the planner, and the next member gets
+  a new one.
+- **Telling members:** the front page has a card for it (`landing-biz.js`, above the one for business) that leads to
+  `storage-demo.html`, the planner with a sample cellar that stays in the browser. A member who has seen the intro
+  tour gets a one-time note; *Show me* opens the page and its own tour (`TOUR.start(0, "storage")`, 7 steps). The
+  intro tour has a stop on the tab.
+- **Tests:** `tools/storage-ui-test.js` (the first visit, saving, the cellar leading, a stale save, a phone, the
+  note and the tour, the front page card, the demo, and an encrypted account).
+
 ## Suggestions in Add wine
 
 As soon as the name, commune or region says where a wine is from, the empty fields fill themselves in:
