@@ -25,7 +25,7 @@
   const a = document.createElement("a"); a.className = "bizband"; a.id = "bizband"; a.href = "business.html";
   const st = document.createElement("a"); st.className = "bizband"; st.id = "storeband"; st.href = "storage-demo.html";
   const draw = () => { const lang = (window.I18N && I18N.lang) || "en", w = W[lang] || W.en, s = S[lang] || S.en, l = lang === "da" ? "da/" : "";
-    st.innerHTML = `<img src="img/storage/cellar3d.webp" alt="" width="633" height="515" loading="lazy" decoding="async">
+    st.innerHTML = `<img src="img/storage/rack.webp" alt="" width="546" height="468" loading="lazy" decoding="async">
       <div><span class="kick">${s.kick}</span><h2>${s.h}</h2><p>${s.p}</p><span class="open">${s.go}</span></div>`;
     a.innerHTML = `<img src="img/business/${l}quicksell.webp" alt="" width="1146" height="1248" loading="lazy" decoding="async">
       <div><span class="kick">${w.kick}</span><h2>${w.h}</h2><p>${w.p}</p><span class="open">${w.go}</span></div>`; };
