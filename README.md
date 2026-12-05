@@ -556,7 +556,7 @@ The **Storage** page (`#storage`, a tab next to Journal and in the phone's bar) 
 every bottle in its place: wine fridges with zones, racks, bin cabinets, wall niches, wooden cases, and cellar rooms
 with hallways and doors, seen from the front, on a floor plan or in 3D. Bottles move by drag and drop, by tapping a
 bottle and then a place, or all at once by their location (*Place by location*: "fridge upper", "cellar rack 2").
-Its own words are English for now; the page around it, the tours and the front page are in all four languages.
+It is in all four languages, like the page around it, the tours and the front page.
 
 - **The code:** `storage.js`, loaded the first time the page opens, mounts the planner in a shadow root, so its
   styles and ids stay apart from the cellar page's. The 3D view uses three.js r128, kept in `vendor/three.min.js`
@@ -570,6 +570,14 @@ Its own words are English for now; the page around it, the tours and the front p
   in 40,000-character parts, at most 4 MB. Each save carries the version it started from; if another device saved
   in between, the server says `stale-storage`, the page shows that device's layout and asks to redo the change.
   An encrypted cellar keeps `Lager` among its sealed tabs (`vault.js`), so the server never sees it.
+- **Languages:** the planner's texts are English in `storage.js`, wrapped in `_t()` (with `{0}` for what's filled
+  in) and nouns counted by `pl()`; `storage-i18n-da.js`, `-de.js` and `-fr.js` hold the translations and load with it
+  in the member's language. Picking another language while the page is open draws the planner again from the
+  layout it holds (after its save has finished), without asking the server. Names the member gave (a rack, a room)
+  stay as they are; new ones are made in the member's language. *Place by location* and *Import a list* read
+  locations in all four languages ("køleskab øverst", "Keller hinten Regal 2", "cave gauche casier 3").
+  `node tools/storage-i18n-keys.js` lists every text, and `i18n-test.js` checks each dictionary has them all, with
+  the same `{0}`s. `storage-demo.html` takes `?lang=`, else the language picked on the site, else the browser's.
 - **Undo and history** are the planner's own, per device; logging out drops the planner, and the next member gets
   a new one.
 - **Telling members:** the front page has a card for it (`landing-biz.js`, above the one for business) that leads to
@@ -577,7 +585,8 @@ Its own words are English for now; the page around it, the tours and the front p
   tour gets a one-time note; *Show me* opens the page and its own tour (`TOUR.start(0, "storage")`, 7 steps). The
   intro tour has a stop on the tab.
 - **Tests:** `tools/storage-ui-test.js` (the first visit, saving, the cellar leading, a stale save, a phone, the
-  note and the tour, the front page card, the demo, and an encrypted account).
+  note and the tour, the front page card, the demo, an encrypted account, and the planner in Danish, German and
+  French).
 
 ## Suggestions in Add wine
 

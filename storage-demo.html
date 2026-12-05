@@ -26,6 +26,11 @@ body{background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMac
 .demohead .cta{color:#fff;background:var(--accent);font-weight:600;font-size:14px;text-decoration:none;padding:9px 16px;border-radius:999px;white-space:nowrap}
 .demohead .cta:hover{filter:brightness(1.08)}
 @media (prefers-color-scheme: dark){.demohead .cta{background:#6E2433}}
+.demohead .right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.langs{display:flex;gap:2px;font-size:13px;font-weight:600}
+.langs a,.langs b{padding:4px 7px;border-radius:6px;color:var(--muted);text-decoration:none}
+.langs a:hover{color:var(--ink);background:var(--card2)}
+.langs b{color:var(--ink);background:var(--card2)}
 .sitefoot{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:28px;padding-top:12px}
 .sitefoot a{color:var(--muted)}
 </style>
@@ -33,13 +38,13 @@ body{background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMac
 <body>
 <div class="wrap">
   <header class="demohead"><a class="home" href="./"><img src="logo.svg" alt="" width="28" height="28">All<em>Wine</em></a>
-    <a class="cta" href="./#storage">Plan your own cellar →</a></header>
+    <span class="right"><nav id="langs" class="langs"></nav><a class="cta" href="./#storage">Plan your own cellar →</a></span></header>
   <div id="planner"></div>
   <div data-sitefoot></div>
 </div>
 <script src="site-info.js?v=2"></script>
 <script src="site-foot.js?v=4"></script>
-<script src="storage.js?v=1"></script>
-<script src="storage-demo.js?v=1"></script>
+<script src="storage.js?v=2"></script>
+<script src="storage-demo.js?v=2"></script>
 </body>
 </html>
