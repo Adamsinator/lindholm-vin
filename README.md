@@ -596,6 +596,10 @@ It is in all four languages, like the page around it, the tours and the front pa
 - **One + Add menu:** the plan's toolbar is one row (room, name, size, *+ Add*, *Tidy up*); *+ Add* holds the
   storage for that room (rack, bin cabinet, wall niches, empty box, loose bottles, a case you bought) and the room
   itself (door, another room, hallway).
+- **Boxes on their own:** the setup's *+ Boxes* card makes a storage of kind `boxes`: boxes of 6 and loose bottles
+  in one room, side by side in the front view, on the plan and in 3D like a rack's.
+- **A fridge in a room, in 3D:** the room's 3D draws the fridge's shelves and bottles behind its glass door (a tap selects
+  the fridge); the 3D view and the plan fill the window's height.
 - **Boxes and loose bottles:** a rack's or cellar's plan adds an empty box (6 places, *Size* makes it more) or
   loose bottles (a `case` zone with `loose: 1`: places with no box, no lid and no stacking, drawn dashed on the plan
   and as bare bottles in 3D); *Customize* adds several, and the wizard's rack card asks for both. *A case you

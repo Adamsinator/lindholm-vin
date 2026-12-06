@@ -286,6 +286,8 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await h3.click(); await p.waitForTimeout(1200);
     const v3 = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on b").textContent, s3: !r.querySelector("#s3d").hidden, btn: r.querySelector("#s3d [data-act=host3]").hidden }; });
     check("…and it opens that room in 3D, the fridge standing there", v3.tab === "Kitchen rack" && v3.s3 && v3.btn, JSON.stringify(v3));
+    const g3 = await ev(() => STORAGE.mount(document.getElementById("planner"), { demo: true }).bottles3()); // the planner already there
+    check("…its bottles show through the fridge's glass door in the room's 3D", g3 && g3.inGuests > 0, JSON.stringify(g3));
     await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(250);
     const tabOn = () => ev(() => document.getElementById("planner").shadowRoot.querySelector(".tab.on b").textContent);
     await R("#tabs [data-act=tab]").last().click(); await p.waitForTimeout(300);
@@ -305,6 +307,12 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R("#detail [data-act=out]").click(); await p.waitForTimeout(300);
     const rest = await ev(() => document.getElementById("planner").shadowRoot.querySelectorAll(".sl[data-f]").length);
     check("Select several › Select all, tap one to leave it out, Take out: all but that one wait in Not placed", all > 5 && left === all - 1 && rest === 1, JSON.stringify({ all, left, rest }));
+    // boxes on their own: the setup wizard's + Boxes card makes a storage of boxes of 6 (and loose bottles), side by side up front
+    await R("[data-act=wizard]").first().click(); await p.waitForTimeout(150);
+    while (await R("[data-act=wdel]").count()) { await R("[data-act=wdel]").first().click(); await p.waitForTimeout(60); }
+    await R("[data-act=wline][data-k=boxes]").click(); await p.waitForTimeout(150); await R("[data-act=wizgo]").click(); await p.waitForTimeout(400);
+    const bx = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on small").textContent, unit: !!r.querySelector(".unit.u-boxes"), boxes: r.querySelectorAll(".u-boxes .z-case, .u-boxes [data-z]").length }; });
+    check("+ Boxes in the setup makes a storage of its own: 4 boxes of 6", /^Boxes · 24 of 24/.test(bx.tab) && bx.unit, JSON.stringify(bx));
     await R("#helpBtn").click(); await p.waitForTimeout(200);
     check("the ? opens How do I… with its topics, deleting and starting over among them", (await R(".help details").count()) >= 9 && (await R(".help details[data-h=del]").count()) === 1);
     check("demo: no page errors", !errs.length, errs.join(" | "));
