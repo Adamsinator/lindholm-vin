@@ -466,7 +466,11 @@ svg.addEventListener("pointerup", e => { const tgt = document.elementFromPoint(e
     select(q ? q.dataset.pt : c ? c.dataset.id : null); };
   clearTimeout(tapT); if (touch) tapT = setTimeout(pick, 250); else pick(); });
 svg.addEventListener("pointercancel", e => { tz = null; up(e); });
-svg.addEventListener("dblclick", e => { if (!st.pack || PROF.on) return; e.preventDefault(); const [cx, cy] = toSvg(e); zoomAt(.5, cx, cy, 260); });
+// a mouse's double-click; a finger's double tap has zoomed already (pointerup), and the dblclick the browser sends after it
+// would start a second zoom from midway through the first (a double tap landed at 1.75× on a busy phone)
+let lastPtr = "";
+svg.addEventListener("pointerdown", e => { lastPtr = e.pointerType; }, true);
+svg.addEventListener("dblclick", e => { if (!st.pack || PROF.on) return; e.preventDefault(); if (lastPtr === "touch") return; const [cx, cy] = toSvg(e); zoomAt(.5, cx, cy, 260); });
 // Safari's own page pinch would fight the map's
 ["gesturestart", "gesturechange"].forEach(t => svg.addEventListener(t, e => e.preventDefault()));
 /* ---------- the locator: the region north up, small, with the view's outline (turned with the map); shown once you've
