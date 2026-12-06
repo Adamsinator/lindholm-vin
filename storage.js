@@ -1636,14 +1636,17 @@ function init3(){
   sc.add(new T.HemisphereLight(0xfff6ea,0x40302a,.68));const dl=new T.DirectionalLight(0xffffff,.5);dl.position.set(3,7,6);sc.add(dl);
   const pt=new T.PointLight(0xffe2b8,.35,0);pt.position.set(0,2.3,.5);sc.add(pt);
   // a Bordeaux bottle turned on a lathe: punt toward the viewer, neck into the rack
-  const prof=[[0,0],[.033,0],[.0365,.008],[.0365,.19],[.033,.21],[.024,.228],[.016,.24],[.0145,.278],[.0158,.284],[.0158,.3],[0,.3]].map(([x,y])=>new T.Vector2(x,y));
-  const lathe=new T.LatheGeometry(prof,12);lathe.rotateX(-Math.PI/2);
+  // (a punt pushed up into the base, a rounded heel, high shoulders, a neck with a lip; foil and label are their own meshes)
+  const prof=[[0,.014],[.012,.012],[.022,.006],[.03,.001],[.0345,0],[.0366,.004],[.0371,.014],[.0371,.19],[.0362,.2],[.0335,.208],[.028,.217],[.021,.227],[.0165,.238],[.0149,.252],[.0146,.284],[.0163,.287],[.0163,.297],[.0148,.3],[0,.3]].map(([x,y])=>new T.Vector2(x,y));
+  const lathe=new T.LatheGeometry(prof,20);lathe.rotateX(-Math.PI/2);
+  const cap=new T.CylinderGeometry(.0169,.0158,.05,14);cap.translate(0,.2765,0);cap.rotateX(-Math.PI/2);
+  const lab=new T.CylinderGeometry(.0376,.0376,.085,20,1,true);lab.translate(0,.11,0);lab.rotateX(-Math.PI/2);
   const cyl=new T.CylinderGeometry(.036,.036,.3,8);cyl.rotateX(Math.PI/2);cyl.translate(0,0,-.15);
   const mk=new T.ConeGeometry(.15,.32,4);mk.rotateX(Math.PI);
   const ol=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1,1,1)),new T.LineBasicMaterial({color:0xd2384f}));ol.matrixAutoUpdate=false;ol.visible=false;sc.add(ol);
   const ob=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0xd2384f,transparent:true,opacity:.1,depthWrite:false}));ob.matrixAutoUpdate=false;ob.visible=false;sc.add(ob);
   const sh=new T.PlaneGeometry(1,1);sh.rotateX(-Math.PI/2);
-  G={T,r,sc,cam,box:new T.BoxGeometry(1,1,1),sh,lathe,cyl,emp:new T.CircleGeometry(.028,12),mk,ol,ob,grp:null,badges:null,key:'',sid:null,its:[],room:null,bmap:[],emap:[],C:{th:-.55,ph:1.05,rad:6,tgt:new T.Vector3()},anim:null,raf:0,rc:new T.Raycaster(),hoverT:0};
+  G={T,r,sc,cam,box:new T.BoxGeometry(1,1,1),sh,lathe,capG:cap,labG:lab,cyl,emp:new T.CircleGeometry(.028,12),mk,ol,ob,grp:null,badges:null,key:'',sid:null,its:[],room:null,bmap:[],emap:[],C:{th:-.55,ph:1.05,rad:6,tgt:new T.Vector3()},anim:null,raf:0,rc:new T.Raycaster(),hoverT:0};
   ctl3();new ResizeObserver(size3).observe($('#s3d'));size3();return true}
 function size3(){if(!G)return;const h=$('#s3d'),w=h.clientWidth,ht=h.clientHeight;if(!w||!ht)return;G.r.setSize(w,ht,false);G.cam.aspect=w/ht;G.cam.updateProjectionMatrix();req3()}
 function req3(){if(G&&!G.raf)G.raf=requestAnimationFrame(()=>{G.raf=0;const a=G.anim;if(a){const k=Math.min(1,(performance.now()-a.t0)/700),e=k<.5?2*k*k:1-(-2*k+2)**2/2;G.C.tgt.lerpVectors(a.f,a.t,e);G.C.rad=a.fr+(a.tr-a.fr)*e;G.C.th=a.fth+(a.tth-a.fth)*e;G.C.ph=a.fph+(a.tph-a.fph)*e;if(k>=1)G.anim=null}cam3(true);pills3();G.r.render(G.sc,G.cam);if(G.anim)req3()})}
@@ -1749,12 +1752,20 @@ function build3(s){
   // invisible proxies: clicking a rack or box anywhere selects that section
   G.pits=[...its,...G.gcab];G.prox=new T.InstancedMesh(G.box,new T.MeshBasicMaterial(),G.pits.length);G.pits.forEach((it,i)=>G.prox.setMatrixAt(i,new T.Matrix4().multiplyMatrices(it.mat,m.compose(v.set(it.w/2,it.h/2,-it.d/2),q,sv.set(it.w,it.h+.02,it.d)))));G.prox.visible=false;grp.add(G.prox);
   const n=Math.max(1,cap(s)+G.gits.reduce((a,it)=>a+it.z.slots.length,0));
-  G.bott=new T.InstancedMesh(n>8000?G.cyl:G.lathe,new T.MeshPhongMaterial({color:0xffffff,shininess:70,specular:0x2a2a2a}),n);G.bott.setColorAt(0,col.setHex(0xffffff));G.bott.frustumCulled=false;grp.add(G.bott);
+  G.bott=new T.InstancedMesh(n>8000?G.cyl:G.lathe,new T.MeshPhongMaterial({color:0xffffff,shininess:110,specular:0x6a6a6a}),n);G.bott.setColorAt(0,col.setHex(0xffffff));G.bott.frustumCulled=false;grp.add(G.bott);
+  // up to 8,000 bottles each get a foil (the wine's colour, darker; gold for bubbles) and a paper label; past that, plain bottles
+  G.cap=G.lab=null;if(n<=8000){G.cap=new T.InstancedMesh(G.capG,new T.MeshPhongMaterial({color:0xffffff,shininess:80,specular:0x777777}),n);G.cap.setColorAt(0,col.setHex(0xffffff));G.cap.frustumCulled=false;grp.add(G.cap);
+    G.lab=new T.InstancedMesh(G.labG,new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide}),n);G.lab.setColorAt(0,col.setHex(0xffffff));G.lab.frustumCulled=false;grp.add(G.lab)}
   G.empt=new T.InstancedMesh(G.emp,new T.MeshLambertMaterial({color:0x3a2c24}),n);G.empt.frustumCulled=false;grp.add(G.empt);
   G.mark=new T.InstancedMesh(G.mk,new T.MeshLambertMaterial({color:0xe0a526,emissive:0x6a4a08}),its.length);G.mark.frustumCulled=false;grp.add(G.mark);
   its.filter(it=>it.z.type==='case'&&!it.z.loose).forEach(it=>{const pm=new T.Mesh(new T.PlaneGeometry(it.w*.9,.06),new T.MeshLambertMaterial({map:textTex(it.z.name.toUpperCase(),'bold 46px "Courier New", monospace','#5a3414',null,512,64),transparent:true}));
     pm.matrixAutoUpdate=false;pm.matrix.multiplyMatrices(it.mat,new T.Matrix4().makeTranslation(it.w/2,it.z.closed?it.h*.55:.035,.003));grp.add(pm)});
   G.badges=new T.Group();grp.add(G.badges);if(G.sid!==s.id){G.sid=s.id;view3('fit',true)}}
+// a bottle's three parts at instance nb: the glass in the wine's colour, the foil darker (gold on bubbles), the label cream
+function putB(nb,m,v,k){const col=putB.c||(putB.c=new G.T.Color()),h=col3(v,k),dim=isActive&&!hitSet.has(v);G.bott.setMatrixAt(nb,m);G.bott.setColorAt(nb,col.setHex(h));
+  if(!G.cap)return;G.cap.setMatrixAt(nb,m);G.lab.setMatrixAt(nb,m);const w=S.wines[v];
+  G.cap.setColorAt(nb,multi.has(k)?col.setHex(0xffe7a0):dim?col.setHex(0x3a3433):w&&w.s==='spark'?col.setHex(0xc9a227):col.setHex(h).multiplyScalar(.45));
+  G.lab.setColorAt(nb,col.setHex(dim?0x6a625e:multi.has(k)?0xfff4cf:0xefe6d2))}
 function col3(v,k){if(multi.has(k))return 0xffe7a0;if(moving&&moving.keys&&moving.keys.includes(k))return 0xbbbbbb;if(isActive&&!hitSet.has(v))return 0x4f4744;return parseInt(STY[S.wines[v].s][1].slice(1),16)}
 function upd3(s){
   if(!G||!G.bott)return;build3(s);const T=G.T,m=new T.Matrix4(),lv=new T.Vector3(),col=new T.Color();let nb=0,ne=0;G.bmap=[];G.emap=[];
@@ -1762,7 +1773,7 @@ function upd3(s){
   const sel=[...multi].map(pk),selZ=zsel||(sel[0]&&sel[0][0])||(emptySel&&emptySel.z),labels=s.kind!=='fridge'&&G.its.length<=80;
   G.its.forEach((it,ii)=>{const z=it.z,k=z.k||1,shut=z.type==='case'&&z.closed;let h=0;
     const pe=peel[z.id]||0,per=layered(z)?(z.type==='shelf'?1:holeOf(z).a*holeOf(z).h):Infinity;for(let i=0;i<z.slots.length;i++){const v=z.slots[i];if(v&&isActive&&hitSet.has(v))h++;if(shut)continue;if(pe&&Math.floor((i%(z.k||1))/per)<pe||pe&&per===Infinity)continue;slotLocal(it,i,lv);
-      if(v){const kk=kz(z.id,i);if(multi.has(kk))lv.z+=.12;m.makeTranslation(lv.x,lv.y,lv.z).premultiply(it.mat);G.bott.setMatrixAt(nb,m);G.bott.setColorAt(nb,col.setHex(col3(v,kk)));G.bmap[nb++]=[z.id,i]}
+      if(v){const kk=kz(z.id,i);if(multi.has(kk))lv.z+=.12;m.makeTranslation(lv.x,lv.y,lv.z).premultiply(it.mat);putB(nb,m,v,kk);G.bmap[nb++]=[z.id,i]}
       else{if(holey(z)&&i%k!==0&&!z.slots[i-1])continue;m.makeTranslation(lv.x,lv.y,-.12).premultiply(it.mat);G.empt.setMatrixAt(ne,m);G.emap[ne++]=[z.id,i]}}
     if(holey(z)&&z.cols*z.rows<=64)for(let cu=0;cu<z.rows*z.cols;cu++){let n=0;for(let j=0;j<k;j++)if(z.slots[cu*k+j])n++;if(!n)continue;
       const sp=new T.Sprite(new T.SpriteMaterial({map:textTex(k>9?`${n}/${k}`:String(n),'bold 54px system-ui, sans-serif','#fff','#2a2126',128,72),depthWrite:false}));sp.scale.set(k>9?.13:.09,.05,1);
@@ -1771,8 +1782,8 @@ function upd3(s){
       const n=used(z),val=zval(z),sp=new T.Sprite(new T.SpriteMaterial({map:pillTex(z.name,`${fmt(n)}/${fmt(z.slots.length)}${val?' · '+krS(val):''}`,h>0||selZ===z.id),depthWrite:false,depthTest:false,sizeAttenuation:false}));
       sp.renderOrder=5;sp.userData.pill=true;sp.userData.hot=h>0||selZ===z.id;sp.position.copy(lv.set(it.w/2,it.h+.12,-it.d/2).applyMatrix4(it.mat));sp.center.set(.5,0);G.badges.add(sp)}
     if(h)m.makeTranslation(it.w/2,it.h+(labels?.62:.45),-it.d/2).premultiply(it.mat);else m.makeScale(0,0,0);G.mark.setMatrixAt(ii,m)});
-  G.gits.forEach(it=>it.z.slots.forEach((v,i)=>{if(!v)return;slotLocal(it,i,lv);m.makeTranslation(lv.x,lv.y,lv.z).premultiply(it.mat);G.bott.setMatrixAt(nb,m);G.bott.setColorAt(nb,col.setHex(col3(v,kz(it.z.id,i))));G.bmap[nb++]={zone:it.cab}}));
-  G.bott.count=nb;G.empt.count=ne;G.bott.instanceMatrix.needsUpdate=true;if(G.bott.instanceColor)G.bott.instanceColor.needsUpdate=true;G.empt.instanceMatrix.needsUpdate=true;G.mark.instanceMatrix.needsUpdate=true;
+  G.gits.forEach(it=>it.z.slots.forEach((v,i)=>{if(!v)return;slotLocal(it,i,lv);m.makeTranslation(lv.x,lv.y,lv.z).premultiply(it.mat);putB(nb,m,v,kz(it.z.id,i));G.bmap[nb++]={zone:it.cab}}));
+  G.bott.count=nb;G.empt.count=ne;if(G.cap){for(const x of[G.cap,G.lab]){x.count=nb;x.instanceMatrix.needsUpdate=true;if(x.instanceColor)x.instanceColor.needsUpdate=true}}G.bott.instanceMatrix.needsUpdate=true;if(G.bott.instanceColor)G.bott.instanceColor.needsUpdate=true;G.empt.instanceMatrix.needsUpdate=true;G.mark.instanceMatrix.needsUpdate=true;
   const it=selZ&&G.pits.find(x=>x.z.id===selZ);G.ol.visible=G.ob.visible=!!it;
   if(it){const bm=new T.Matrix4().compose(lv.set(it.w/2,it.h/2,-it.d/2),new T.Quaternion(),new T.Vector3(it.w+.05,it.h+.05,it.d+.05)).premultiply(it.mat);G.ol.matrix.copy(bm);G.ob.matrix.copy(bm)}
   req3()}
@@ -1836,7 +1847,7 @@ if(!S.stores.length){const n=Object.values(S.wines).reduce((a,w)=>a+w.out,0),st=
 {const m=smeta();if(!m.length||Date.now()-m[0].t>6*3600e3)snapNow(_t('When you opened the planner'))}
 render();
 booted = { stats: () => ({ stores: S.stores.length, placed: S.stores.reduce((a, s) => a + usedS(s), 0), out: Object.values(S.wines).reduce((a, w) => a + w.out, 0), wines: Object.keys(S.wines).length, wizard: !!wiz, sver }), // what the tests read
-  bottles3: () => G && G.bmap ? { all: G.bmap.length, inGuests: G.bmap.filter(x => x && !Array.isArray(x)).length } : null,
+  bottles3: () => G && G.bmap ? { all: G.bmap.length, inGuests: G.bmap.filter(x => x && !Array.isArray(x)).length, drawn: G.bott.count, foils: G.cap ? G.cap.count : 0, labels: G.lab ? G.lab.count : 0 } : null,
   cellarChanged, flush: () => { if (!DEMO && saveT) push(); }, pending: () => !DEMO && (!!saveT && svTxt !== 'ok' || pushing),
   state: () => ({ layout: DEMO ? '' : layoutText(), sver }),
   goRow: row => { const w = Object.values(S.wines).find(x => x.row === row); if (w) { if (UI.view === 'plan') UI.view = '2d'; goWine(w.id); } else toast(_t('That wine is waiting in Not placed')); } }; // the cellar's pin: to its place // to mount again, say in another language, without asking the server

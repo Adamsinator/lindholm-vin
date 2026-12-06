@@ -4594,7 +4594,7 @@ function openStorage(){
   if(stgLoading) return;
   const spin = $("stSpin"); spin.hidden = false; spin.textContent = tr("Opening your storage…");
   const user = cfg.user;
-  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=8"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
+  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=9"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
     if(cfg.user !== user) return; // logged out meanwhile
     mountStorage(user, res); spin.hidden = true; stgSet(res.storage);
   }).catch(err=>{ spin.textContent = tr("Couldn't open your storage: {0}", errText(err)); }).finally(()=>{ stgLoading = null; });

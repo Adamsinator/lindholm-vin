@@ -288,6 +288,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("…and it opens that room in 3D, the fridge standing there", v3.tab === "Kitchen rack" && v3.s3 && v3.btn, JSON.stringify(v3));
     const g3 = await ev(() => STORAGE.mount(document.getElementById("planner"), { demo: true }).bottles3()); // the planner already there
     check("…its bottles show through the fridge's glass door in the room's 3D", g3 && g3.inGuests > 0, JSON.stringify(g3));
+    check("…and every bottle in 3D has its foil and its label", g3 && g3.drawn > 0 && g3.foils === g3.drawn && g3.labels === g3.drawn, JSON.stringify(g3));
     await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(250);
     const tabOn = () => ev(() => document.getElementById("planner").shadowRoot.querySelector(".tab.on b").textContent);
     await R("#tabs [data-act=tab]").last().click(); await p.waitForTimeout(300);
