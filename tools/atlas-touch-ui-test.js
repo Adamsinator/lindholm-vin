@@ -17,14 +17,16 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   const cdp = await ctx.newCDPSession(p), touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
   const W = () => p.evaluate(() => st.view[2]), cx = 195, cy = 420, two = (d, a) => [[cx - d / 2 * Math.cos(a), cy - d / 2 * Math.sin(a)], [cx + d / 2 * Math.cos(a), cy + d / 2 * Math.sin(a)]];
   const pinch = async (d0, d1, turn) => { await touch("touchStart", two(d0, .5)); for (let i = 1; i <= 12; i++) { await touch("touchMove", two(d0 + (d1 - d0) * i / 12, .5 + turn * Math.PI / 180 * i / 12)); await p.waitForTimeout(16); } await touch("touchEnd", []); await p.waitForTimeout(500); };
+  // the zoom animates: wait until the view stops changing rather than a fixed time (a slow runner measured 1.85× after 600 ms)
+  const settle = async () => { let a = await W(); for (let i = 0; i < 40; i++) { await p.waitForTimeout(100); const b = await W(); if (b === a) return; a = b; } };
   const tap = async (x, y) => { await touch("touchStart", [[x, y]]); await touch("touchEnd", []); };
   let w = await W(); await pinch(60, 200, 18);
   const z = w / await W(), turn = await p.evaluate(() => ROT.a);
   check("a pinch zooms in (about 3×), and the hand turning 18° as it spreads leaves the map north up", z > 2.5 && z < 4 && turn === 0, z.toFixed(2) + " " + turn);
   await pinch(150, 150, 40);
   check("…a deliberate twist (40°, no zoom) turns it", Math.abs(await p.evaluate(() => ROT.a)) >= 30, await p.evaluate(() => ROT.a));
-  await p.evaluate(() => { rotateTo(0); fit(st.home); }); await p.waitForTimeout(600);
-  w = await W(); await tap(120, 200); await p.waitForTimeout(120); await tap(120, 200); await p.waitForTimeout(600);
+  await p.evaluate(() => { rotateTo(0); fit(st.home); }); await p.waitForTimeout(600); await settle();
+  w = await W(); await tap(120, 200); await p.waitForTimeout(120); await tap(120, 200); await p.waitForTimeout(600); await settle();
   check("a double tap zooms in 2×, and opens no vineyard on the way", Math.abs(w / await W() - 2) < .1 && await p.evaluate(() => !st.sel && !document.body.classList.contains("side-open")), (w / await W()).toFixed(2));
   w = await W(); await tap(120, 200); await p.waitForTimeout(120); await touch("touchStart", [[120, 200]]);
   for (let i = 1; i <= 10; i++) { await touch("touchMove", [[120, 200 + i * 12]]); await p.waitForTimeout(16); } await touch("touchEnd", []); await p.waitForTimeout(500);
