@@ -251,6 +251,13 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push("console: " + m.text()); });
     await p.goto(BASE + "storage-demo.html"); await p.waitForTimeout(700);
     const R = sel => p.locator("#planner").locator(sel), ev = f => p.evaluate(f);
+    // a bottle's panel: Move, Take out, Drunk first; price and tags folded, their values in the fold's line, open while tagging
+    await R(".sl[data-f]").first().click(); await p.waitForTimeout(200);
+    const pan = await ev(() => { const d = document.getElementById("planner").shadowRoot.querySelector("#detail"), f = d.querySelector("details[data-k=pt]"), a = d.querySelector(".acts"); return { first: [...a.querySelectorAll("button")].map(b => b.dataset.act).join(","), fold: !!f && !f.open, priceIn: !!f && !!f.querySelector("[data-act=price]") }; });
+    check("a bottle's panel leads with Move, Take out, Drunk; price and tags are folded away", pan.first === "move,out,drunk" && pan.fold && pan.priceIn, JSON.stringify(pan));
+    await R("details[data-k=pt] summary").click(); await R("details[data-k=pt] [data-act=tag]").first().click(); await p.waitForTimeout(200);
+    check("…the fold stays open while tagging, and its line names the tag", await R("details[data-k=pt]").evaluate(d => d.open) && /Drink now/.test(await R("details[data-k=pt] summary").textContent()), await R("details[data-k=pt] summary").textContent());
+    await R("[data-act=close]").first().click(); await p.waitForTimeout(100);
     await R("[data-act=wizard]").first().click(); await p.waitForTimeout(150);
     await R("#w-0-dp").fill("2"); await R("#w-0-dp").dispatchEvent("change"); await p.waitForTimeout(150);
     await R("[data-act=wstag][data-v='1']").click(); await p.waitForTimeout(150);

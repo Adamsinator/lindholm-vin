@@ -120,6 +120,8 @@ STORAGE_I18N.de = {
 "Door in {0}: {1} cm wide": "Tür in {0}: {1} cm breit",
 "Door, {0} cm. Drag along the walls.": "Tür, {0} cm. An den Wänden entlangziehen.",
 "Doorway": "Türöffnung",
+"Price and tags": "Preis und Schlagwörter",
+"Tags": "Schlagwörter",
 "See it in {0}": "Im Raum {0} ansehen",
 "Double, 1.6 m": "Doppelt, 1,6 m",
 "Drag a bottle": "Flasche ziehen",
