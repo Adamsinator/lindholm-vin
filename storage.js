@@ -223,6 +223,8 @@ kbd{font:13px ui-monospace,Menlo,monospace;background:var(--hover);border:1px so
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 10px 9px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px);z-index:40;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:8px;padding:5px 11px;white-space:nowrap}
 .foot{color:var(--mute);font-size:14px;margin-top:22px}
+.sgrab,.stabs,.mo{display:none}.sbody{display:contents}
+
 .foot .lnk{border:0;background:none;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
 .foot a{color:var(--accent)}.svst{font-weight:600;margin-right:6px}.svst[data-k=err]{color:#C0392B}.svst:empty{display:none}
 .bins{display:grid;grid-template-columns:repeat(var(--c),minmax(66px,1fr));gap:6px;max-width:calc(var(--c)*120px);margin-inline:auto;background:#2C2B2E;padding:8px;border-radius:8px}
@@ -333,7 +335,32 @@ kbd{font:13px ui-monospace,Menlo,monospace;background:var(--hover);border:1px so
 .plan .pz button{min-width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 16px/1 inherit;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .plan .pz button:hover{border-color:var(--accent)}
 .dbar{background:rgba(194,59,85,.07);border-radius:10px;padding:6px 8px}
-@media (pointer:coarse){.plan .pz button{min-width:44px;height:44px}}`;
+@media (pointer:coarse){.plan .pz button{min-width:44px;height:44px}}
+/* a phone: the planner fills the screen; finding, details and Not placed are tabs of a sheet that slides up from the bottom
+   (--stg-bot: the height of the app's own tab bar, set by the page) */
+@media(max-width:640px){
+  .wrap{padding-bottom:calc(var(--stg-bot,0px) + 96px)}
+  .top{flex-wrap:nowrap;align-items:center}.top .lede{display:none}.top h1,.compact h1{font-size:24px;margin:0}
+  .tools>[data-act=wizard],.tools>[data-act=import],.tools>#editBtn,.tools>#helpBtn{display:none}.more .menu .mo{display:block}
+  .tabs,.compact .tabs{margin:8px 0}.tab{min-height:40px;padding:5px 12px}
+  .side{position:fixed;left:0;right:0;top:auto;bottom:var(--stg-bot,0px);z-index:40;display:flex;flex-direction:column;gap:0;max-height:none;overflow:hidden;padding:0;
+    height:var(--sh);background:var(--panel);border-top:1px solid var(--line2);border-radius:18px 18px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.16);transition:height .25s cubic-bezier(.2,.8,.2,1);--sh:76px}
+  .side[data-st=half]{--sh:44dvh}.side[data-st=full]{--sh:calc(100dvh - var(--stg-bot,0px) - 48px)}
+  .sgrab{display:block;flex:none;padding:8px 0 6px;cursor:grab;touch-action:none}.sgrab i{display:block;width:40px;height:5px;border-radius:3px;background:var(--line2);margin:0 auto}
+  .stabs{display:flex;flex:none;gap:6px;padding:0 12px 10px;touch-action:none}
+  .stab{flex:1;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:8px 4px;border-radius:10px;white-space:nowrap;min-height:40px}
+  .side[data-tab=find] .stab[data-v=find],.side[data-tab=detail] .stab[data-v=detail],.side[data-tab=tray] .stab[data-v=tray]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .side[data-tab=find] .stab[data-v=find] .m,.side[data-tab=detail] .stab[data-v=detail] .m,.side[data-tab=tray] .stab[data-v=tray] .m{color:#fff}
+  .sbody{display:block;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 12px calc(14px + env(safe-area-inset-bottom,0px))}
+  .side[data-st=peek] .sbody{visibility:hidden}
+  .sbody>*{display:none}.sbody>.panel,.sbody>.find{border:0;padding:4px 2px;background:none}
+  .side[data-tab=find] .sbody>.find,.side[data-tab=detail] .sbody>#detail,.side[data-tab=tray] .sbody>#tray,.side[data-tab=hist] .sbody>.p-hist,.side[data-tab=bk] .sbody>.p-bk{display:block}
+  .top{position:relative;z-index:45}.more .menu{z-index:70}
+  .s3{height:calc(100dvh - var(--stg-bot,0px) - 214px);min-height:300px}.plan{height:calc(100dvh - var(--stg-bot,0px) - 250px);min-height:260px}
+  .s3 .sheet,.s3 .hint{display:none!important}
+  .s3 .ctl{left:8px;right:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}.s3 .ctl .b{flex:none;padding:6px 10px;font-size:13px}
+  .toast{bottom:calc(var(--stg-bot,0px) + 88px)}
+}`;
 const HTML = _t => `
 <div class="wrap">
   <header class="top">
@@ -347,7 +374,7 @@ const HTML = _t => `
       <button class="b" id="editBtn" data-act="edit" aria-pressed="false">${_t('Customize')}</button>
       <button class="b hq" id="helpBtn" data-act="help" aria-expanded="false" aria-label="${_t('Help: how do I…')}" title="${_t('Help: how do I…')}">?</button>
       <span class="ur" role="group" aria-label="${_t('History')}"><button class="b ic" id="undoBtn" data-act="undo" disabled title="${_t('Undo (Ctrl or Cmd + Z)')}" aria-label="${_t('Undo')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><i id="undoN"></i></button><button class="b ic" id="redoBtn" data-act="redo" disabled title="${_t('Redo (Ctrl or Cmd + Shift + Z)')}" aria-label="${_t('Redo')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span>
-      <details class="more"><summary class="b ic" aria-label="${_t('More')}" title="${_t('More')}">⋯</summary><div class="menu"><button class="mi" data-act="export">${_t('Export a list')}</button></div></details>
+      <details class="more"><summary class="b ic" aria-label="${_t('More')}" title="${_t('More')}">⋯</summary><div class="menu"><button class="mi mo" data-act="wizard">${_t('Set up storage')}</button><button class="mi mo" data-act="import">${_t('Import a list')}</button><button class="mi" data-act="export">${_t('Export a list')}</button><button class="mi mo" id="editMi" data-act="edit">${_t('Customize')}</button><button class="mi mo" data-act="sheet" data-v="hist">${_t('History')}</button><button class="mi mo" data-act="sheet" data-v="bk">${_t('Backups')}</button><button class="mi mo" data-act="help">${_t('Help')}</button></div></details>
     </div>
   </header>
   <nav id="tabs" class="tabs" aria-label="${_t('Storages')}"></nav>
@@ -360,7 +387,10 @@ const HTML = _t => `
       <div id="s2d"></div>
       <div id="s3d" class="s3" hidden><div class="cv"></div><div class="tip" hidden></div><div class="msg">${_t('Loading 3D…')}</div><div class="ctl"><button class="b sm" data-act="cam" data-v="door">${_t('Doorway')}</button><button class="b sm" data-act="cam" data-v="top">${_t('From above')}</button><button class="b sm" data-act="cam" data-v="fit">${_t('Overview')}</button><button class="b sm" data-act="walls">${_t('Low walls')}</button></div><div class="hint">${_t('Drag to turn, pinch or scroll to zoom, right-drag or Shift-drag to pan')}</div><div class="sheet" hidden></div></div>
     </section>
-    <aside class="side">
+    <aside class="side" data-tab="find" data-st="peek">
+      <div class="sgrab" data-act="sgrab" role="button" aria-label="${_t('Details')}"><i></i></div>
+      <div class="stabs" role="tablist"><button class="stab" data-act="stab" data-v="find" role="tab">${_t('Find')}</button><button class="stab" data-act="stab" data-v="detail" role="tab">${_t('Details')}</button><button class="stab" data-act="stab" data-v="tray" role="tab">${_t('Not placed')} <span id="stn" class="m"></span></button></div>
+      <div class="sbody">
       <div class="find">
         <label for="q">${_t('Find a bottle')}</label>
         <div class="qrow"><input id="q" type="search" placeholder="${_t('Producer, vintage, region')}" autocomplete="off"><button class="b" id="clr" data-act="clearf" hidden>${_t('Clear')}</button></div>
@@ -371,9 +401,9 @@ const HTML = _t => `
       </div>
       <div id="detail" class="panel"></div>
       <div id="tray" class="panel"></div>
-      <div class="panel"><details id="histBox" open><summary>${_t('History')}</summary><ul id="hist" class="hist"></ul></details></div>
-      <div class="panel bk"><details id="bkBox"><summary>${_t('Backups')}</summary><div id="bk"></div></details></div>
-      <div class="panel"><details><summary>${_t('Keyboard and mouse')}</summary>
+      <div class="panel p-hist"><details id="histBox" open><summary>${_t('History')}</summary><ul id="hist" class="hist"></ul></details></div>
+      <div class="panel bk p-bk"><details id="bkBox"><summary>${_t('Backups')}</summary><div id="bk"></div></details></div>
+      <div class="panel keysp"><details><summary>${_t('Keyboard and mouse')}</summary>
         <table class="keys"><tbody>
         <tr><td><kbd>Ctrl/Cmd Z</kbd></td><td>${_t('Undo')}</td></tr>
         <tr><td><kbd>Ctrl/Cmd Shift Z</kbd>, <kbd>Ctrl Y</kbd></td><td>${_t('Redo')}</td></tr>
@@ -392,6 +422,7 @@ const HTML = _t => `
         <tr><td><kbd>/</kbd></td><td>${_t('Search')}</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>${_t('Cancel moving, clear the selection')}</td></tr>
         </tbody></table></details></div>
+      </div>
     </aside>
   </div>
   <p class="foot">${_t('The cellar shown is sample data, and prices are rough sample figures in Danish kroner. Changes stay in this browser; see Backups.')} <button class="linkb" data-act="sample" id="sampleBtn">${_t('Start over with the sample')}</button></p>
@@ -679,7 +710,7 @@ if(DEMO){try{const raw=localStorage.getItem(KEY)||localStorage.getItem('aw-stora
   if(!S)S=seedSample()}
 else{const g=fromLayout(HOST.layout);if(g)setTimeout(()=>toast(goneTxt(g)),400)}
 let UI={view:'2d',welcome:DEMO||!S.stores.length}; // a member's saved layout: no "New here?" on a new device
-try{Object.assign(UI,JSON.parse(localStorage.getItem(UIKEY)||'{}'))}catch(e){}
+try{Object.assign(UI,JSON.parse(localStorage.getItem(UIKEY)||'{}'))}catch(e){}UI.sh='peek';
 const saveUI=()=>{try{localStorage.setItem(UIKEY,JSON.stringify(UI))}catch(e){}};
 let fitSet=new Set(),fitN=0,peel={},multi=new Set(),anchor=null,emptySel=null,zsel=null,moving=null,q='',F=new Set(),edit=false,wiz=null,imp=null,boxForm=false,confirmK=null,selMode=false,flash=new Set(),oz={};
 let zmap=new Map(),hitSet=new Set(),wc=new Map(),isActive=false,actN=0,pq='',trq='';
@@ -1095,6 +1126,13 @@ function mbar(){
 function planHost(){if((UI.view!=='plan'&&UI.view!=='3d')||wiz||imp||exp)return;const f=cur();if(!f||f.kind!=='fridge')return;const h=hostOf(f);if(!h)return;
   S.cur=h.id;zsel='F'+f.id;multi.clear();emptySel=null;toast(_t('{0} stands in {1}',f.name,h.name)+' · '+(UI.view==='3d'?_t('shown in its room'):_t('shown on its plan')));
   if(UI.view==='3d')setTimeout(()=>fly3('F'+f.id),0)}
+// the phone's bottom sheet: which tab, how far up (peek, half, full). A new selection opens Details; moving bottles lowers it
+const phone=()=>matchMedia('(max-width:640px)').matches;let selK='';
+function sheetSync(){const sd=$('.side'),tn=R.querySelector('#tray h4 .m');$('#stn').textContent=tn&&tn.textContent!=='0'?tn.textContent:'';
+  const em=$('#editMi');if(em)em.textContent=edit?_t('Done customizing'):_t('Customize');
+  const k=multi.size+'|'+(zsel||'')+'|'+(emptySel?emptySel.z+':'+emptySel.i:'')+'|'+(boxForm?1:0);
+  if(phone()){if(moving)UI.sh='peek';else if(k!==selK&&(multi.size||zsel||emptySel||boxForm)){UI.stab='detail';if(!UI.sh||UI.sh==='peek')UI.sh='half'}}
+  selK=k;sd.dataset.tab=UI.stab||'find';sd.dataset.st=UI.sh||'peek'}
 function render(){planHost();
   const fe=R.activeElement,fk=fe&&fe.classList&&fe.classList.contains('sl')?[fe.dataset.z,fe.dataset.i]:null,fid=fe&&(fe.id==='pq'||fe.id==='trq')?fe.id:null;
   index();if(UI.view!=='2d')ensurePlan(cur());
@@ -1104,7 +1142,7 @@ function render(){planHost();
   $('#undoBtn').disabled=!past.length;$('#redoBtn').disabled=!future.length;
   $('#undoN').textContent=past.length||'';$('#undoBtn').setAttribute('aria-label',past.length?`${_t('Undo')} (${past.length})`:_t('Undo'));
   const eb=$('#editBtn');eb.setAttribute('aria-pressed',edit);eb.classList.toggle('pri',edit);eb.textContent=edit?_t('Done customizing'):_t('Customize');
-  $('#clr').hidden=!isActive;
+  $('#clr').hidden=!isActive;sheetSync();
   if($('#sampleBtn'))$('#sampleBtn').textContent=confirmK==='sample'?_t('Tap again to replace everything with the sample'):_t('Start over with the sample');
   if(fk){const t=R.querySelector(`.sl[data-z="${fk[0]}"][data-i="${fk[1]}"]`);if(t)t.focus({preventScroll:true})}
   if(fid){const t=$('#'+fid);if(t){t.focus({preventScroll:true});try{t.setSelectionRange(t.value.length,t.value.length)}catch(_){}}}}
@@ -1390,6 +1428,11 @@ function fitHtml(){if(!fitN)return '';const l=findSpace(fitN);
 
 /* ---------- events ---------- */
 let noClick=false;
+// swipe the sheet's handle or tabs up or down to raise or lower it
+{let sy=null;const zone=e=>e.target.closest&&e.target.closest('.sgrab,.stabs');
+  R.addEventListener('pointerdown',e=>{sy=zone(e)?e.clientY:null},true);
+  R.addEventListener('pointerup',e=>{if(sy==null)return;const dy=e.clientY-sy;sy=null;if(Math.abs(dy)<28)return;const o=['peek','half','full'],i=o.indexOf(UI.sh||'peek');
+    UI.sh=o[Math.max(0,Math.min(2,i+(dy<0?1:-1)))];noClick=true;setTimeout(()=>{noClick=false},350);sheetSync()},true)}
 R.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.tagd[data-k=pt]'))UI.ptOpen=d.open},true);
 R.addEventListener('click',e=>{R.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.menu [data-act]'))d.open=false})
   if(noClick){noClick=false;return}
@@ -1426,11 +1469,14 @@ R.addEventListener('click',e=>{R.querySelectorAll('details.more[open]').forEach(
       if(UI.view==='3d')fly3(d.z,+d.i);else if(UI.view==='plan'){}else{const el=R.querySelector('.sl.sel,.cub.sel');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}break}
     case 'fitx':fitN=0;fitSet=new Set();$('#fitn').value='';render();break;
     case 'edit':edit=!edit;render();break;
+    case 'stab':{const v=d.v,open=UI.sh&&UI.sh!=='peek';if(open&&UI.stab===v)UI.sh='peek';else{UI.stab=v;if(!open)UI.sh='half'}sheetSync();break}
+    case 'sgrab':UI.sh={peek:'half',half:'full',full:'peek'}[UI.sh||'peek'];sheetSync();break;
+    case 'sheet':UI.stab=d.v;UI.sh='half';sheetSync();break;
     case 'help':{const t=d.h||'';if(!t&&helpT){helpT=null;render();break}helpT=t||'all';render();const hb=$('#helpbox');if(hb)hb.scrollIntoView({block:'start',behavior:'smooth'});break}
     case 'undo':undo();break;
     case 'redo':redo();break;
     case 'histgo':{const n=+d.n;for(let k=0;k<n;k++){if(!past.length)break;const p=past.pop();future.push({label:p.label,snap:JSON.stringify(S)});S=JSON.parse(p.snap)}settle();toast(_t('Went back {0}',pl(n,'step')),false,true);break}
-    case 'view':UI.view=d.v;saveUI();render();break;
+    case 'view':UI.view=d.v;saveUI();render();if(phone()&&d.v!=='2d')$('#tabs').scrollIntoView({block:'start',behavior:'smooth'});break;
     case 'selmode':selMode=!selMode;render();break;
     case 'slot':select(d.z,+d.i,e);break;
     case 'cub':cubClick(d.z,+d.c,e);break;
@@ -1636,7 +1682,7 @@ new ResizeObserver(()=>{fit();if(UI.view==='plan'&&!wiz&&!imp)drawPlan(cur())}).
 let G=null,threeP=null;
 function load3(){if(window.THREE)return Promise.resolve();if(!threeP)threeP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/three.min.js?v=1';s.onload=res;s.onerror=()=>{threeP=null;rej()};document.head.appendChild(s)});return threeP}
 function msg3(t){const m=$('#s3d .msg');m.hidden=!t;m.textContent=t||''}
-function show3(s){
+function show3(s){if(matchMedia('(pointer:coarse)').matches&&!UI.tip3){UI.tip3=1;saveUI();setTimeout(()=>toast(_t('One finger moves the room; pinch to zoom, twist to turn, two fingers up or down to tilt.')),600)}
   if(!window.THREE)msg3(_t('Loading 3D…'));
   load3().then(()=>{if(!G&&!init3())return;msg3('');build3(cur());upd3(cur())}).catch(()=>msg3(_t('The 3D view could not load its graphics library. Check the connection and try again.')))}
 function init3(){
@@ -1838,13 +1884,22 @@ function ctl3(){
   const el=G.r.domElement,pts=new Map(),C=G.C;let moved=0,pinch=0;el.style.touchAction='none';
   const dist=()=>{const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
   el.addEventListener('contextmenu',e=>e.preventDefault());
-  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button});moved=0;G.anim=null;if(pts.size===2)pinch=dist()});
-  el.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p){hover3(e);return}const dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
+  // fingers work as in a map app: one drags the floor (the spot under it stays under it), two pinch to zoom,
+  // twist to turn and slide up or down together to tilt. A mouse or pen orbits (right button or Shift pans)
+  const T=G.T,fl=new T.Plane(new T.Vector3(0,1,0),0),ndc=new T.Vector2(),h0=new T.Vector3(),h1=new T.Vector3();
+  const floorAt=(x,y,o)=>{const b=el.getBoundingClientRect();ndc.set((x-b.left)/b.width*2-1,-(y-b.top)/b.height*2+1);G.rc.setFromCamera(ndc,G.cam);return G.rc.ray.intersectPlane(fl,o)};
+  const two=()=>{const[a,b]=[...pts.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x)}};let g2=null;
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,t:e.pointerType==='touch'});moved=0;G.anim=null;if(pts.size===2){pinch=dist();g2=two()}});
+  el.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p){hover3(e);return}const dx=e.clientX-p.x,dy=e.clientY-p.y,px=p.x,py=p.y;moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
+    if(p.t){if(pts.size===1){if(floorAt(px,py,h0)&&floorAt(p.x,p.y,h1)){h0.sub(h1);const mx=C.rad*.5;if(h0.length()>mx)h0.setLength(mx);h0.y=0;C.tgt.add(h0)}}
+      else if(pts.size===2&&g2){const n=two();let da=n.a-g2.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+        if(n.d>0)C.rad=Math.max(.3,Math.min(500,C.rad*g2.d/n.d));C.th+=da;C.ph=Math.max(.05,Math.min(1.55,C.ph-(n.y-g2.y)*.006));g2=n}
+      cam3();return}
     if(pts.size===1){if(p.b===2||e.shiftKey){const k=C.rad*.0017,rt=new G.T.Vector3(Math.cos(C.th),0,-Math.sin(C.th)),fw=new G.T.Vector3(-Math.sin(C.th),0,-Math.cos(C.th));C.tgt.addScaledVector(rt,-dx*k);C.tgt.y+=dy*k*Math.sin(C.ph);C.tgt.addScaledVector(fw,dy*k*Math.cos(C.ph))}
       else{C.th-=dx*.006;C.ph=Math.max(.05,Math.min(1.55,C.ph-dy*.006))}}
     else if(pts.size===2){const d=dist();if(pinch)C.rad=Math.max(.3,Math.min(500,C.rad*pinch/d));pinch=d}
     cam3()});
-  const up=e=>{const p=pts.get(e.pointerId);pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!(p&&e.type==='pointerup'&&moved<6&&!pts.size))return;const h=ray3(e);
+  const up=e=>{const p=pts.get(e.pointerId);pts.delete(e.pointerId);if(pts.size<2){pinch=0;g2=null}if(!(p&&e.type==='pointerup'&&moved<6&&!pts.size))return;const h=ray3(e);
     if(h&&h.zone){if(moving&&moving.keys){const k=moving.keys;moving=null;moveKeys(k,h.zone,firstFree(h.zone));return}multi.clear();emptySel=null;boxForm=false;zsel=h.zone;render();return}
     if(h){if(big(cur()))oz[cur().id]=h[0];const plain=!(e.ctrlKey||e.metaKey||e.shiftKey||selMode||moving);select(h[0],h[1],e);if(plain&&zmap.get(h[0]).z.slots[h[1]])fly3(h[0],h[1])}
     else if(!moving){multi.clear();emptySel=null;zsel=null;render()}};
@@ -1877,6 +1932,7 @@ if(!S.stores.length){const n=Object.values(S.wines).reduce((a,w)=>a+w.out,0),st=
 {const m=smeta();if(!m.length||Date.now()-m[0].t>6*3600e3)snapNow(_t('When you opened the planner'))}
 render();
 booted = { stats: () => ({ stores: S.stores.length, placed: S.stores.reduce((a, s) => a + usedS(s), 0), out: Object.values(S.wines).reduce((a, w) => a + w.out, 0), wines: Object.keys(S.wines).length, wizard: !!wiz, sver }), // what the tests read
+  cam3: () => G ? { th: G.C.th, ph: G.C.ph, rad: G.C.rad, x: G.C.tgt.x, z: G.C.tgt.z } : null,
   bottles3: () => G && G.bmap ? { all: G.bmap.length, inGuests: G.bmap.filter(x => x && !Array.isArray(x)).length, drawn: G.bott.count, foils: G.cap ? G.cap.count : 0, labels: G.lab ? G.lab.count : 0 } : null,
   cellarChanged, flush: () => { if (!DEMO && saveT) push(); }, pending: () => !DEMO && (!!saveT && svTxt !== 'ok' || pushing),
   state: () => ({ layout: DEMO ? '' : layoutText(), sver }),

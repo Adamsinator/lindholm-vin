@@ -4518,7 +4518,7 @@ function route(){
   $("pageWishlist").hidden = page!=="wishlist";
   $("pageJournal").hidden = page!=="journal";
   $("pageFeed").hidden = page!=="feed";
-  $("pageStorage").hidden = page!=="storage";
+  $("pageStorage").hidden = page!=="storage"; document.body.classList.toggle("pgStorage", page==="storage");
   document.querySelectorAll(".tab").forEach(t=>
     t.classList.toggle("active", t.dataset.page===page));
   document.querySelectorAll("#ptabs button").forEach(t=>t.classList.toggle("on", t.dataset.page===page));
@@ -4594,14 +4594,14 @@ function openStorage(){
   if(stgLoading) return;
   const spin = $("stSpin"); spin.hidden = false; spin.textContent = tr("Opening your storage…");
   const user = cfg.user;
-  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=11"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
+  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=12"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
     if(cfg.user !== user) return; // logged out meanwhile
     mountStorage(user, res); spin.hidden = true; stgSet(res.storage);
   }).catch(err=>{ spin.textContent = tr("Couldn't open your storage: {0}", errText(err)); }).finally(()=>{ stgLoading = null; });
 }
 // the planner's own texts in the page's language (storage-i18n-da.js and so on; English is built in)
 const stgLang = () => { const l = window.I18N && I18N.lang; return ["da","de","fr"].includes(l) ? l : "en"; };
-const stgDict = () => { const l = stgLang(); return l === "en" || (window.STORAGE_I18N && STORAGE_I18N[l]) ? null : loadJS(`storage-i18n-${l}.js?v=8`); };
+const stgDict = () => { const l = stgLang(); return l === "en" || (window.STORAGE_I18N && STORAGE_I18N[l]) ? null : loadJS(`storage-i18n-${l}.js?v=9`); };
 function mountStorage(user, res){
   // a new element each time: the planner of a member who logged out here stays with them
   const old = $("stHost"), el = document.createElement("div"); el.id = "stHost"; old.replaceWith(el);

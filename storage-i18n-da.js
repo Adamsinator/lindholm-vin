@@ -654,6 +654,8 @@ STORAGE_I18N.da = {
 "Tap a bottle to leave it out of the selection, or to add it. Take out puts them under Not placed yet, to place again.": "Tryk på en flaske for at tage den ud af markeringen eller føje den til. Tag ud lægger dem under Ikke placeret endnu, så du kan placere dem igen.",
 "shown on its plan": "vist på dens plan",
 "shown in its room": "vist i rummet",
+"Find": "Find",
+"One finger moves the room; pinch to zoom, twist to turn, two fingers up or down to tilt.": "Én finger flytter rummet; knib for at zoome, drej med to fingre for at vende, og skub to fingre op eller ned for at vippe.",
 "Boxes and loose bottles": "Kasser og løse flasker",
 "Only boxes? + Add storage › + Boxes makes a storage of boxes of 6 and loose bottles. Next to a rack or cellar: on its Plan, + Add › Empty box (6 places; Size makes it 12) or Loose bottles, and drag them where they are. Customize adds several at once.": "Kun kasser? + Tilføj lager › + Kasser laver et lager af kasser à 6 og løse flasker. Ved siden af en reol eller kælder: på dens Plan, + Tilføj › Tom kasse (6 pladser; Størrelse gør den til 12) eller Løse flasker, og træk dem derhen, hvor de står. Tilpas tilføjer flere på én gang.",
 "A case you bought (under + Add) is for a new case of one wine: it adds the wine to your cellar as well.": "En kasse, du har købt (under + Tilføj), er til en ny kasse af én vin: den føjer også vinen til din kælder.",

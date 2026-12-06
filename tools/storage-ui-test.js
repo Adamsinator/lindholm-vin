@@ -319,6 +319,43 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("demo: no page errors", !errs.length, errs.join(" | "));
     await ctx.close();
   }
+  {
+    // a phone: the planner fills the screen, finding, details and Not placed are tabs of a bottom sheet, the top
+    // buttons live in ⋯; in 3D one finger moves the room, two twist it (as in a map app)
+    const ctx = await b.newContext({ ...require("./pw").devices["iPhone 13"], deviceScaleFactor: 1 }), p = await ctx.newPage(), errs = [];
+    p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push("console: " + m.text()); });
+    await p.goto(BASE + "storage-demo.html?lang=en"); await p.waitForTimeout(700);
+    const R = sel => p.locator("#planner").locator(sel), ev = f => p.evaluate(f), side = () => ev(() => { const d = document.getElementById("planner").shadowRoot.querySelector(".side"); return { pos: getComputedStyle(d).position, tab: d.dataset.tab, st: d.dataset.st, h: d.getBoundingClientRect().height }; });
+    await R("[data-act=nowelcome]").click().catch(() => {}); await p.waitForTimeout(200);
+    const s0 = await side();
+    check("phone: a sheet at the bottom, lowered, its tabs showing", s0.pos === "fixed" && s0.st === "peek" && s0.h < 100 && await R(".stab[data-v=tray]").isVisible(), JSON.stringify(s0));
+    check("…Set up storage is in ⋯, not on the page", !(await R(".tools > [data-act=wizard]").isVisible()));
+    await R(".tools .more summary").click(); await p.waitForTimeout(150);
+    check("…⋯ holds Set up storage, Import, Customize, History, Backups and Help", await R(".more .menu .mo[data-act=wizard]").isVisible() && await R(".more .menu [data-act=sheet][data-v=bk]").isVisible());
+    await R(".tools .more summary").click(); await p.waitForTimeout(150);
+    await R(".stab[data-v=find]").click(); await p.waitForTimeout(350);
+    const s1 = await side();
+    check("…Find raises it with the search", s1.st === "half" && s1.tab === "find" && await R("#q").isVisible(), JSON.stringify(s1));
+    await R(".stab[data-v=find]").click(); await p.waitForTimeout(350);
+    await R(".sl[data-f]").nth(2).click(); await p.waitForTimeout(350);
+    const s2 = await side();
+    check("…a bottle tapped: the sheet opens on Details", s2.st === "half" && s2.tab === "detail" && await R("#detail [data-act=out]").isVisible(), JSON.stringify(s2));
+    await R("#detail [data-act=close]").click().catch(() => {}); await R(".stab[data-v=detail]").click(); await p.waitForTimeout(350);
+    await R("#tabs [data-act=tab]").nth(2).click(); await R("[data-act=view][data-v='3d']").click(); await p.waitForTimeout(2500);
+    const cam = () => ev(() => STORAGE.mount(document.getElementById("planner")).cam3());
+    const cdp = await ctx.newCDPSession(p), bx = await R("#s3d .cv canvas").boundingBox(), cx = bx.x + bx.width / 2, cy = bx.y + bx.height / 2;
+    const touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
+    const c0 = await cam();
+    await touch("touchStart", [[cx, cy]]); for (let i = 1; i <= 8; i++) await touch("touchMove", [[cx + i * 10, cy]]); await touch("touchEnd", []);
+    const c1 = await cam();
+    check("phone 3D: one finger moves the room, without turning it", c0 && Math.hypot(c1.x - c0.x, c1.z - c0.z) > .3 && Math.abs(c1.th - c0.th) < 1e-9, JSON.stringify({ c0, c1 }));
+    const at = a => [[cx - 60 * Math.cos(a), cy - 60 * Math.sin(a)], [cx + 60 * Math.cos(a), cy + 60 * Math.sin(a)]];
+    await touch("touchStart", at(0)); for (let i = 1; i <= 10; i++) await touch("touchMove", at(i * Math.PI / 60)); await touch("touchEnd", []);
+    const c2 = await cam();
+    check("…two fingers twisted a sixth of a turn turn it as much", Math.abs(c2.th - c1.th - Math.PI / 6) < .02, JSON.stringify(c2));
+    check("phone: no page errors", !errs.length, errs.join(" | "));
+    await ctx.close();
+  }
   await b.close();
   const k = results.filter(Boolean).length; console.log(`\n${k}/${results.length} passed`); process.exit(k === results.length ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });

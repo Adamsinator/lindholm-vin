@@ -598,8 +598,15 @@ It is in all four languages, like the page around it, the tours and the front pa
   itself (door, another room, hallway).
 - **Boxes on their own:** the setup's *+ Boxes* card makes a storage of kind `boxes`: boxes of 6 and loose bottles
   in one room, side by side in the front view, on the plan and in 3D like a rack's.
-- **A fridge in a room, in 3D:** the room's 3D draws the fridge's shelves and bottles behind its glass door (a tap selects
-  the fridge); the 3D view and the plan fill the window's height.
+- **A fridge in a room, in 3D:** a fridge that stands in a room has that room as its Plan and its 3D (the fridge
+  selected, the camera flown to it); its shelves and bottles show behind the glass door. Open on it goes to its own
+  shelves in Front view. Names the planner gave in English (Rack, Upper zone, Box 2, the sample's) show in the page's
+  language when a layout loads; names a member typed stay as typed.
+- **On a phone:** the planner fills the screen. Find, Details and Not placed are tabs of a sheet at the bottom (tap a
+  tab or swipe the handle: lowered, half, full); a tapped bottle opens Details. Set up, Import, Customize, History,
+  Backups and Help are in ⋯. In 3D a finger moves the room, as in a map app: pinch to zoom, twist to turn, two
+  fingers up or down to tilt (a mouse still orbits). In the app the sheet sits on the tab bar (`--stg-bot`) and the
+  sommelier button steps aside on Storage.
 - **Boxes and loose bottles:** a rack's or cellar's plan adds an empty box (6 places, *Size* makes it more) or
   loose bottles (a `case` zone with `loose: 1`: places with no box, no lid and no stacking, drawn dashed on the plan
   and as bare bottles in 3D); *Customize* adds several, and the wizard's rack card asks for both. *A case you

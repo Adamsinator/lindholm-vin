@@ -860,6 +860,9 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
     background:var(--accent);color:var(--accent-ink,#fff);font-size:30px;line-height:1;box-shadow:0 10px 24px rgba(124,45,62,.4);cursor:pointer}
   .pfab[hidden]{display:none}
   .sommbtn{right:auto;left:12px;bottom:calc(86px + env(safe-area-inset-bottom));padding:9px 13px;font-size:13px}
+  /* Storage: the planner's own bottom sheet sits on the tab bar (storage.js reads --stg-bot); the sommelier steps aside there */
+  #stHost{--stg-bot:calc(63px + env(safe-area-inset-bottom))}
+  body.pgStorage .sommbtn{display:none}
   #actbar{bottom:calc(152px + env(safe-area-inset-bottom))}
   #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
   /* dialogs slide up from the bottom */
@@ -1918,6 +1921,6 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 <script src="wine-kb.js?v=2"></script>
 <script src="piemonte-mga.js?v=1"></script>
 <script src="share-crypto.js?v=2"></script>
-<script src="app.js?v=151"></script>
+<script src="app.js?v=152"></script>
 </body>
 </html>
