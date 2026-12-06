@@ -71,7 +71,7 @@ const overflow=async(p,where)=>{ const o=await p.evaluate(()=>document.documentE
   // IGN's relief tiles are decoration under the atlas, from France's map server: serve a blank tile here, so a busy
   // IGN (it refused streams once on GitHub: ERR_HTTP2_SERVER_REFUSED_STREAM) can't fail a test of this site
   await ctx.route(/data\.geopf\.fr\/wmts/, r => r.fulfill({ contentType: "image/png", body: BLANK_TILE }));
-  const p=await ctx.newPage(); const W_=tag; await watch(p,W_);
+  let p=await ctx.newPage(); const W_=tag; await watch(p,W_);
   // what's still loading, should a navigation time out (it did, now and then, late in CI): the cause, not a guess
   const pending=new Set(); p.on('request',r=>pending.add(r)); p.on('requestfinished',r=>pending.delete(r)); p.on('requestfailed',r=>pending.delete(r)); const answered=new WeakSet(); p.on('response',s=>answered.add(s.request()));
   const go=async url=>{ try{ return await p.goto(url); }catch(e){
@@ -171,8 +171,11 @@ const overflow=async(p,where)=>{ const o=await p.evaluate(()=>document.documentE
     await cd(()=>{ $('edP').value='Domaine Leroy'; $('edHa').value='0.1'; $('edN').value='smoke'; $('edForm').requestSubmit(); });
     await p.waitForFunction(()=>/Domaine Leroy/.test(document.getElementById('side').textContent) && !document.getElementById('edForm'),null,{timeout:10000}).catch(()=>note(tag,'edit did not apply')); }
   else note(tag,'no edit button while logged in');
-  // logout returns to the front page (the debugger on first, so a page that stops answering can be asked where it is)
-  try{ p.__dbg=p.__dbg||await p.context().newCDPSession(p); await Promise.race([p.__dbg.send('Debugger.enable'),new Promise(r=>setTimeout(r,3000))]); }catch(e){}
+  // logout returns to the front page, opened in a fresh tab, as a member coming back would. Navigating the atlas tab
+  // itself, after the hundreds of panels above, now and then froze its renderer for 30 s in CI (Nov 22, Dec 5, Dec 6:
+  // the server had sent the page; the tab answered neither the page nor the debugger; 35 local tries never did it)
+  { const old=p; p=await ctx.newPage(); await watch(p,W_); pending.clear(); p.on('request',r=>pending.add(r)); p.on('requestfinished',r=>pending.delete(r)); p.on('requestfailed',r=>pending.delete(r)); p.on('response',x=>answered.add(x.request())); await Promise.race([old.close(),new Promise(r=>setTimeout(r,5000))]); }
+  try{ p.__dbg=await p.context().newCDPSession(p); await Promise.race([p.__dbg.send('Debugger.enable'),new Promise(r=>setTimeout(r,3000))]); }catch(e){}
   await go(BASE); await p.waitForSelector('#app:not([hidden])',{timeout:20000}).catch(()=>{}); await p.waitForTimeout(300);
   try{ await press(p, '#lockBtn'); await p.waitForTimeout(400); if(!(await p.isVisible('#gate'))) note(tag,'gate not shown after logout'); if(!(await p.isVisible('.atlascard'))) note(tag,'atlas card missing after logout'); }catch(e){note(tag,'logout '+e.message)}
   await ctx.close();
