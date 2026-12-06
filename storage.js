@@ -1688,6 +1688,12 @@ function pills3(){const el=G.r.domElement,Hc=el.clientHeight,Wc=el.clientWidth;i
     all.push({o,d,hot:o.userData.hot,x:(v.x+1)/2*Wc,y:(1-v.y)/2*Hc,behind:v.z>1})}});
   all.sort((a,b)=>(b.hot-a.hot)||a.d-b.d);const put=[];
   all.forEach(p=>{const r={x0:p.x-pw/2-3,x1:p.x+pw/2+3,y0:p.y-PILL_PX-3,y1:p.y+3};p.o.visible=!p.behind&&!put.some(q=>r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0);if(p.o.visible)put.push(r)})}
+// faint wood grain for every board (the board's own colour shows through; dark parts barely change)
+function grainTex(){const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);
+  let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let i=0;i<46;i++){const y0=r()*128,a=2+r()*5,f=.02+r()*.05,l=200+Math.floor(r()*45);x.strokeStyle=`rgba(${l-20},${l-30},${l-45},${.35+r()*.4})`;x.lineWidth=.6+r()*1.6;x.beginPath();
+    for(let X=0;X<=128;X+=4){const Y=y0+Math.sin(X*f+i)*a;X?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()}
+  const t=new G.T.CanvasTexture(c);t.wrapS=t.wrapT=G.T.RepeatWrapping;return t}
 function floorTex(dark){const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');
   for(let i=0;i<8;i++){const l=dark?40+((i*37)%9):150+((i*53)%22);x.fillStyle=`rgb(${l+28},${l+12},${l-4})`;x.fillRect(0,i*32,256,32);x.fillStyle='rgba(0,0,0,.22)';x.fillRect(0,i*32,256,2);const o=(i*97)%256;x.fillRect(o,i*32,2,32)}
   const t=new G.T.CanvasTexture(c);t.wrapS=t.wrapT=G.T.RepeatWrapping;return t}
@@ -1702,8 +1708,8 @@ function build3(s){
   const T=G.T;if(G.grp){G.sc.remove(G.grp);G.grp.traverse(o=>{if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}})}
   const grp=new T.Group();G.grp=grp;G.sc.add(grp);const{its,room}=lay3(s);G.its=its;G.room=room;
   const cs=getComputedStyle(document.body),bgc=new T.Color(cs.backgroundColor),dark=bgc.r+bgc.g+bgc.b<1.2;G.sc.background=bgc;
-  const B=[],SH=[],v=new T.Vector3(),q=new T.Quaternion(),sv=new T.Vector3(),m=new T.Matrix4();
-  const addW=(cx,cy,cz,w,h,d,c)=>{B.push([new T.Matrix4().compose(v.set(cx,cy,cz),q,sv.set(w,h,d)),c])};
+  const B=[],BW3=[],SH=[],v=new T.Vector3(),q=new T.Quaternion(),sv=new T.Vector3(),m=new T.Matrix4();
+  const addW=(cx,cy,cz,w,h,d,c)=>{BW3.push([new T.Matrix4().compose(v.set(cx,cy,cz),q,sv.set(w,h,d)),c])};
   const addL=(it,cx,cy,cz,w,h,d,c)=>{B.push([new T.Matrix4().multiplyMatrices(it.mat,m.compose(v.set(cx,cy,cz),q,sv.set(w,h,d))),c])};
   const{H}=room,wc=dark?0x4a3e40:0xe9e2da,sk=dark?0x1c1618:0xcfc4b6;
   const wmode=wallMode(s),up=wmode==='up',LOW=.45;
@@ -1730,24 +1736,39 @@ function build3(s){
     fc=k==='shelf'?0x2b2427:k==='case'?0xa77a42:k==='bin'?0x2c2b2e:0x8b6231,sc2=k==='case'?0xc99c5e:k==='bin'?0x3a393d:0xbc8d50,bc=k==='shelf'?0x141a1e:k==='case'?0x8b6231:k==='bin'?0x1d1c1f:0x2a1c14;
     addL(it,w/2,h/2,-d+.005,w,h,.01,bc);addL(it,t/2,h/2,-d/2,t,h,d,fc);addL(it,w-t/2,h/2,-d/2,t,h,d,fc);addL(it,w/2,t/2,-d/2,w,t,d,fc);
     if(k!=='case')addL(it,w/2,h-t/2,-d/2,w,t,d,fc);
+    // furniture details: a plinth set back under a rack or bin cabinet and a moulding on top; a fridge shelf's wooden front
+    if((k==='grid'||k==='bin')&&!room.cab){addL(it,w/2,h+.011,-d/2+.004,w+.024,.022,d+.016,fc);addL(it,w/2,h+.025,-d/2+.008,w+.012,.008,d+.006,sc2);addL(it,w/2,.03,.008,w-.02,.06,.016,bc)}
+    if(k==='case'&&!it.z.loose){[t/2,w-t/2].forEach(x=>{addL(it,x+(x<w/2?-.008:.008),h/2,-.03,.016,h,.03,0x8b6231);addL(it,x+(x<w/2?-.008:.008),h/2,-d+.03,.016,h,.03,0x8b6231);addL(it,x+(x<w/2?-.0105:.0105),h*.72,-d/2,.004,.03,.09,0x3a2414)})}
     if(k==='grid'){const th=(it.z.k||1)>1?.02:.006;for(let r=1;r<it.z.rows;r++)addL(it,w/2,h-M-r*it.rh,-d/2,w-2*t,th,d,sc2);for(let c=1;c<it.z.cols;c++)addL(it,M+c*it.cw,h/2,-d/2,th,h-2*t,d,sc2)}
-    if(k==='shelf')for(let r=1;r<=it.z.rows;r++)addL(it,w/2,h-M-r*it.rh+.008,-d/2,w-2*t,.012,d*.9,0xb88a52);
+    if(k==='shelf')for(let r=1;r<=it.z.rows;r++){addL(it,w/2,h-M-r*it.rh+.008,-d/2,w-2*t,.012,d*.9,0xb88a52);addL(it,w/2,h-M-r*it.rh+.01,-.011,w-2*t,.026,.022,0xd6a86c)}
     if(k==='case'){addL(it,w/2,.035,-.01,w,.07,.02,fc);if(it.z.closed){addL(it,w/2,h/2,-.01,w,h,.02,0xb48548);addL(it,w/2,h+.008,-d/2,w+.01,.016,d+.01,0xc0915a)}}
     if(k==='bin'){for(let r=1;r<it.z.rows;r++)addL(it,w/2,.02+r*it.rh,-d/2,w-2*t,.016,d,sc2);for(let c=1;c<it.z.cols;c++)addL(it,.02+c*BW,h/2,-d/2,.016,h-2*t,d,sc2)}
     if(it.y<.01&&!room.cab)SH.push(new T.Matrix4().multiplyMatrices(it.mat,m.compose(v.set(w/2,.003,-d/2),q,sv.set(w+.16,1,d+.16))))});
+  // a wine fridge, its front at local z=0: dark cabinet, a frame round the glass door, a warm LED strip inside, a small display,
+  // a vent grille in the kick plate, a steel handle on two standoffs and four feet
+  const LED=[],fridge3=(mat,w,h,d,op)=>{const it={mat},k=0x2b2427,fr=0x1b1719,st=0xc9ccd1;
+    addL(it,w/2,h/2,-d+.01,w,h,.02,0x3a3638);addL(it,.025,h/2,-d/2,.05,h,d,k);addL(it,w-.025,h/2,-d/2,.05,h,d,k);addL(it,w/2,h-.025,-d/2,w,.05,d,k);addL(it,w/2,.08,-d/2,w,.16,d,0x1e191b);
+    addL(it,w/2,h-.035,.012,w,.07,.024,fr);addL(it,w/2,.175,.012,w,.03,.024,fr);addL(it,.025,h/2+.08,.012,.05,h-.16,.024,fr);addL(it,w-.025,h/2+.08,.012,.05,h-.16,.024,fr);
+    for(let i=0;i<5;i++)addL(it,w/2,.04+i*.022,.004,w-.12,.008,.01,0x0b0a0b);
+    addL(it,w/2,h-.035,.026,.11,.032,.004,0x0d1014);LED.push([it.mat,w/2,h-.035,.029,.05,.012,.002,0x9fd8ff]);
+    LED.push([it.mat,w/2,h-.085,-.06,w-.14,.008,.012,0xfff1d6]);
+    [h*.42,h*.72].forEach(y=>addL(it,w-.09,y,.035,.018,.018,.022,st));addL(it,w-.09,h*.57,.05,.022,h*.36,.022,st);
+    [[.05,-.05],[w-.05,-.05],[.05,-d+.05],[w-.05,-d+.05]].forEach(([x,z])=>addL(it,x,.008,z,.04,.016,.04,0x111111));
+    const gl=new T.Mesh(new T.PlaneGeometry(w-.1,h-.26),new T.MeshPhongMaterial({color:0xa9cddf,transparent:true,opacity:op,depthWrite:false,shininess:120,specular:0xffffff}));gl.applyMatrix4(new T.Matrix4().multiplyMatrices(mat,new T.Matrix4().makeTranslation(w/2,(h+.12)/2,.006)));grp.add(gl)};
   // a fridge that stands in this room: its cabinet, glass door and handle (its shelves are on its own tab)
   G.gits=[];G.gcab=[];
   if(!room.cab)guests(s).forEach(g=>{const{w,h,d}=zdims(g),Rm=roomOf(s,g),p=g.pl,a=p.a*DEG,c=Math.cos(a),sn=Math.sin(a),lx=w/2,lz=-d/2,k=0x2b2427,
       it={mat:new T.Matrix4().makeRotationY(a).setPosition(Rm.x+p.x-(lx*c+lz*sn),0,Rm.z+p.z-(-lx*sn+lz*c))};
     // its shelves stand inside as on its own tab (centred, .16 up, fronts .04 behind the glass), so its bottles show through the door
     G.gcab.push({z:g,w,h,d,mat:it.mat});{const off=new T.Matrix4().makeTranslation(w/2,0,-.04-.21);lay3(g.fs).its.forEach(fi=>{fi.mat=new T.Matrix4().multiplyMatrices(it.mat,off).multiply(fi.mat);fi.cab=g.id;G.gits.push(fi)})}
-    addL(it,w/2,h/2,-d+.01,w,h,.02,k);addL(it,.025,h/2,-d/2,.05,h,d,k);addL(it,w-.025,h/2,-d/2,.05,h,d,k);addL(it,w/2,h-.025,-d/2,w,.05,d,k);addL(it,w/2,.08,-d/2,w,.16,d,0x1e191b);addL(it,w-.09,h*.55,.02,.03,h*.3,.03,0xd0d0d0);
-    const gl=new T.Mesh(new T.PlaneGeometry(w-.1,h-.21),new T.MeshPhongMaterial({color:0xa9cddf,transparent:true,opacity:.22,depthWrite:false,shininess:90}));gl.applyMatrix4(new T.Matrix4().multiplyMatrices(it.mat,new T.Matrix4().makeTranslation(w/2,h/2+.05,.005)));grp.add(gl);
+    fridge3(it.mat,w,h,d,.22);
     SH.push(new T.Matrix4().multiplyMatrices(it.mat,m.compose(v.set(w/2,.003,-d/2),q,sv.set(w+.16,1,d+.16))))});
-  if(room.cab){const c=room.cab,k=0x2b2427;addW(0,c.h/2,-.245,c.w,c.h,.02,k);addW(-c.w/2,c.h/2,0,.05,c.h,c.d,k);addW(c.w/2,c.h/2,0,.05,c.h,c.d,k);addW(0,c.h-.025,0,c.w,.05,c.d,k);addW(0,.08,0,c.w,.16,c.d,0x1e191b);addW(c.w/2-.09,c.h*.55,c.d/2+.03,.03,c.h*.3,.03,0xd0d0d0);
-    const gl=new T.Mesh(new T.PlaneGeometry(c.w-.1,c.h-.2),new T.MeshPhongMaterial({color:0xa9cddf,transparent:true,opacity:.12,depthWrite:false,shininess:90}));gl.position.set(0,c.h/2+.05,c.d/2+.005);grp.add(gl)}
-  const col=new T.Color(),wood=new T.InstancedMesh(G.box,new T.MeshLambertMaterial({color:0xffffff}),B.length);
+  if(room.cab){const c=room.cab;fridge3(new T.Matrix4().makeTranslation(-c.w/2,0,c.d/2),c.w,c.h,c.d,.12)}
+  const col=new T.Color(),wood=new T.InstancedMesh(G.box,new T.MeshPhongMaterial({color:0xffffff,map:grainTex(),shininess:14,specular:0x1a1612}),B.length);
+  if(LED.length){const led=new T.InstancedMesh(G.box,new T.MeshBasicMaterial({color:0xffffff}),LED.length);LED.forEach(([mt,x,y,z,w,h,d,c],i)=>{led.setMatrixAt(i,new T.Matrix4().multiplyMatrices(mt,m.compose(v.set(x,y,z),q,sv.set(w,h,d))));led.setColorAt(i,col.setHex(c))});led.frustumCulled=false;grp.add(led)}
   B.forEach(([mm,c],i)=>{wood.setMatrixAt(i,mm);wood.setColorAt(i,col.setHex(c))});wood.frustumCulled=false;grp.add(wood);
+  // walls, floors' edges and doors: plain paint, no grain
+  if(BW3.length){const wl=new T.InstancedMesh(G.box,new T.MeshLambertMaterial({color:0xffffff}),BW3.length);BW3.forEach(([mm,c],i)=>{wl.setMatrixAt(i,mm);wl.setColorAt(i,col.setHex(c))});wl.frustumCulled=false;grp.add(wl)}
   if(SH.length){const shm=new T.InstancedMesh(G.sh,new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:dark?.35:.16,depthWrite:false}),SH.length);SH.forEach((mm,i)=>shm.setMatrixAt(i,mm));shm.frustumCulled=false;shm.renderOrder=-1;grp.add(shm)}
   // invisible proxies: clicking a rack or box anywhere selects that section
   G.pits=[...its,...G.gcab];G.prox=new T.InstancedMesh(G.box,new T.MeshBasicMaterial(),G.pits.length);G.pits.forEach((it,i)=>G.prox.setMatrixAt(i,new T.Matrix4().multiplyMatrices(it.mat,m.compose(v.set(it.w/2,it.h/2,-it.d/2),q,sv.set(it.w,it.h+.02,it.d)))));G.prox.visible=false;grp.add(G.prox);
