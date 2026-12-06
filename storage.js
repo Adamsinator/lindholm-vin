@@ -358,7 +358,7 @@ const HTML = _t => `
       <div id="mbar" hidden></div>
       <div id="bar" class="bar"></div>
       <div id="s2d"></div>
-      <div id="s3d" class="s3" hidden><div class="cv"></div><div class="tip" hidden></div><div class="msg">${_t('Loading 3D…')}</div><div class="ctl"><button class="b sm" data-act="cam" data-v="door">${_t('Doorway')}</button><button class="b sm" data-act="cam" data-v="top">${_t('From above')}</button><button class="b sm" data-act="cam" data-v="fit">${_t('Overview')}</button><button class="b sm" data-act="walls">${_t('Low walls')}</button><button class="b sm pri" data-act="host3" hidden></button></div><div class="hint">${_t('Drag to turn, pinch or scroll to zoom, right-drag or Shift-drag to pan')}</div><div class="sheet" hidden></div></div>
+      <div id="s3d" class="s3" hidden><div class="cv"></div><div class="tip" hidden></div><div class="msg">${_t('Loading 3D…')}</div><div class="ctl"><button class="b sm" data-act="cam" data-v="door">${_t('Doorway')}</button><button class="b sm" data-act="cam" data-v="top">${_t('From above')}</button><button class="b sm" data-act="cam" data-v="fit">${_t('Overview')}</button><button class="b sm" data-act="walls">${_t('Low walls')}</button></div><div class="hint">${_t('Drag to turn, pinch or scroll to zoom, right-drag or Shift-drag to pan')}</div><div class="sheet" hidden></div></div>
     </section>
     <aside class="side">
       <div class="find">
@@ -660,13 +660,22 @@ function syncWines(meta){
   return gone}
 function wineFrom(id,k,w,t){return{id,k,p:w.producer||'',w:w.name||w.commune||'',v:w.vintage===''||w.vintage==null?'NV':String(w.vintage),s:styK(w),r:w.region||'',t:[...(t||[])],out:0,price:priceOf(w),row:w.row,left:w.left,loc:w.location||''}}
 const layoutText=()=>JSON.stringify({v:2,stores:S.stores,tags:S.tags,cur:S.cur,nextW:S.nextW,wines:Object.fromEntries(Object.values(S.wines).map(w=>[w.id,{k:w.k,t:w.t}]))});
+// names the planner gave in English (a layout made before the page was in this language) shown in this one;
+// a name the member typed is left alone
+const NAME0=['Rack','Bins','Fridge','Upper zone','Lower zone','Top zone','Middle zone','Bottom zone','Loose bottles','Bin cabinet','Wine fridge','Cellar','Boxes','Kitchen rack','Summer house fridge','Rack A','Rack B','Island bins','Wall niches'],
+  NOTE0=['7 °C, whites and bubbles','14 °C, reds','6 °C, bubbles','10 °C, whites','15 °C, reds','Odd bottles and half cases','Away from the window','Burgundy and Rhône','Bordeaux and Italy','Original wooden case','Open case','Box of 6, unopened','Brick niches, 3 bottles deep'];
+function deEn(stores){if(LANG==='en')return;const NUMK=['Box {0}','Case {0}','Rack {0}','Loose bottles {0}','Niche wall {0}','Bin cabinet {0}','{0} bottles deep'];
+  const one=(x,list)=>{if(typeof x!=='string')return x;if(list.includes(x))return _t(x);
+    for(const k of NUMK){const[a,b]=k.split('{0}'),n=x.startsWith(a)&&x.endsWith(b)?x.slice(a.length,x.length-b.length):'';if(/^\d+$/.test(n))return _t(k,n)}
+    const m=x.match(/^(.+) (\d+)$/);return m&&(m[1]==='Wine fridge'||m[1]==='Cellar')?_t(m[1])+' '+m[2]:x};
+  stores.forEach(st=>{st.name=one(st.name,NAME0);(st.zones||[]).forEach(z=>{z.name=one(z.name,NAME0);z.note=one(z.note,NOTE0)})})}
 function fromLayout(txt){let o=null;try{o=txt?JSON.parse(txt):null}catch(e){}
   S={v:2,wines:{},nextW:1,stores:[],tags:[...TAG0],cur:null};
   if(o&&Array.isArray(o.stores)){S.stores=o.stores;S.tags=Array.isArray(o.tags)?o.tags:[...TAG0];S.cur=o.cur||null;S.nextW=Math.max(1,o.nextW|0)}
-  S.stores.forEach(st=>st.zones.forEach(z=>{z.slots=z.slots.map(v=>+v||0)}));
+  S.stores.forEach(st=>st.zones.forEach(z=>{z.slots=z.slots.map(v=>+v||0)}));deEn(S.stores);
   const meta=o&&o.wines||{};Object.keys(meta).forEach(id=>{S.nextW=Math.max(S.nextW,+id+1)});
   return syncWines(meta)}
-if(DEMO){try{const raw=localStorage.getItem(KEY)||localStorage.getItem('aw-storage-demo-4');if(raw){const o=JSON.parse(raw);if(valid(o))S=o}}catch(e){}
+if(DEMO){try{const raw=localStorage.getItem(KEY)||localStorage.getItem('aw-storage-demo-4');if(raw){const o=JSON.parse(raw);if(valid(o)){S=o;deEn(S.stores)}}}catch(e){}
   if(!S)S=seedSample()}
 else{const g=fromLayout(HOST.layout);if(g)setTimeout(()=>toast(goneTxt(g)),400)}
 let UI={view:'2d',welcome:DEMO||!S.stores.length}; // a member's saved layout: no "New here?" on a new device
@@ -1046,7 +1055,7 @@ function detail(){
     el.innerHTML=`<div class="zc"><span class="m">${_t('Fridge in {0}',esc(ss.name))}</span><h3>${esc(f.name)}</h3></div>
     ${roomsOf(ss).length>1?`<label class="zroom">${_t('Room')} <select id="zr-${z.id}" data-act="zroom" data-z="${z.id}">${ss.rooms.map(R=>`<option value="${R.id}"${R===roomOf(ss,z)?' selected':''}>${esc(R.name)}</option>`).join('')}</select></label>`:''}
     <p class="bigv">${kr(sval(f))}</p><p class="m">${_t('{0} of {1} places filled',fmt(n),fmt(c))}. ${_t('Its shelves and bottles are on its own tab.')}</p>
-    <div class="acts"><button class="b sm pri" data-act="tab" data-id="${f.id}">${_t('Open {0}',esc(f.name))}</button><button class="b sm" data-act="zrot" data-z="${z.id}" data-v="90" aria-label="${_t('Turn left')}">⟲ ${_t('Turn')}</button><button class="b sm" data-act="zrot" data-z="${z.id}" data-v="-90" aria-label="${_t('Turn right')}">${_t('Turn')} ⟳</button><button class="b sm" data-act="unhost" data-f="${f.id}">${_t('Take it off the plan')}</button><button class="b sm" data-act="close">${_t('Close')}</button></div>`;return}
+    <div class="acts"><button class="b sm pri" data-act="tab" data-front="1" data-id="${f.id}">${_t('Open {0}',esc(f.name))}</button><button class="b sm" data-act="zrot" data-z="${z.id}" data-v="90" aria-label="${_t('Turn left')}">⟲ ${_t('Turn')}</button><button class="b sm" data-act="zrot" data-z="${z.id}" data-v="-90" aria-label="${_t('Turn right')}">${_t('Turn')} ⟳</button><button class="b sm" data-act="unhost" data-f="${f.id}">${_t('Take it off the plan')}</button><button class="b sm" data-act="close">${_t('Close')}</button></div>`;return}
   if(zsel){
     const{s:ss,z}=zmap.get(zsel),n=used(z),len=z.slots.length,val=zval(z),per=new Map();z.slots.forEach(v=>{if(v)per.set(v,(per.get(v)||0)+1)});
     const rows=[...per].sort((a,b)=>b[1]*(S.wines[b[0]].price||0)-a[1]*(S.wines[a[0]].price||0));
@@ -1082,8 +1091,10 @@ function mbar(){
   else mb.innerHTML=`<span>${moving.keys.length>1?_t('Moving {0}. Tap where the first should go; the rest follow into the next free places.',pl(moving.keys.length,'bottle')):_t('Moving 1 bottle. Tap where it should go, or a bottle to swap.')}</span><button class="b" data-act="cancelmove">${_t('Cancel')}</button>`}
 /* Plan shows rooms: a fridge that stands in a rack's or cellar's room is shown on that room's plan, selected, not on a
    plan of its own */
-function planHost(){if(UI.view!=='plan'||wiz||imp||exp)return;const f=cur();if(!f||f.kind!=='fridge')return;const h=hostOf(f);if(!h)return;
-  S.cur=h.id;zsel='F'+f.id;multi.clear();emptySel=null;toast(_t('{0} stands in {1}',f.name,h.name)+' · '+_t('shown on its plan'))}
+// a fridge that stands in a room: its Plan and its 3D are that room's, the fridge selected (and, in 3D, flown to)
+function planHost(){if((UI.view!=='plan'&&UI.view!=='3d')||wiz||imp||exp)return;const f=cur();if(!f||f.kind!=='fridge')return;const h=hostOf(f);if(!h)return;
+  S.cur=h.id;zsel='F'+f.id;multi.clear();emptySel=null;toast(_t('{0} stands in {1}',f.name,h.name)+' · '+(UI.view==='3d'?_t('shown in its room'):_t('shown on its plan')));
+  if(UI.view==='3d')setTimeout(()=>fly3('F'+f.id),0)}
 function render(){planHost();
   const fe=R.activeElement,fk=fe&&fe.classList&&fe.classList.contains('sl')?[fe.dataset.z,fe.dataset.i]:null,fid=fe&&(fe.id==='pq'||fe.id==='trq')?fe.id:null;
   index();if(UI.view!=='2d')ensurePlan(cur());
@@ -1386,7 +1397,7 @@ R.addEventListener('click',e=>{R.querySelectorAll('details.more[open]').forEach(
   const a=t.dataset.act,d=t.dataset,s=cur();
   if(!['delstore','drunk','delzone','sample','emptyall','snaprestore','autoplan'].includes(a))confirmK=null;
   switch(a){
-    case 'tab':S.cur=d.id;wiz=null;imp=null;exp=null;multi.clear();emptySel=null;zsel=null;save();render();break;
+    case 'tab':S.cur=d.id;if(d.front){UI.view='2d';saveUI()}wiz=null;imp=null;exp=null;multi.clear();emptySel=null;zsel=null;save();render();break;
     case 'wizard':wiz=newWiz(0);imp=null;exp=null;boxForm=false;render();$('#s2d').scrollIntoView({block:'start',behavior:'smooth'});break;
     case 'bigdemo':wiz=newWiz(4);wiz.mode='fresh';imp=null;render();$('#s2d').scrollIntoView({block:'start',behavior:'smooth'});break;
     case 'hosttour':if(HOST.tour)HOST.tour();break;
@@ -1493,7 +1504,6 @@ R.addEventListener('click',e=>{R.querySelectorAll('details.more[open]').forEach(
     case 'zzoom':UI.view='3d';saveUI();render();fly3(d.z);break;
     case 'hostgo':{const f=S.stores.find(x=>x.id===d.f),[sid,rid]=($('#hostsel').value||'').split('|'),h=S.stores.find(x=>x.id===sid);if(!f||!h)break;
       act(_t('Put {0} in {1}',f.name,h.name),()=>{ensurePlan(h);const R=h.rooms.find(r=>r.id===rid)||h.rooms.find(r=>!isHall(r))||h.rooms[0];f.at={sid:h.id,room:R.id};ensurePlan(h);S.cur=h.id;UI.view='plan';zsel='F'+f.id;multi.clear();emptySel=null});saveUI();break}
-    case 'host3':{const f=cur(),h=hostOf(f);if(!h)break;S.cur=h.id;UI.view='3d';saveUI();zsel='F'+f.id;multi.clear();emptySel=null;save();render();break}
     case 'hostplan':{const f=S.stores.find(x=>x.id===d.f),h=hostOf(f);if(!h)break;S.cur=h.id;UI.view='plan';saveUI();zsel='F'+f.id;multi.clear();emptySel=null;save();render();break}
     case 'unhost':{const f=S.stores.find(x=>x.id===d.f);if(!f||!f.at)break;act(_t('Took {0} off the plan',f.name),()=>{delete f.at;if(zsel==='F'+f.id)zsel=null});break}
     case 'zplan':UI.view='plan';saveUI();zsel=d.z;render();break;
@@ -1703,7 +1713,6 @@ function tileTex(dark){const c=document.createElement('canvas');c.width=256;c.he
 const wallMode=s=>UI.walls||(roomsOf(s).length>1?'low':'up');
 function build3(s){
   const wb=R.querySelector('#s3d [data-act=walls]');if(wb){wb.hidden=s.kind==='fridge';wb.textContent=wallMode(s)==='up'?_t('Low walls'):_t('Full walls')}
-  const hb=R.querySelector('#s3d [data-act=host3]'),hh=hostOf(s);if(hb){hb.hidden=!hh;hb.textContent=hh?_t('See it in {0}',hh.name):''}
   const key=s.id+'|'+JSON.stringify(s.rooms||s.room||0)+'|'+wallMode(s)+'|'+s.zones.map(z=>z.id+':'+z.rows+'x'+z.cols+'x'+(z.k||1)+'x'+z.slots.length+(z.closed?'c':'')+z.name+(z.pl?z.pl.x+','+z.pl.z+','+z.pl.a:'')).join(',')+'|'+guests(s).map(g=>g.id+':'+g.room+':'+g.pl.x+','+g.pl.z+','+g.pl.a+':'+g.fs.zones.map(z=>z.rows+'x'+z.cols+'x'+(z.k||1)+(z.stag?'s':'')).join('/')).join(',');if(G.key===key)return;G.key=key;
   const T=G.T;if(G.grp){G.sc.remove(G.grp);G.grp.traverse(o=>{if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}})}
   const grp=new T.Group();G.grp=grp;G.sc.add(grp);const{its,room}=lay3(s);G.its=its;G.room=room;
@@ -1817,7 +1826,7 @@ function view3(kind,now){
     go3(new T.Vector3(cx,.95,cz-.2),(z1-z0)*.62+1.1,0,1.32,now)}
   else if(kind==='top')go3(new T.Vector3(cx,0,cz),span*1.25+1,0,.06,now);
   else go3(new T.Vector3(cx,H*.3,cz),span*1.15+1.4,-.6,.95,now)}
-function fly3(zid,i){if(!G||!G.its.length||!G.bott)return setTimeout(()=>fly3(zid,i),400);const it=G.its.find(x=>x.z.id===zid);if(!it)return;const T=G.T,p=new T.Vector3();
+function fly3(zid,i){if(!G||!G.its.length||!G.bott)return setTimeout(()=>fly3(zid,i),400);const it=(G.pits||G.its).find(x=>x.z.id===zid);if(!it)return;const T=G.T,p=new T.Vector3();
   if(i!=null)slotLocal(it,i,p);else p.set(it.w/2,it.h/2,0);p.applyMatrix4(it.mat);
   const a=Math.atan2(it.mat.elements[8],it.mat.elements[10]);go3(p,i!=null?1.1:Math.max(it.w,it.h)*1.5+.8,a,i!=null?1.35:1.15)}
 function ray3(e){const el=G.r.domElement,b=el.getBoundingClientRect(),v=new G.T.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);G.rc.setFromCamera(v,G.cam);
@@ -1858,7 +1867,7 @@ function sheet3(){
   if(multi.size>1){el.innerHTML=`<div class="sh1 nob"><div><b>${_t('{0} selected',pl(multi.size,'bottle'))}</b><span class="m"> ${_t('Tap a bottle with Ctrl or Cmd, or turn on Select several, to add more.')}</span></div><button class="x" data-act="close" aria-label="${_t('Close')}">×</button></div><div class="acts"><button class="b pri sm" data-act="move">${_t('Move')}</button><button class="b sm" data-act="out">${_t('Take out')}</button><button class="b sm" data-act="front">${_t('Front view')}</button></div>`;return}
   if(zsel){const{s,z}=zmap.get(zsel),per=new Map();z.slots.forEach(v=>{if(v)per.set(v,(per.get(v)||0)+1)});const inside=[...per].sort((x,y)=>y[1]-x[1]).slice(0,3).map(([v,c])=>`${c} × ${esc(nm(S.wines[v]))}`).join('<br>')+(per.size>3?'<br>'+_t('and {0}',pl(per.size-3,'more wine')):'');
   el.innerHTML=`<div class="sh1 nob"><div><b>${esc(z.name)}</b> <span class="m">${(z.loose?_t('Loose bottles'):typeName[z.type])} · ${_t('{0} of {1}',fmt(used(z)),fmt(z.slots.length))}${zval(z)?' · '+kr(zval(z)):''}</span>${inside?`<p class="m" style="margin:4px 0 0">${inside}</p>`:''}</div><button class="x" data-act="close" aria-label="${_t('Close')}">×</button></div>
-    <div class="acts">${z.type==='cab'?`<button class="b sm pri" data-act="tab" data-id="${z.fs.id}">${_t('Open {0}',esc(z.name))}</button><button class="b sm" data-act="zrot" data-z="${z.id}" data-v="90">⟲ ${_t('Turn')}</button><button class="b sm" data-act="zplan" data-z="${z.id}">${_t('Move in Plan')}</button></div>`:`${z.type==='case'&&!z.loose?`<button class="b sm pri" data-act="boxtoggle" data-z="${z.id}">${z.closed?_t('Open the box'):_t('Put the lid on')}</button>`:''}<button class="b sm" data-act="zzoom" data-z="${z.id}">${_t('Zoom in')}</button>${z.type!=='case'?peelBtns(z):''}${s.kind!=='fridge'?`<button class="b sm" data-act="zrot" data-z="${z.id}" data-v="90">⟲ ${_t('Turn')}</button><button class="b sm" data-act="zplan" data-z="${z.id}">${_t('Move in Plan')}</button>`:''}<button class="b sm" data-act="zfront" data-z="${z.id}">${_t('Front view')}</button></div>`}`;return}
+    <div class="acts">${z.type==='cab'?`<button class="b sm pri" data-act="tab" data-front="1" data-id="${z.fs.id}">${_t('Open {0}',esc(z.name))}</button><button class="b sm" data-act="zrot" data-z="${z.id}" data-v="90">⟲ ${_t('Turn')}</button><button class="b sm" data-act="zplan" data-z="${z.id}">${_t('Move in Plan')}</button></div>`:`${z.type==='case'&&!z.loose?`<button class="b sm pri" data-act="boxtoggle" data-z="${z.id}">${z.closed?_t('Open the box'):_t('Put the lid on')}</button>`:''}<button class="b sm" data-act="zzoom" data-z="${z.id}">${_t('Zoom in')}</button>${z.type!=='case'?peelBtns(z):''}${s.kind!=='fridge'?`<button class="b sm" data-act="zrot" data-z="${z.id}" data-v="90">⟲ ${_t('Turn')}</button><button class="b sm" data-act="zplan" data-z="${z.id}">${_t('Move in Plan')}</button>`:''}<button class="b sm" data-act="zfront" data-z="${z.id}">${_t('Front view')}</button></div>`}`;return}
   const{s,z}=zmap.get(emptySel.z);el.innerHTML=`<div class="sh1 nob"><div><b>${_t('Free place')}</b>${crumb(s,z,emptySel.i)}</div><button class="x" data-act="close" aria-label="${_t('Close')}">×</button></div><div class="acts"><button class="b pri sm" data-act="todetail">${_t('Add bottles here')}</button></div>`}
 
 

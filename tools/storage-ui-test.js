@@ -281,14 +281,14 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("…and the bar turns it", tr2 && tr2 !== cab.tr, tr2);
     const fid = await ev(() => document.getElementById("planner").shadowRoot.querySelector('.pi[data-pz^="F"]').dataset.pz.slice(1));
     await R("[data-act=view][data-v='3d']").click(); await p.waitForTimeout(300); await R(`#tabs [data-act=tab][data-id="${fid}"]`).click(); await p.waitForTimeout(1500);
-    const h3 = R("#s3d [data-act=host3]");
-    check("the fridge's own 3D offers its room: See it in Kitchen rack", await h3.isVisible() && /See it in Kitchen rack/.test(await h3.textContent()), await h3.textContent());
-    await h3.click(); await p.waitForTimeout(1200);
-    const v3 = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on b").textContent, s3: !r.querySelector("#s3d").hidden, btn: r.querySelector("#s3d [data-act=host3]").hidden }; });
-    check("…and it opens that room in 3D, the fridge standing there", v3.tab === "Kitchen rack" && v3.s3 && v3.btn, JSON.stringify(v3));
+    const v3 = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on b").textContent, s3: !r.querySelector("#s3d").hidden, open: !!r.querySelector('[data-act=tab][data-front]') }; });
+    check("the fridge's own 3D is its room's: Kitchen rack in 3D, the fridge selected", v3.tab === "Kitchen rack" && v3.s3 && v3.open, JSON.stringify(v3));
     const g3 = await ev(() => STORAGE.mount(document.getElementById("planner"), { demo: true }).bottles3()); // the planner already there
     check("…its bottles show through the fridge's glass door in the room's 3D", g3 && g3.inGuests > 0, JSON.stringify(g3));
     check("…and every bottle in 3D has its foil and its label", g3 && g3.drawn > 0 && g3.foils === g3.drawn && g3.labels === g3.drawn, JSON.stringify(g3));
+    await R("[data-act=tab][data-front]:visible").first().click(); await p.waitForTimeout(400);
+    const fv = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on b").textContent, front: !r.querySelector("#s2d").hidden && r.querySelector("#s3d").hidden }; });
+    check("…Open the fridge: its own shelves, in Front view", /^Wine fridge/.test(fv.tab) && fv.front, JSON.stringify(fv));
     await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(250);
     const tabOn = () => ev(() => document.getElementById("planner").shadowRoot.querySelector(".tab.on b").textContent);
     await R("#tabs [data-act=tab]").last().click(); await p.waitForTimeout(300);
