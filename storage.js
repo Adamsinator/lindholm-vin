@@ -273,7 +273,7 @@ kbd{font:13px ui-monospace,Menlo,monospace;background:var(--hover);border:1px so
 .pmsg{display:grid;place-items:center;padding:32px 24px;height:auto;min-height:220px;text-align:center;color:var(--mute)}
 .ptools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .ptools label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute);white-space:nowrap}
-.ptools input{width:5.2em;padding:6px 8px}.ptsp{flex:1}.addm>summary{font:inherit;font-size:14px;line-height:1.2;display:inline-flex;align-items:center}.addm .menu{min-width:220px}.tagd{margin-top:10px}.tagd summary{cursor:pointer;color:var(--accent);font:inherit;font-size:14px}.mh{margin:6px 12px 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ptools input{width:5.2em;padding:6px 8px}.ptsp{flex:1}.addm>summary{font:inherit;font-size:14px;line-height:1.2;display:inline-flex;align-items:center}.addm .menu{min-width:220px}.tagd{margin-top:10px}.acts.sm2{margin-top:6px}.tagd summary .m{font-size:13px}.tagd summary{cursor:pointer;color:var(--accent);font:inherit;font-size:14px}.mh{margin:6px 12px 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .wizh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .presets{align-items:center}
 .wcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--bg)}
@@ -1017,9 +1017,12 @@ function detail(){
     const[zid,i]=pk([...multi][0]),{s:ss,z}=zmap.get(zid),w=S.wines[z.slots[i]],tot=(wc.get(w.id)||0)+w.out,lm=locsOf([w.id]).get(w.id);
     el.innerHTML=`<div class="card"><span class="bt st-${w.s}"><em>${label(w)}</em></span><div><h3>${esc(w.p)}</h3><p>${esc(w.w)} ${esc(w.v)}</p><p class="m">${STY[w.s][0]}${w.r?' · '+esc(w.r):''}</p>${crumb(ss,z,i)}
     ${tot>1?`<p class="m">${_t('{0} of this wine: {1}',pl(tot,'bottle'),esc(locText(lm,4)))}${w.out?`, ${_t('{0} not placed',w.out)}`:''}</p>`:''}</div></div>
+    ${DEMO?'':`<p class="m"><button class="linkb" data-act="incellar" data-w="${w.id}">${_t('Open it in the cellar')}</button></p>`}
+    <div class="acts"><button class="b pri" data-act="move">${_t('Move')}</button><button class="b" data-act="out">${_t('Take out')}</button><button class="b warn" data-act="drunk">${confirmK==='dr'?_t('Tap again to confirm'):_t('Drunk it')}</button></div>
+    <div class="acts sm2">${tot>1?`<button class="b sm" data-act="selwine" data-w="${w.id}">${_t('Select all {0}',fmt(wc.get(w.id)||0))}</button>`:''}<button class="b sm" data-act="zselect" data-z="${z.id}">${_t({grid:'Its rack',shelf:'Its fridge zone',case:'Its box',bin:'Its bin cabinet'}[z.type])}</button><button class="b sm" data-act="close">${_t('Close')}</button></div>
+    <details class="tagd" data-k="pt"${UI.ptOpen?' open':''}><summary>${DEMO?_t('Price and tags'):_t('Tags')}${w.price||w.t.length?` <span class="m">· ${[w.price?kr(w.price):'',...w.t.map(tagN)].filter(Boolean).map(esc).join(', ')}</span>`:''}</summary>
     ${DEMO?`<label class="price">${_t('Price per bottle')} <input id="pp-${w.id}" data-act="price" data-pw="${w.id}" type="number" min="0" step="10" value="${w.price||''}" placeholder="0"> kr</label>
-    <p class="m">${tot>1?_t('All {0} bottles: {1}.',tot,kr(tot*(w.price||0)))+' ':''}${_t('Price comes from you, or later from an external source with a date.')}</p>`:`<p class="m">${w.price?(tot>1?_t('{0} a bottle, {1} for all {2}, from the cellar\'s value or price.',kr(w.price),kr(tot*w.price),tot):_t('{0} a bottle, from the cellar\'s value or price.',kr(w.price)))+' ':''}<button class="linkb" data-act="incellar" data-w="${w.id}">${_t('Open it in the cellar')}</button></p>`}${tagRow([w])}
-    <div class="acts"><button class="b pri" data-act="move">${_t('Move')}</button><button class="b" data-act="out">${_t('Take out')}</button><button class="b warn" data-act="drunk">${confirmK==='dr'?_t('Tap again to confirm'):_t('Drunk it')}</button>${tot>1?`<button class="b" data-act="selwine" data-w="${w.id}">${_t('Select all {0}',fmt(wc.get(w.id)||0))}</button>`:''}<button class="b" data-act="zselect" data-z="${z.id}">${_t({grid:'Its rack',shelf:'Its fridge zone',case:'Its box',bin:'Its bin cabinet'}[z.type])}</button><button class="b" data-act="close">${_t('Close')}</button></div>`;return}
+    <p class="m">${tot>1?_t('All {0} bottles: {1}.',tot,kr(tot*(w.price||0)))+' ':''}${_t('Price comes from you, or later from an external source with a date.')}</p>`:w.price?`<p class="m">${tot>1?_t('{0} a bottle, {1} for all {2}, from the cellar\'s value or price.',kr(w.price),kr(tot*w.price),tot):_t('{0} a bottle, from the cellar\'s value or price.',kr(w.price))}</p>`:''}${tagRow([w])}</details>`;return}
   if(multi.size>1){
     const per=new Map();[...multi].forEach(k=>{const[a,i]=pk(k),v=zmap.get(a).z.slots[i];per.set(v,(per.get(v)||0)+1)});
     const ws=[...per.keys()].map(v=>S.wines[v]),rows=[...per].sort((a,b)=>b[1]*(S.wines[b[0]].price||0)-a[1]*(S.wines[a[0]].price||0)),val=rows.reduce((a,[v,n])=>a+n*(S.wines[v].price||0),0);
@@ -1371,6 +1374,7 @@ function fitHtml(){if(!fitN)return '';const l=findSpace(fitN);
 
 /* ---------- events ---------- */
 let noClick=false;
+R.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.tagd[data-k=pt]'))UI.ptOpen=d.open},true);
 R.addEventListener('click',e=>{R.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.menu [data-act]'))d.open=false})
   if(noClick){noClick=false;return}
   const t=e.target.closest('[data-act]');if(!t||t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA')return;
