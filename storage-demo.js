@@ -27,7 +27,7 @@
     : `<a href="?lang=${l}" hreflang="${l}" lang="${l}">${l.toUpperCase()}</a>`).join("");
   const mount = () => STORAGE.mount(document.getElementById("planner"), { demo: true, lang });
   if (lang === "en") { mount(); return; }
-  const s = document.createElement("script"); s.src = `storage-i18n-${lang}.js?v=9`;
+  const s = document.createElement("script"); s.src = `storage-i18n-${lang}.js?v=10`;
   s.onload = mount; s.onerror = mount; // English if the texts can't load
   document.head.appendChild(s);
 })();
