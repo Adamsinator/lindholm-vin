@@ -51,8 +51,8 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("the Storage tab is in the page bar", await p.isVisible('.gbar .tabs [data-page="storage"]'));
     await openStorage(p);
     let s = await stats(p);
-    check("a first visit: a starter fridge, the setup wizard open, the cellar's 12 bottles known and none placed yet",
-      s.stores === 1 && s.wizard && s.wines === 3 && s.out === 12 && s.placed === 0, JSON.stringify(s));
+    check("a first visit: a starter room with a fridge in it, the setup wizard open, the cellar's 12 bottles known and none placed yet",
+      s.stores === 2 && s.wizard && s.wines === 3 && s.out === 12 && s.placed === 0, JSON.stringify(s));
     check("…the add button (＋) is gone on this page, the page marked as the one open", await p.evaluate(() => document.getElementById("pFab").hidden) && p.url().endsWith("#storage")
       && await p.evaluate(() => document.querySelector('.gbar .tabs [data-page="storage"]').classList.contains("active")),
       JSON.stringify(await p.evaluate(() => [document.getElementById("pFab").hidden, location.hash, document.querySelector('.gbar .tabs [data-page="storage"]').className])));
@@ -146,7 +146,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
       if (n.nodeType === 3) { const t = n.textContent.trim(); if (t) out.add(t); return; } if (n.nodeType !== 1 || n.hidden || n.tagName === "STYLE") return;
       for (const a of ["aria-label", "title", "placeholder"]) if (n.getAttribute(a)) out.add(n.getAttribute(a)); n.childNodes.forEach(walk); };
       walk(document.getElementById("stHost").shadowRoot); return [...out]; });
-    const english = async l => { const D = await p.evaluate(l => STORAGE_I18N[l], l); return (await texts()).filter(t => D[t] !== undefined && D[t] !== t); };
+    const english = async l => { const D = await p.evaluate(l => STORAGE_I18N[l], l); return (await texts()).filter(t => t !== "m" && D[t] !== undefined && D[t] !== t); }; // "m": the plan's metres, the same in every language (the key is millions)
     const da = { h: await p.textContent("#stHost >> h1"), edit: await p.textContent("#stHost >> #editBtn"), eng: await english("da") }; // the setup wizard is open
     await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(3600); da.eng.push(...await english("da"));
     await clickIn(p, "[data-act=view][data-v=plan]"); await p.waitForTimeout(300); da.eng.push(...await english("da"));
@@ -200,7 +200,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("…in Danish too", /Se, hvor hver flaske står/.test(await p.textContent("#storeband h2")));
     await p.goto(BASE + "storage-demo.html"); await p.waitForTimeout(800);
     const demo = await p.evaluate(() => { const r = document.getElementById("planner").shadowRoot; return r && r.querySelectorAll("#tabs [data-act=room]").length; });
-    check("storage-demo.html: the sample cellar with its four storages", demo === 4, demo);
+    check("storage-demo.html: the sample in its three rooms (kitchen, cellar, summer house)", demo === 3, demo);
     await p.locator("#planner").locator('[data-act=view][data-v="3d"]').click(); await p.waitForTimeout(2500);
     check("…its 3D view draws (three.js from vendor/)", await p.evaluate(() => !!document.getElementById("planner").shadowRoot.querySelector("#s3d canvas")));
     await p.goto(BASE + "storage-demo.html?lang=fr"); await p.waitForTimeout(800);
@@ -258,13 +258,17 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R("details[data-k=pt] summary").click(); await R("details[data-k=pt] [data-act=tag]").first().click(); await p.waitForTimeout(200);
     check("…the fold stays open while tagging, and its line names the tag", await R("details[data-k=pt]").evaluate(d => d.open) && /Drink now/.test(await R("details[data-k=pt] summary").textContent()), await R("details[data-k=pt] summary").textContent());
     await R("[data-act=close]").first().click(); await p.waitForTimeout(100);
+    // + Add room: a room to name, and what stands in it; here a fridge 2 deep, staggered
     await R("[data-act=wizard]").first().click(); await p.waitForTimeout(150);
+    check("+ Add room opens setup on one empty room to name, with what can stand in it", await R("#w-r0").count() === 1 && await R("[data-act=wline]").count() === 5 && await R(".wcard").count() === 0);
+    await R("#w-r0").fill("Pantry"); await R("#w-r0").dispatchEvent("change");
+    await R("[data-act=wline][data-k=fridge]").click(); await p.waitForTimeout(150);
     await R("#w-0-dp").fill("2"); await R("#w-0-dp").dispatchEvent("change"); await p.waitForTimeout(150);
     await R("[data-act=wstag][data-v='1']").click(); await p.waitForTimeout(150);
     const sum = await R("#wsum").textContent();
     await R("[data-act=wizgo]").click(); await p.waitForTimeout(400);
-    const deep = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { shf: r.querySelectorAll(".shf.st").length, stg: r.querySelectorAll(".row.stg .sl").length, front: r.querySelectorAll(".shf .row:not(.bk) .sl").length, head: r.querySelector(".zh span").textContent }; });
-    check("setup: a fridge 2 deep, staggered: each shelf has a row behind, half a place over", /2 deep, staggered/.test(sum) && deep.shf > 0 && deep.stg === deep.front && /2 deep, staggered/.test(deep.head), JSON.stringify({ sum, deep }));
+    const deep = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { shf: r.querySelectorAll(".shf.st").length, stg: r.querySelectorAll(".row.stg .sl").length, front: r.querySelectorAll(".shf .row:not(.bk) .sl").length, head: r.querySelector(".zh span").textContent, tab: r.querySelector(".tab.on b").textContent, room: r.querySelector(".tgrp.in > .tab[data-act=room] b").textContent }; });
+    check("setup: a fridge 2 deep, staggered, in Pantry: Pantry opens on the fridge's shelves, each with a row behind, half a place over", /Creates Pantry: 1 fridge/.test(sum) && /2 deep, staggered/.test(sum) && deep.shf > 0 && deep.stg === deep.front && /2 deep, staggered/.test(deep.head) && deep.room === "Pantry" && /^Wine fridge/.test(deep.tab), JSON.stringify({ sum, deep }));
     const nest = await ev(() => { const r = document.getElementById("planner").shadowRoot, zid = r.querySelector(".g.deep[data-z]").dataset.z, m = STORAGE.mount(document.getElementById("planner"), { demo: true }); return [m.place3(zid, 0), m.place3(zid, 1)]; });
     check("…in 3D the back row lies as in a real fridge: turned round, half a place over, its body beside the front necks (43.7 cm, not two bottle lengths)", nest[0].z === 0 && !nest[0].rev && nest[1].rev && nest[1].z === -0.437 && Math.abs(nest[1].x - nest[0].x - nest[0].cw / 2) < 1e-3 && nest[0].cw === 0.114 && nest[0].d < 0.5, JSON.stringify(nest));
     await R(".row.stg .sl").first().click(); await p.waitForTimeout(150);
@@ -272,12 +276,10 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R(".zsz").first().click(); await p.waitForTimeout(150);
     await R("#detail .size [data-d=k][data-v='1']").click(); await p.waitForTimeout(200);
     check("Size on a section: its panel changes how deep, here 3", /3 deep/.test(await R(".zh span").first().textContent()), await R(".zh span").first().textContent());
-    // the fridge stands in the kitchen rack's room
+    // the fridge in Plan and 3D: its room's, the fridge selected
     await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(250);
-    check("a fridge's plan asks where it stands, not “a fridge keeps its shelves in one cabinet”", /Where does this fridge stand/.test(await R("#s2d").innerText()));
-    await R("#hostsel").selectOption({ index: 0 }); await R("[data-act=hostgo]").click(); await p.waitForTimeout(350);
-    const cab = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = r.querySelector('.pi[data-pz^="F"]'); return g && { tr: g.getAttribute("transform"), tab: r.querySelector(".tab.on b").textContent, bar: !!r.querySelector(".pturn") }; });
-    check("…Put it there: it's a cabinet on that room's plan, selected, with the turn bar", cab && cab.bar && cab.tab === "Kitchen rack", JSON.stringify(cab));
+    const cab = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = r.querySelector('.pi[data-pz^="F"]'); return g && { tr: g.getAttribute("transform"), tab: r.querySelector(".tab.on b").textContent, bar: !!r.querySelector(".pturn"), name: r.querySelector("#rname").value }; });
+    check("Plan on the fridge: Pantry's plan, the fridge a cabinet in it, selected, with the turn bar; the plan's Name is the room's", cab && cab.bar && cab.tab === "Pantry" && cab.name === "Pantry", JSON.stringify(cab));
     await R(".pturn [data-act=zrot][data-v='90']").click(); await p.waitForTimeout(250);
     const tr2 = await ev(() => document.getElementById("planner").shadowRoot.querySelector('.pi[data-pz^="F"]').getAttribute("transform"));
     check("…and the bar turns it", tr2 && tr2 !== cab.tr, tr2);
@@ -287,7 +289,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("the fridge's sub-tab under its room opens its shelves, in Front view", /^Wine fridge/.test(sh.tab) && sh.front, JSON.stringify(sh));
     await R("[data-act=view][data-v='3d']").click(); await p.waitForTimeout(1500);
     const v3 = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on b").textContent, s3: !r.querySelector("#s3d").hidden, open: !!r.querySelector('[data-act=tab][data-front]') }; });
-    check("the fridge's own 3D is its room's: Kitchen rack in 3D, the fridge selected", v3.tab === "Kitchen rack" && v3.s3 && v3.open, JSON.stringify(v3));
+    check("the fridge's own 3D is its room's: Pantry in 3D, the fridge selected", v3.tab === "Pantry" && v3.s3 && v3.open, JSON.stringify(v3));
     const g3 = await ev(() => STORAGE.mount(document.getElementById("planner"), { demo: true }).bottles3()); // the planner already there
     check("…its bottles show through the fridge's glass door in the room's 3D", g3 && g3.inGuests > 0, JSON.stringify(g3));
     check("…and every bottle in 3D has its foil and its label", g3 && g3.drawn > 0 && g3.foils === g3.drawn && g3.labels === g3.drawn, JSON.stringify(g3));
@@ -295,24 +297,19 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     const fv = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on b").textContent, front: !r.querySelector("#s2d").hidden && r.querySelector("#s3d").hidden }; });
     check("…Open the fridge: its own shelves, in Front view", /^Wine fridge/.test(fv.tab) && fv.front, JSON.stringify(fv));
     await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(250);
-    const tabOn = () => ev(() => document.getElementById("planner").shadowRoot.querySelector(".tab.on b").textContent);
-    const grp = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = [...r.querySelectorAll("#tabs .tgrp")].find(x => /Kitchen rack/.test(x.textContent)); return g && { subs: [...g.querySelectorAll(".tab.sub b")].map(b => b.textContent), main: g.querySelector(".tab:not(.sub) small").textContent, alone: [...r.querySelectorAll("#tabs > .tab b")].map(b => b.textContent) }; });
-    check("a tab is a room: what stands in Kitchen rack — its rack and the fridge — are sub-tabs under it, not beside it", grp && grp.subs.length === 2 && grp.subs[0] === "Rack" && /^Wine fridge/.test(grp.subs[1]) && /Fridge/.test(grp.main) && !grp.alone.includes(grp.subs[1]), JSON.stringify(grp));
-    await R(`#tabs .tab.sub[data-id="${fid}"]`).click(); await p.waitForTimeout(300); await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(300);
-    const fr = await tabOn();
-    check("Plan on the fridge under the room's tab: its room's plan, the fridge selected", fr === "Kitchen rack" && await R(".pturn").count() === 1, fr);
     await R(".addm summary").click(); await p.waitForTimeout(100);
     const nf = await R("[data-act=addfridge]").count(); await R("[data-act=addfridge]").first().click(); await p.waitForTimeout(300);
-    const g2 = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = [...r.querySelectorAll("#tabs .tgrp")].find(x => /Kitchen rack/.test(x.textContent)); return { subs: g ? g.querySelectorAll(".tab.sub[data-act=tab]").length : 0, cabs: r.querySelectorAll('.pi[data-pz^="F"]').length }; });
+    const g2 = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = [...r.querySelectorAll("#tabs .tgrp")].find(x => /Pantry/.test(x.textContent)); return { subs: g ? g.querySelectorAll(".tab.sub[data-act=tab]").length : 0, cabs: r.querySelectorAll('.pi[data-pz^="F"]').length }; });
     check("+ Add › Wine fridge on a room's plan stands a new fridge in that room, under its tab", nf >= 1 && g2.subs === 2 && g2.cabs === 2, JSON.stringify({ nf, g2 }));
     await R("#undoBtn").click(); await p.waitForTimeout(300);
+    // a room with a fridge, a rack and boxes: one tab, what stands in it under it
     await R("[data-act=wizard]").first().click(); await p.waitForTimeout(150);
     const pi = await ev(() => [...document.getElementById("planner").shadowRoot.querySelectorAll("[data-act=preset]")].findIndex(b => /fridge, a rack and boxes/.test(b.textContent)));
     await R(`[data-act=preset][data-i="${pi}"]`).click(); await p.waitForTimeout(150);
-    const sel = await ev(() => { const o = document.getElementById("planner").shadowRoot.querySelector("[data-wf=in]"); return o && o.options[o.selectedIndex].text; });
+    const cards = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { room: r.querySelector("#w-r0").value, n: r.querySelectorAll(".wroom .wcard").length }; });
     await R("[data-act=wizgo]").click(); await p.waitForTimeout(400);
     const lr = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = [...r.querySelectorAll("#tabs .tgrp")].find(x => /Living room/.test(x.textContent)); return g && { on: g.classList.contains("in"), subs: g.querySelectorAll(".tab.sub[data-act=tab]").length, kinds: [...g.querySelectorAll(".tab.sub[data-act=grp] b")].map(b => b.textContent).join(",") }; });
-    check("setup: a fridge card asks where it Stands in; the room preset makes one Living room tab with its fridge under it", pi >= 0 && sel === "Living room" && lr && lr.on && lr.subs === 1 && lr.kinds === "Rack,Boxes", JSON.stringify({ pi, sel, lr }));
+    check("setup: the room preset is one Living room card with three things in it, and makes one Living room tab: its rack, its boxes and its fridge under it", pi >= 0 && cards.room === "Living room" && cards.n === 3 && lr && lr.on && lr.subs === 1 && lr.kinds === "Rack,Boxes", JSON.stringify({ pi, cards, lr }));
     const kinds = async () => ev(() => { const r = document.getElementById("planner").shadowRoot; return { racks: r.querySelectorAll("#s2d .g[data-z]").length, boxes: r.querySelectorAll("#s2d .boxcard, #s2d [data-zone] .g.nolbl").length, heads: [...r.querySelectorAll("#s2d .zh")].map(h => h.innerText.split("\n")[0]).join(","), on: [...r.querySelectorAll("#tabs .tab.on b")].map(b => b.textContent).join(",") }; });
     await R("[data-act=view][data-v='2d']").click(); await p.waitForTimeout(300);
     const whole = await kinds();
@@ -323,6 +320,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("…and the room's own tab shows everything in the room again", (await kinds()).heads === whole.heads, JSON.stringify(await kinds()));
     await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(300);
     await R("#undoBtn").click(); await p.waitForTimeout(300);
+    await R('#tabs [data-act=room]:has-text("Kitchen")').first().click(); await p.waitForTimeout(250); await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(300);
     const pcs = await R(".pi").count();
     check("the plan's one + Add menu holds storage and the room; the view bar has no extra add buttons", (await R(".addm [data-act=adddoor]").count()) === 1 && (await R("[data-act=boxform]").count()) === (await R(".addm [data-act=boxform]").count()));
     await R(".addm summary").click(); await R("[data-act=addsec][data-t=box]").click(); await p.waitForTimeout(200); await R(".addm summary").click(); await R("[data-act=addsec][data-t=loose]").click(); await p.waitForTimeout(300);
@@ -337,15 +335,74 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R("#detail [data-act=out]").click(); await p.waitForTimeout(300);
     const rest = await ev(() => document.getElementById("planner").shadowRoot.querySelectorAll(".sl[data-f]").length);
     check("Select several › Select all, tap one to leave it out, Take out: all but that one wait in Not placed", all > 5 && left === all - 1 && rest === 1, JSON.stringify({ all, left, rest }));
-    // boxes on their own: the setup wizard's + Boxes card makes a storage of boxes of 6 (and loose bottles), side by side up front
+    // a room of boxes only: + Boxes in setup
     await R("[data-act=wizard]").first().click(); await p.waitForTimeout(150);
-    while (await R("[data-act=wdel]").count()) { await R("[data-act=wdel]").first().click(); await p.waitForTimeout(60); }
     await R("[data-act=wline][data-k=boxes]").click(); await p.waitForTimeout(150); await R("[data-act=wizgo]").click(); await p.waitForTimeout(400);
-    const bx = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on small").textContent, unit: !!r.querySelector(".unit.u-boxes"), boxes: r.querySelectorAll(".u-boxes .z-case, .u-boxes [data-z]").length }; });
-    check("+ Boxes in the setup makes a storage of its own: 4 boxes of 6", /^Boxes · 24 of 24/.test(bx.tab) && bx.unit, JSON.stringify(bx));
-    await R("#helpBtn").click(); await p.waitForTimeout(200);
+    const bx = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on small").textContent, name: r.querySelector(".tab.on b").textContent, boxes: r.querySelectorAll("#s2d .boxcard, #s2d [data-zone]").length }; });
+    check("+ Boxes in a new room: a room of its own with 3 boxes of 6", bx.name === "Room 1" && /^Boxes · 18 of 18/.test(bx.tab) && bx.boxes >= 3, JSON.stringify(bx));
+    // describe it in words: rooms and what stands in them, read from Danish, said back, and made
+    await R("[data-act=wizard]").first().click(); await p.waitForTimeout(150);
+    await R(".wsay summary").click(); await R("#w-say").fill("Stue: en vinreol 6x8, et køleskab til 66 flasker og 3 kasser. Kælder: 2 reoler og nogle løse flasker"); await R("[data-act=wsay]").click(); await p.waitForTimeout(200);
+    const said = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { rooms: [...r.querySelectorAll("[data-wr]")].map(i => i.value), cards: [...r.querySelectorAll(".wroom")].map(w => [...w.querySelectorAll(".wch b")].map(b => b.textContent).join("+")), caps: [...r.querySelectorAll("[data-wf=cap]")].map(i => +i.value), boxes: [...r.querySelectorAll("[data-wf=boxes]")].map(i => +i.value), heard: r.querySelector(".wsay > p").textContent }; });
+    check("Describe it in your own words: Danish read into Stue (a 48-bottle rack, a 66-bottle fridge, 3 boxes) and Kælder (2 racks, loose bottles), said back",
+      said.rooms.join() === "Stue,Kælder" && said.cards.join("|") === "Rack+Wine fridge+Boxes|Rack+Loose bottles" && said.caps.join() === "48,66,48" && said.boxes.join() === "3" && /^Read as: Stue: 1 rack of 48 bottles/.test(said.heard), JSON.stringify(said));
+    await R("#w-say").fill("I like wine"); await R("[data-act=wsay]").click(); await p.waitForTimeout(150);
+    check("…a text with no racks, fridges or boxes in it says so, and leaves the rooms as they were", /No racks, fridges or boxes found/.test(await R(".wsay > p").textContent()) && await R(".wroom").count() === 2);
+    await R("#w-tot").fill("400"); await R("#w-tot").dispatchEvent("input"); await R("[data-act=wsuggest]").click(); await p.waitForTimeout(150);
+    const sug = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { rooms: [...r.querySelectorAll("[data-wr]")].map(i => i.value), sum: r.querySelector("#wsum").textContent }; });
+    const room = +((sug.sum.match(/Room for ([\d,]+) bottles/) || [])[1] || "0").replace(/,/g, "");
+    check("Suggest for my 400 bottles: one living room with a fridge, racks and boxes, about a fifth spare", sug.rooms.join() === "Living room" && room >= 480 && room <= 560, JSON.stringify(sug));
+    await R("[data-act=wizx]").click(); await p.waitForTimeout(150);
+    // no dead ends: a room can be empty; Remove room takes its fridges too, bottles to Not placed; the last room starts over
+    await R('#tabs [data-act=room]:has-text("Room 1")').first().click(); await p.waitForTimeout(200); await R("[data-act=view][data-v='2d']").click(); await p.waitForTimeout(200);
+    await R("#editBtn").click(); await p.waitForTimeout(150);
+    let guard = 0; while (await R("[data-act=delzone]").count() && guard++ < 6) { await R("[data-act=delzone]").first().click(); await p.waitForTimeout(80); if (await R("[data-act=delzone]").count()) { await R("[data-act=delzone]").first().click(); await p.waitForTimeout(120); } }
+    check("a room's last section can go: the room stays, empty, and says how to fill it", /Nothing stands in Room 1 yet/.test(await R("#s2d").innerText()), await R("#s2d").innerText());
+    await R('#tabs [data-act=room]:has-text("Pantry")').first().click(); await p.waitForTimeout(250);
+    const pre = await ev(() => { const m = STORAGE.mount(document.getElementById("planner"), { demo: true }).stats(); return m; });
+    const delLbl = await R("[data-act=delstore]").textContent();
+    await R("[data-act=delstore]").click(); await R("[data-act=delstore]").click(); await p.waitForTimeout(300);
+    const mid = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tabs: [...r.querySelectorAll("#tabs [data-act=room] b")].map(b => b.textContent), txt: r.querySelector("#s2d").innerText, del: r.querySelector("[data-act=delstore]").textContent }; });
+    await R("[data-act=delstore]").click(); await R("[data-act=delstore]").click(); await p.waitForTimeout(300);
+    const post = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tabs: [...r.querySelectorAll("#tabs [data-act=room] b")].map(b => b.textContent), st: STORAGE.mount(document.getElementById("planner"), { demo: true }).stats() }; });
+    check("Pantry opens on its fridge, and Customize there says Remove fridge: the room stays, empty, and its Customize says Remove room", delLbl === "Remove fridge" && mid.tabs.includes("Pantry") && /Nothing stands in Pantry yet/.test(mid.txt) && mid.del === "Remove room", JSON.stringify({ delLbl, mid }));
+    check("…Remove room: Pantry gone, its fridge's bottles waiting in Not placed, none lost", !post.tabs.includes("Pantry") && post.st.stores === pre.stores - 2 && post.st.out > pre.out && post.st.placed + post.st.out === pre.placed + pre.out, JSON.stringify({ pre, post }));
+    await R("#editBtn").click(); await p.waitForTimeout(150);
+        await R("#helpBtn").click(); await p.waitForTimeout(200);
     check("the ? opens How do I… with its topics, deleting and starting over among them", (await R(".help details").count()) >= 9 && (await R(".help details[data-h=del]").count()) === 1);
     check("demo: no page errors", !errs.length, errs.join(" | "));
+    await ctx.close();
+  }
+  {
+    // a layout from before rooms came first, as many have it: a rack storage "Vinreol" whose one room is "Hovedrum", and a
+    // fridge on its own. It opens as one room, Hovedrum, with Vinreol and the fridge in it, a backup kept from before
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }), p = await ctx.newPage(), errs = [];
+    p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push("console: " + m.text()); });
+    const legacy = { v: 2, nextW: 2, cur: "s1", tags: [], wines: { 1: { id: 1, p: "Dujac", w: "Clos de la Roche", v: "2016", s: "red", r: "Burgundy", t: [], out: 0, price: 2400 } },
+      stores: [{ id: "s1", kind: "rack", name: "Vinreol", rooms: [{ id: "r1", name: "Hovedrum" }], zones: [{ id: "z1", name: "Rack", note: "", type: "grid", rows: 4, cols: 6, k: 1, slots: [1, 1, ...new Array(22).fill(0)] }] },
+        { id: "s2", kind: "fridge", name: "Køleskab", zones: [{ id: "z2", name: "Fridge", note: "", type: "shelf", rows: 3, cols: 6, k: 1, slots: [1, ...new Array(17).fill(0)] }] }] };
+    await p.addInitScript(l => { if (!sessionStorage.getItem("seeded")) { localStorage.clear(); localStorage.setItem("aw-storage-demo-5", JSON.stringify(l)); sessionStorage.setItem("seeded", "1"); } }, legacy);
+    await p.goto(BASE + "storage-demo.html?lang=en"); await p.waitForTimeout(900);
+    const R = sel => p.locator("#planner").locator(sel), ev = f => p.evaluate(f);
+    await R('#tabs [data-act=room]:has-text("Hovedrum")').first().click(); await p.waitForTimeout(250);
+    const look = () => ev(() => { const r = document.getElementById("planner").shadowRoot, g = r.querySelector("#tabs .tgrp.in");
+      return { rooms: [...r.querySelectorAll("#tabs [data-act=room] b")].map(b => b.textContent), subs: g ? [...g.querySelectorAll(".tab.sub b")].map(b => b.textContent) : [], st: STORAGE.mount(document.getElementById("planner"), { demo: true }).stats(),
+        bk: JSON.parse(localStorage.getItem("aw-storage-snapmeta-4") || "[]").map(m => m.label) }; });
+    const lg = await look();
+    check("an old layout (rack storage Vinreol, its room Hovedrum, a fridge on its own) opens as one room, Hovedrum, with Vinreol and Køleskab under it; bottles where they were",
+      lg.rooms.join() === "Hovedrum" && lg.subs.join() === "Vinreol,Køleskab" && lg.st.placed === 3 && lg.st.out === 0, JSON.stringify(lg));
+    check("…with a backup from before the change", lg.bk.includes("Before rooms came first"), JSON.stringify(lg.bk));
+    await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(250);
+    check("…Plan's Name is the room's, Hovedrum, and the fridge stands in it", await R("#rname").inputValue() === "Hovedrum" && await R('.pi[data-pz^="F"]').count() === 1);
+    await R("#rname").fill("Stue"); await R("#rname").dispatchEvent("change"); await p.waitForTimeout(3300);
+    await p.reload(); await p.waitForTimeout(900);
+    const lg2 = await look();
+    check("…renamed Stue in Plan, the tab is Stue, and after a reload it's still one room, converted once", lg2.rooms.join() === "Stue" && lg2.bk.filter(x => x === "Before rooms came first").length === 1, JSON.stringify(lg2));
+    await R("[data-act=view][data-v='2d']").click(); await p.waitForTimeout(200); await R('#tabs .tgrp.in > [data-act=room]').click(); await p.waitForTimeout(200);
+    await R("#editBtn").click(); await p.waitForTimeout(150);
+    const lastLbl = await R("[data-act=delstore]").textContent(); await R("[data-act=delstore]").click(); await p.waitForTimeout(200);
+    check("the last room: Customize says Start over, which opens setup on Replace everything; nothing is deleted yet", lastLbl === "Start over" && await R("#w-fresh").isChecked() && (await look()).st.placed === 3, lastLbl);
+    check("old layout: no page errors", !errs.length, errs.join(" | "));
     await ctx.close();
   }
   {
@@ -358,9 +415,9 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R("[data-act=nowelcome]").click().catch(() => {}); await p.waitForTimeout(200);
     const s0 = await side();
     check("phone: a sheet at the bottom, lowered, its tabs showing", s0.pos === "fixed" && s0.st === "peek" && s0.h < 100 && await R(".stab[data-v=tray]").isVisible(), JSON.stringify(s0));
-    check("…Set up storage is in ⋯, not on the page", !(await R(".tools > [data-act=wizard]").isVisible()));
+    check("…one way to add a room: + Add room, at the end of the tabs; no Set up storage anywhere", await R("#tabs [data-act=wizard]").count() === 1 && await R(".tools [data-act=wizard]").count() === 0);
     await R(".tools .more summary").click(); await p.waitForTimeout(150);
-    check("…⋯ holds Set up storage, Import, Customize, History, Backups and Help", await R(".more .menu .mo[data-act=wizard]").isVisible() && await R(".more .menu [data-act=sheet][data-v=bk]").isVisible());
+    check("…⋯ holds Import, Customize, History, Backups and Help", await R(".more .menu .mo[data-act=import]").isVisible() && await R(".more .menu [data-act=sheet][data-v=bk]").isVisible());
     await R(".tools .more summary").click(); await p.waitForTimeout(150);
     await R(".stab[data-v=find]").click(); await p.waitForTimeout(350);
     const s1 = await side();

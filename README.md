@@ -593,24 +593,33 @@ It is in all four languages, like the page around it, the tours and the front pa
   staggered rows turned round in turn, half a place over, the turned bottle's body beside the front bottles' necks.
   Places are then 11.4 cm apart (a 4 cm gap), which lets a pair nest in 43.7 cm instead of 60: worked out on the
   3D bottle's own profile (a narrower gap saves almost nothing, 51 cm at 3 cm). A fridge in a room carries its count.
-- **The plan:** a fridge stands in a room of a rack or cellar (`at: {sid, room, x, z, a}` on the fridge's store),
-  drawn there as one cabinet, on the plan and in 3D; once it stands somewhere, *Plan* on its tab shows that room with
-  it selected (until then it asks where it stands). The selected item has a bar with ⟲ ⟳ to turn
+- **Rooms first:** a tab is a room, and racks, bins, boxes, loose bottles and fridges stand in it. Underneath, a room
+  is a store of kind `room` (or a `cellar` with several rooms, shown as *Cellar › Room 2*); its sections are what
+  stands in it, and a fridge is its own store standing in it by `at: {sid, room, x, z, a}`, drawn as one cabinet on
+  the plan and in 3D. Every fridge stands in a room: there is no fridge tab of its own. A room's name is its tab's
+  and its plan's *Name*: one name, one place.
+- **Layouts from before** are converted when they load, a backup *Before rooms came first* kept first: a rack's or
+  boxes' storage whose one room had another name ("Vinreol" with its room "Hovedrum") becomes the room, its one rack
+  taking the old name, and a fridge that stood nowhere moves into the first room (or a new *Kitchen*). It runs once.
+- **Setup is room by room:** *+ Add room* (the one way in, at the end of the tabs) opens a room to name and its
+  *What stands here?* buttons (rack, wine fridge, boxes, loose bottles, cellar racks), then *Another room*. Two
+  helpers fill it in: *Suggest for my N bottles* (from the bottles not placed yet; in the demo the total) picks a
+  fridge, racks and boxes with about a fifth spare, and *Describe it in your own words* reads plain Danish, English,
+  German or French ("Stue: en vinreol 6x8, et køleskab til 66 flasker og 3 kasser. Kælder: 2 reoler") into rooms
+  and cards, says back what it read, and leaves the rest to fix by hand. It runs in the browser, no server.
+- **No dead ends:** a room may be empty (its front view says how to fill it); a fridge keeps at least one shelf but
+  *Remove fridge* takes it away; *Remove room* takes the room and what stands in it, the bottles to *Not placed yet*;
+  on the last room the same button says *Start over* and opens setup with *Replace everything*. A room with only a
+  fridge in it opens on the fridge's shelves.
+- **The plan:** *Plan* on a fridge shows its room with it selected. The selected item has a bar with ⟲ ⟳ to turn
   it, as well as dragging and *R*.
-- **One + Add menu:** the plan's toolbar is one row (room, name, size, *+ Add*, *Tidy up*); *+ Add* holds the
-  storage for that room (rack, bin cabinet, wall niches, empty box, loose bottles, a case you bought) and the room
-  itself (door, another room, hallway).
-- **Boxes on their own:** the setup's *+ Boxes* card makes a storage of kind `boxes`: boxes of 6 and loose bottles
-  in one room, side by side in the front view, on the plan and in 3D like a rack's.
-- **Tabs are rooms:** each room is a tab: a rack's or boxes' one room, each room of a cellar (with the cellar's
-  name on its second line), and a fridge that stands nowhere. Under the open room sit what stands in it as sub-tabs
-  (↳ *Rack(s)*, *Bins*, *Boxes*, *Loose bottles* and each fridge, with their counts); the room's own tab shows all of
-  it, a kind's sub-tab only those sections, a fridge's its shelves. Plan and 3D always show the whole room. A jump to
-  a bottle (Find, Go there) opens the room and kind it is in, and picking a room on the plan opens its tab. The
-  layout underneath is unchanged: a room belongs to a storage, a fridge to a room by `at`. A room's plan stands a
-  fridge in it with *+ Add › Wine fridge* (a new one, or one not in a room yet), and setup's fridge card asks
-  *Stands in*; the preset *A room with a fridge, a rack and boxes* makes one. A rack's or boxes' one room has the
-  place's name: renaming either renames both.
+- **One + Add menu:** the plan's toolbar is one row (room, name, size, *+ Add*, *Tidy up*); *+ Add* holds what can
+  stand in that room (rack, bin cabinet, wall niches, empty box, loose bottles, a case you bought, a wine fridge) and
+  the room itself (door, another room, hallway).
+- **Tabs are rooms:** under the open room sit what stands in it as sub-tabs: a thing's own name when it's the only
+  one of its kind (*Vinreol*), else the kind (↳ *Racks*, *Bins*, *Boxes*, *Loose bottles*), and each fridge, with
+  their counts. The room's own tab shows all of it, a kind's sub-tab only those sections, a fridge's its shelves.
+  Plan and 3D always show the whole room. A jump to a bottle (Find, Go there) opens the room and kind it is in.
 - **A fridge in a room, in 3D:** a fridge that stands in a room has that room as its Plan and its 3D (the fridge
   selected, the camera flown to it); its shelves and bottles show behind the glass door. Open on it goes to its own
   shelves in Front view. Names the planner gave in English (Rack, Upper zone, Box 2, the sample's) show in the page's
