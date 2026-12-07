@@ -265,6 +265,8 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R("[data-act=wizgo]").click(); await p.waitForTimeout(400);
     const deep = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { shf: r.querySelectorAll(".shf.st").length, stg: r.querySelectorAll(".row.stg .sl").length, front: r.querySelectorAll(".shf .row:not(.bk) .sl").length, head: r.querySelector(".zh span").textContent }; });
     check("setup: a fridge 2 deep, staggered: each shelf has a row behind, half a place over", /2 deep, staggered/.test(sum) && deep.shf > 0 && deep.stg === deep.front && /2 deep, staggered/.test(deep.head), JSON.stringify({ sum, deep }));
+    const nest = await ev(() => { const r = document.getElementById("planner").shadowRoot, zid = r.querySelector(".g.deep[data-z]").dataset.z, m = STORAGE.mount(document.getElementById("planner"), { demo: true }); return [m.place3(zid, 0), m.place3(zid, 1)]; });
+    check("…in 3D the back row lies as in a real fridge: turned round, half a place over, its body beside the front necks (43.7 cm, not two bottle lengths)", nest[0].z === 0 && !nest[0].rev && nest[1].rev && nest[1].z === -0.437 && Math.abs(nest[1].x - nest[0].x - nest[0].cw / 2) < 1e-3 && nest[0].cw === 0.114 && nest[0].d < 0.5, JSON.stringify(nest));
     await R(".row.stg .sl").first().click(); await p.waitForTimeout(150);
     check("…a place behind is named so", /behind/.test(await R("#detail").innerText()), await R("#detail").innerText());
     await R(".zsz").first().click(); await p.waitForTimeout(150);
