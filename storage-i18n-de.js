@@ -654,6 +654,8 @@ STORAGE_I18N.de = {
 "Tap a bottle to leave it out of the selection, or to add it. Take out puts them under Not placed yet, to place again.": "Tippen Sie auf eine Flasche, um sie aus der Auswahl zu nehmen oder hinzuzufügen. Herausnehmen legt sie unter Noch nicht platziert, um sie neu zu platzieren.",
 "shown on its plan": "auf dessen Plan gezeigt",
 "shown in its room": "in seinem Raum gezeigt",
+"Find": "Suchen",
+"One finger moves the room; pinch to zoom, twist to turn, two fingers up or down to tilt.": "Ein Finger verschiebt den Raum; zum Zoomen zusammenziehen, mit zwei Fingern drehen, zwei Finger hoch oder runter zum Neigen.",
 "Boxes and loose bottles": "Kisten und lose Flaschen",
 "Only boxes? + Add storage › + Boxes makes a storage of boxes of 6 and loose bottles. Next to a rack or cellar: on its Plan, + Add › Empty box (6 places; Size makes it 12) or Loose bottles, and drag them where they are. Customize adds several at once.": "Nur Kisten? + Lager hinzufügen › + Kisten legt ein Lager aus Kisten zu 6 und losen Flaschen an. Neben einem Regal oder Keller: auf dessen Plan + Hinzufügen › Leere Kiste (6 Plätze; Größe macht 12 daraus) oder Lose Flaschen, und dorthin ziehen, wo sie stehen. Anpassen fügt mehrere auf einmal hinzu.",
 "A case you bought (under + Add) is for a new case of one wine: it adds the wine to your cellar as well.": "Eine gekaufte Kiste (unter + Hinzufügen) ist für eine neue Kiste eines Weins: Der Wein kommt auch in Ihren Keller.",
