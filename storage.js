@@ -575,10 +575,16 @@ function fill(st,stores,total,pool){
   let left=total-placed;while(left>0){const w=pool[Math.floor(rnd()*pool.length)],k=Math.min(left,6);w.out+=k;left-=k}}
 
 /* ---------- floor plan geometry (metres). A section's plan position is its footprint centre plus a turn of 0, 90, 180 or 270 degrees; 0 faces the door ---------- */
+// a fridge shelf, rows deep: straight rows lie one bottle (30 cm) behind the other, all bottoms to the glass. Staggered
+// rows are turned round in turn, half a place over, and nest: the turned bottle's body lies beside the front bottles'
+// necks. With places 11.4 cm apart (a 4 cm gap between 7.4 cm bottles) the pair needs 43.7 cm, not 60 — worked out on
+// the 3D bottle's own profile with 3 mm air; a narrower gap gains almost nothing (51 cm at 3 cm), a wider one little.
+const SGW=.114,NEST=.437,BL=.305;
+const shelfD=z=>{const k=z.k||1;return z.stag&&k>1?(k%2?(k-1)/2*NEST+BL:k/2*NEST):k*BL};
 function zdims(z){
   if(z.type==='cab'){const ds=z.fs.zones.map(zdims);return{w:Math.max(.5,...ds.map(d=>d.w))+.1,h:ds.reduce((a,d)=>a+d.h,0)+.3,d:Math.max(.55,...ds.map(d=>d.d))+.1,rh:P,cw:P}}
   if(z.type==='bin'){const bh=.06+.078+(pileRows(z.k||1)-1)*.066;return{w:z.cols*BW+.04,h:z.rows*bh+.04,d:.36,rh:bh,cw:BW}}
-  if(z.type==='shelf'){const rh=P*1.2,k=z.k||1;return{w:z.cols*P+2*M+(z.stag&&k>1?P/2:0),h:z.rows*rh+2*M,d:Math.max(.42,.3+k*.09),rh,cw:P}}
+  if(z.type==='shelf'){const rh=P*1.2,k=z.k||1,sg=z.stag&&k>1,cw=sg?SGW:P;return{w:z.cols*cw+2*M+(sg?cw/2:0),h:z.rows*rh+2*M,d:Math.max(.42,shelfD(z)+.04),rh,cw}}
   if((z.k||1)>1){const o=holeOf(z),cw=Math.max(P,o.a*HP+.03),rh=Math.max(P,o.h*HP+.03);return{w:z.cols*cw+2*M,h:z.rows*rh+2*M,d:Math.max(.36,o.d*.3+.06),rh,cw}}
   return{w:z.cols*P+2*M,h:z.rows*P+2*M,d:.36,rh:P,cw:P}}
 function foot(z,pp){const d=zdims(z),p=pp||z.pl,sw=p.a%180!==0,hw=(sw?d.d:d.w)/2,hd=(sw?d.w:d.d)/2;return{x0:p.x-hw,x1:p.x+hw,z0:p.z-hd,z1:p.z+hd,hw,hd}}
@@ -1760,8 +1766,8 @@ function go3(t,rad,th,ph,now){const C=G.C;if(now){C.tgt.copy(t);C.rad=rad;C.th=t
   G.anim={f:C.tgt.clone(),t,fr:C.rad,tr:rad,fth:C.th,tth,fph:C.ph,tph:ph,t0:performance.now()};req3()}
 function lay3(s){
   const T=G.T,its=s.zones.map(z=>({z,...zdims(z)}));
-  if(s.kind==='fridge'){let y=.16;const mw=Math.max(...its.map(i=>i.w));[...its].reverse().forEach(it=>{it.y=y;it.mat=new T.Matrix4().setPosition(-it.w/2,y,.21);y+=it.h+.05});
-    return{its,room:{x0:-1.4,x1:1.4,z0:-.35,z1:1.8,H:Math.max(2.4,y+.5),cab:{w:mw+.14,h:y+.06,d:.5}}}}
+  if(s.kind==='fridge'){let y=.16;const mw=Math.max(...its.map(i=>i.w)),cd=Math.max(.5,...its.map(i=>i.d+.08));[...its].reverse().forEach(it=>{it.y=y;it.mat=new T.Matrix4().setPosition(-it.w/2,y,cd/2-.04);y+=it.h+.05});
+    return{its,room:{x0:-1.4,x1:1.4,z0:Math.min(-.35,-cd/2-.1),z1:1.8,H:Math.max(2.4,y+.5),cab:{w:mw+.14,h:y+.06,d:cd}}}}
   ensurePlan(s);const done=[];
   its.forEach(it=>{const R=roomOf(s,it.z),p=it.z.pl,a=p.a*DEG,c=Math.cos(a),sn=Math.sin(a),lx=it.w/2,lz=-it.d/2;let y=0;
     if(it.z.type==='case'&&!it.z.loose){const f=foot(it.z);done.forEach(o=>{if(o.z.type==='case'&&!o.z.loose&&o.z.room===it.z.room&&ovl(f,foot(o.z)))y=Math.max(y,o.y+o.h)})}
@@ -1769,12 +1775,12 @@ function lay3(s){
   const B=floorBox(s),H=Math.max(2.4,...its.map(i=>i.y+i.h+.5));
   return{its,room:{...B,H,rooms:s.rooms.map(R=>({name:R.name,x0:R.x-R.w/2,x1:R.x+R.w/2,z0:R.z-R.d/2,z1:R.z+R.d/2}))}}}
 function slotLocal(it,i,o){
-  const z=it.z;
+  const z=it.z;slotLocal.rev=false; // rev: a turned bottle (neck to the glass), its base at o
   if(z.type==='bin'){const k=z.k||1,cu=Math.floor(i/k),r=Math.floor(cu/z.cols),c=cu%z.cols;let row=0,j=i%k;while(j>=(row%2?2:3)){j-=row%2?2:3;row++}
     const x=.02+c*BW+(BW-.02)/2+(j-((row%2?2:3)-1)/2)*.078;
     return o.set(x,.02+(z.rows-1-r)*it.rh+.012+.039+row*.066,0)}
   const k=z.k||1,cu=Math.floor(i/k),r=Math.floor(cu/z.cols),c=cu%z.cols;if(k===1)return o.set(M+(c+.5)*it.cw,it.h-M-(r+.5)*it.rh,0);
-  if(z.type==='shelf'){const j=i%k,st=z.stag&&j%2;return o.set(M+(c+.5+(st?.5:0))*it.cw,it.h-M-(r+.5)*it.rh+(st?.012:0),-j*.09)}
+  if(z.type==='shelf'){const j=i%k;if(z.stag){const rv=j%2;slotLocal.rev=!!rv;return o.set(M+(c+.5+(rv?.5:0))*it.cw,it.h-M-(r+.5)*it.rh,-Math.floor((j+1)/2)*NEST)}return o.set(M+(c+.5)*it.cw,it.h-M-(r+.5)*it.rh,-j*BL)}
   const ho=holeOf(z),j=i%k,per=ho.a*ho.h,ly=Math.floor(j/per),rm=j%per,row=Math.floor(rm/ho.a),col=rm%ho.a;
   return o.set(M+c*it.cw+(it.cw-ho.a*HP)/2+(col+.5)*HP,it.h-M-(r+1)*it.rh+.015+(row+.5)*HP,-ly*.3)}
 function cellTop(it,cu,o){const z=it.z,r=Math.floor(cu/z.cols),c=cu%z.cols;return z.type==='bin'?o.set(.02+c*BW+BW/2,.02+(z.rows-r)*it.rh-.04,.03):o.set(M+c*it.cw+it.cw/2,it.h-M-r*it.rh-.035,.03)}
@@ -1863,7 +1869,7 @@ function build3(s){
   if(!room.cab)guests(s).forEach(g=>{const{w,h,d}=zdims(g),Rm=roomOf(s,g),p=g.pl,a=p.a*DEG,c=Math.cos(a),sn=Math.sin(a),lx=w/2,lz=-d/2,k=0x2b2427,
       it={mat:new T.Matrix4().makeRotationY(a).setPosition(Rm.x+p.x-(lx*c+lz*sn),0,Rm.z+p.z-(-lx*sn+lz*c))};
     // its shelves stand inside as on its own tab (centred, .16 up, fronts .04 behind the glass), so its bottles show through the door
-    G.gcab.push({z:g,w,h,d,mat:it.mat});{const off=new T.Matrix4().makeTranslation(w/2,0,-.04-.21);lay3(g.fs).its.forEach(fi=>{fi.mat=new T.Matrix4().multiplyMatrices(it.mat,off).multiply(fi.mat);fi.cab=g.id;G.gits.push(fi)})}
+    G.gcab.push({z:g,w,h,d,mat:it.mat});{const L3=lay3(g.fs),off=new T.Matrix4().makeTranslation(w/2,0,-L3.room.cab.d/2);L3.its.forEach(fi=>{fi.mat=new T.Matrix4().multiplyMatrices(it.mat,off).multiply(fi.mat);fi.cab=g.id;G.gits.push(fi)})}
     fridge3(it.mat,w,h,d,.22);
     SH.push(new T.Matrix4().multiplyMatrices(it.mat,m.compose(v.set(w/2,.003,-d/2),q,sv.set(w+.16,1,d+.16))))});
   if(room.cab){const c=room.cab;fridge3(new T.Matrix4().makeTranslation(-c.w/2,0,c.d/2),c.w,c.h,c.d,.12)}
@@ -1897,7 +1903,7 @@ function upd3(s){
   const sel=[...multi].map(pk),selZ=zsel||(sel[0]&&sel[0][0])||(emptySel&&emptySel.z),labels=s.kind!=='fridge'&&G.its.length<=80;
   G.its.forEach((it,ii)=>{const z=it.z,k=z.k||1,shut=z.type==='case'&&z.closed;let h=0;
     const pe=peel[z.id]||0,per=layered(z)?(z.type==='shelf'?1:holeOf(z).a*holeOf(z).h):Infinity;for(let i=0;i<z.slots.length;i++){const v=z.slots[i];if(v&&isActive&&hitSet.has(v))h++;if(shut)continue;if(pe&&Math.floor((i%(z.k||1))/per)<pe||pe&&per===Infinity)continue;slotLocal(it,i,lv);
-      if(v){const kk=kz(z.id,i);if(multi.has(kk))lv.z+=.12;m.makeTranslation(lv.x,lv.y,lv.z).premultiply(it.mat);putB(nb,m,v,kk);G.bmap[nb++]=[z.id,i]}
+      if(v){const kk=kz(z.id,i);if(multi.has(kk))lv.z+=.12;m.makeRotationY(slotLocal.rev?Math.PI:0).setPosition(lv.x,lv.y,lv.z).premultiply(it.mat);putB(nb,m,v,kk);G.bmap[nb++]=[z.id,i]}
       else{if(holey(z)&&i%k!==0&&!z.slots[i-1])continue;m.makeTranslation(lv.x,lv.y,-.12).premultiply(it.mat);G.empt.setMatrixAt(ne,m);G.emap[ne++]=[z.id,i]}}
     if(holey(z)&&z.cols*z.rows<=64)for(let cu=0;cu<z.rows*z.cols;cu++){let n=0;for(let j=0;j<k;j++)if(z.slots[cu*k+j])n++;if(!n)continue;
       const sp=new T.Sprite(new T.SpriteMaterial({map:textTex(k>9?`${n}/${k}`:String(n),'bold 54px system-ui, sans-serif','#fff','#2a2126',128,72),depthWrite:false}));sp.scale.set(k>9?.13:.09,.05,1);
@@ -1906,7 +1912,10 @@ function upd3(s){
       const n=used(z),val=zval(z),sp=new T.Sprite(new T.SpriteMaterial({map:pillTex(z.name,`${fmt(n)}/${fmt(z.slots.length)}${val?' · '+krS(val):''}`,h>0||selZ===z.id),depthWrite:false,depthTest:false,sizeAttenuation:false}));
       sp.renderOrder=5;sp.userData.pill=true;sp.userData.hot=h>0||selZ===z.id;sp.position.copy(lv.set(it.w/2,it.h+.12,-it.d/2).applyMatrix4(it.mat));sp.center.set(.5,0);G.badges.add(sp)}
     if(h)m.makeTranslation(it.w/2,it.h+(labels?.62:.45),-it.d/2).premultiply(it.mat);else m.makeScale(0,0,0);G.mark.setMatrixAt(ii,m)});
-  G.gits.forEach(it=>it.z.slots.forEach((v,i)=>{if(!v)return;slotLocal(it,i,lv);m.makeTranslation(lv.x,lv.y,lv.z).premultiply(it.mat);putB(nb,m,v,kz(it.z.id,i));G.bmap[nb++]={zone:it.cab}}));
+  // a fridge standing in the room carries its count like the racks, so its back rows need no counting through the glass
+  if(labels)G.gcab.forEach(g=>{const z=g.z,n=used(z),val=zval(z),hot=isActive&&z.slots.some(v=>v&&hitSet.has(v))||selZ===z.id,sp=new T.Sprite(new T.SpriteMaterial({map:pillTex(z.name,`${fmt(n)}/${fmt(z.slots.length)}${val?' · '+krS(val):''}`,hot),depthWrite:false,depthTest:false,sizeAttenuation:false}));
+    sp.renderOrder=5;sp.userData.pill=true;sp.userData.hot=hot;sp.position.copy(lv.set(g.w/2,g.h+.12,-g.d/2).applyMatrix4(g.mat));sp.center.set(.5,0);G.badges.add(sp)});
+  G.gits.forEach(it=>it.z.slots.forEach((v,i)=>{if(!v)return;slotLocal(it,i,lv);m.makeRotationY(slotLocal.rev?Math.PI:0).setPosition(lv.x,lv.y,lv.z).premultiply(it.mat);putB(nb,m,v,kz(it.z.id,i));G.bmap[nb++]={zone:it.cab}}));
   G.bott.count=nb;G.empt.count=ne;if(G.cap){for(const x of[G.cap,G.lab]){x.count=nb;x.instanceMatrix.needsUpdate=true;if(x.instanceColor)x.instanceColor.needsUpdate=true}}G.bott.instanceMatrix.needsUpdate=true;if(G.bott.instanceColor)G.bott.instanceColor.needsUpdate=true;G.empt.instanceMatrix.needsUpdate=true;G.mark.instanceMatrix.needsUpdate=true;
   const it=selZ&&G.pits.find(x=>x.z.id===selZ);G.ol.visible=G.ob.visible=!!it;
   if(it){const bm=new T.Matrix4().compose(lv.set(it.w/2,it.h/2,-it.d/2),new T.Quaternion(),new T.Vector3(it.w+.05,it.h+.05,it.d+.05)).premultiply(it.mat);G.ol.matrix.copy(bm);G.ob.matrix.copy(bm)}
@@ -1981,6 +1990,7 @@ if(!S.stores.length){const n=Object.values(S.wines).reduce((a,w)=>a+w.out,0),st=
 render();
 booted = { stats: () => ({ stores: S.stores.length, placed: S.stores.reduce((a, s) => a + usedS(s), 0), out: Object.values(S.wines).reduce((a, w) => a + w.out, 0), wines: Object.keys(S.wines).length, wizard: !!wiz, sver }), // what the tests read
   cam3: () => G ? { th: G.C.th, ph: G.C.ph, rad: G.C.rad, x: G.C.tgt.x, z: G.C.tgt.z } : null,
+  place3: (zid, i) => { const o = zmap.get(zid); if (!o) return null; const it = { z: o.z, ...zdims(o.z) }, v = { set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } }; slotLocal(it, i, v); return { x: +v.x.toFixed(4), z: +v.z.toFixed(4), rev: slotLocal.rev, d: +it.d.toFixed(3), cw: it.cw }; },
   bottles3: () => G && G.bmap ? { all: G.bmap.length, inGuests: G.bmap.filter(x => x && !Array.isArray(x)).length, drawn: G.bott.count, foils: G.cap ? G.cap.count : 0, labels: G.lab ? G.lab.count : 0 } : null,
   cellarChanged, flush: () => { if (!DEMO && saveT) push(); }, pending: () => !DEMO && (!!saveT && svTxt !== 'ok' || pushing),
   state: () => ({ layout: DEMO ? '' : layoutText(), sver }),

@@ -589,6 +589,10 @@ It is in all four languages, like the page around it, the tours and the front pa
   holds); *Customize* changes everything at once. A fridge shelf can be up to 4 bottles deep, the rows behind straight
   or *staggered* (half a bottle over, as most fridges stack them), drawn back row first and named "behind" / "row 3
   from the front"; the setup wizard asks for both.
+  In 3D the rows lie as in a real fridge: straight rows one bottle (30 cm) behind the other, bottoms to the glass;
+  staggered rows turned round in turn, half a place over, the turned bottle's body beside the front bottles' necks.
+  Places are then 11.4 cm apart (a 4 cm gap), which lets a pair nest in 43.7 cm instead of 60: worked out on the
+  3D bottle's own profile (a narrower gap saves almost nothing, 51 cm at 3 cm). A fridge in a room carries its count.
 - **The plan:** a fridge stands in a room of a rack or cellar (`at: {sid, room, x, z, a}` on the fridge's store),
   drawn there as one cabinet, on the plan and in 3D; once it stands somewhere, *Plan* on its tab shows that room with
   it selected (until then it asks where it stands). The selected item has a bar with ⟲ ⟳ to turn

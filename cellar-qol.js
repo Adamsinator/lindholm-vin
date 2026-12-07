@@ -531,8 +531,9 @@ $("selDrink").addEventListener("click", async ()=>{
     const own = WINES.filter(w => !isElsewhere(w) && (w.qty || 0) > 0);
     const ok = own.filter(w => w.price > 0 && /^\d{4}-\d\d/.test(String(w.acquired || ""))), skipped = own.length - ok.length;
     if(!ok.length){ if(box) box.hidden = true; return; }
-    // no values set: app.js hid the panel; it shows for the curve alone, without the value-against-price words
-    const alone = panel.hidden; panel.hidden = false; panel.classList.toggle("vt-only", alone);
+    // no values set (app.js hid the panel): it shows for the curve alone, without the value-against-price words; worked
+    // out from the wines, not from the panel, so drawing twice gives the same answer
+    const alone = !WINES.some(w => w.left > 0 && w.value != null && w.price); panel.hidden = false; panel.classList.toggle("vt-only", alone);
     const at = s => { const [y, m] = String(s).split("-").map(Number); return y * 12 + m - 1; }, now = ym(new Date());
     const first = Math.max(now - 120, Math.min(...ok.map(w => at(w.acquired)))), span = now - first, step = span > 36 ? 3 : 1;
     const pts = []; for(let t = now; t >= first; t -= step) pts.unshift(t); if(pts[0] !== first && span <= 120) pts.unshift(first);

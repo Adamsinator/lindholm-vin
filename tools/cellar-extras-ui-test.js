@@ -56,7 +56,13 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
     const vB0 = 500 * Math.pow(e.v / 500, (t0 - F(b.acquired)) / (F(e.d) - F(b.acquired))), B = vB0 + 100, E = e.v + 100;
     return { want: Math.round((E - B) / B * 1000) / 10, line: document.querySelector("#valTime .vt-r") && document.querySelector("#valTime .vt-r").textContent }; });
   check("…the 12-month change, purchases and drinking left out, is the money-weighted one worked out by hand", dz.line && new RegExp("^\\+" + String(dz.want).replace(".", "[.,]") + " %").test(dz.line), JSON.stringify(dz));
-  const noVal = await p.evaluate(() => { const keep = WINES.map(w => [w.value, w.valueLog]); WINES.forEach(w => { w.value = null; w.valueLog = []; }); renderOverview();
+  // the flake behind the next check: cellar-qol.js loaded twice (a second loadData before the first copy arrived) wrapped
+  // renderOverview twice, and the second wrap's draw undid the first's. Each file now loads once, and draw gives the same
+  // answer however often it runs (the check below draws twice)
+  const once = await p.evaluate(async () => { const a = loadJS("test-data.js?v=5"), b = loadJS("test-data.js?v=5"); await a;
+    return { same: a === b, tags: document.querySelectorAll('script[src*="test-data.js"]').length, qol: document.querySelectorAll('script[src*="cellar-qol"]').length }; });
+  check("a script asked for twice loads once (cellar-qol.js too)", once.same && once.tags === 1 && once.qol === 1, JSON.stringify(once));
+  const noVal = await p.evaluate(() => { const keep = WINES.map(w => [w.value, w.valueLog]); WINES.forEach(w => { w.value = null; w.valueLog = []; }); renderOverview(); renderOverview();
     const r = { h3: document.querySelector("#valTime h3").textContent, h2: getComputedStyle(document.querySelector("#worthPanel > h2")).display, k: document.querySelector("#valTime .vt-k").textContent.replace(/\s+/g, " ") };
     WINES.forEach((w, i) => { [w.value, w.valueLog] = keep[i]; }); renderOverview(); return r; });
   check("…with no values set: \"What the cellar cost, over time\", the value-against-price heading hidden, the change put down to bottles bought and drunk",
