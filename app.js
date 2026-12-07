@@ -2411,12 +2411,12 @@ function storeNote(){ let seen = true; try{ seen = localStorage.getItem(STORE_KE
   $("storeNote").hidden = !cfg.user || isBiz() || !tourSeen() || seen || !$("tips").hidden || location.hash === "#storage"; }
 function storeSeen(){ try{ localStorage.setItem(STORE_KEY(), "1"); }catch(e){} $("storeNote").hidden = true; }
 function storageTour(){ storeSeen(); if(location.hash !== "#storage"){ location.hash = "#storage"; route(); } // route now: stgLoading is set below
-  (stgLoading || Promise.resolve()).then(()=>window.TOUR ? null : loadJS("tour.js?v=4"))
+  (stgLoading || Promise.resolve()).then(()=>window.TOUR ? null : loadJS("tour.js?v=5"))
     .then(()=>{ if(STG && !$("pageStorage").hidden) setTimeout(()=>TOUR.start(0, "storage"), 120); }) // after the planner's first draw
     .catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
 $("storeGo").addEventListener("click", storageTour);
 $("storeNo").addEventListener("click", storeSeen);
-function startTour(){ $("tourNote").hidden = true; (window.TOUR ? Promise.resolve() : loadJS("tour.js?v=4")).then(()=>TOUR.start()).catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
+function startTour(){ $("tourNote").hidden = true; (window.TOUR ? Promise.resolve() : loadJS("tour.js?v=5")).then(()=>TOUR.start()).catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
 ["tipsTour","tourGo","tourBtn"].forEach(id=>$(id).addEventListener("click", startTour));
 $("tourNo").addEventListener("click", ()=>{ try{ localStorage.setItem(TOUR_KEY(), "1"); }catch(e){} $("tourNote").hidden = true; });
 
@@ -4599,14 +4599,14 @@ function openStorage(){
   if(stgLoading) return;
   const spin = $("stSpin"); spin.hidden = false; spin.textContent = tr("Opening your storage…");
   const user = cfg.user;
-  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=15"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
+  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=16"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
     if(cfg.user !== user) return; // logged out meanwhile
     mountStorage(user, res); spin.hidden = true; stgSet(res.storage);
   }).catch(err=>{ spin.textContent = tr("Couldn't open your storage: {0}", errText(err)); }).finally(()=>{ stgLoading = null; });
 }
 // the planner's own texts in the page's language (storage-i18n-da.js and so on; English is built in)
 const stgLang = () => { const l = window.I18N && I18N.lang; return ["da","de","fr"].includes(l) ? l : "en"; };
-const stgDict = () => { const l = stgLang(); return l === "en" || (window.STORAGE_I18N && STORAGE_I18N[l]) ? null : loadJS(`storage-i18n-${l}.js?v=11`); };
+const stgDict = () => { const l = stgLang(); return l === "en" || (window.STORAGE_I18N && STORAGE_I18N[l]) ? null : loadJS(`storage-i18n-${l}.js?v=12`); };
 function mountStorage(user, res){
   // a new element each time: the planner of a member who logged out here stays with them
   const old = $("stHost"), el = document.createElement("div"); el.id = "stHost"; old.replaceWith(el);
