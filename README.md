@@ -611,6 +611,11 @@ It is in all four languages, like the page around it, the tours and the front pa
   *Remove fridge* takes it away; *Remove room* takes the room and what stands in it, the bottles to *Not placed yet*;
   on the last room the same button says *Start over* and opens setup with *Replace everything*. A room with only a
   fridge in it opens on the fridge's shelves.
+- **The same controls in every view:** the open room's tab ends in ＋ and ⋯. ＋ is the *+ Add* menu for that room
+  from Front, Plan or 3D (a door, another room or a hallway switches to Plan, where they are drawn); ⋯ renames the
+  room or removes it (tap twice; Undo brings it back). A selected rack, box or fridge has its panel in every view:
+  name, *Stands in* (for a fridge: any room of any storage, one list), turn, *Remove* or *Remove fridge* (tap
+  twice). *Delete* does the same as that Remove, also twice, and Escape closes a menu.
 - **The plan:** *Plan* on a fridge shows its room with it selected. The selected item has a bar with ⟲ ⟳ to turn
   it, as well as dragging and *R*.
 - **One + Add menu:** the plan's toolbar is one row (room, name, size, *+ Add*, *Tidy up*); *+ Add* holds what can
