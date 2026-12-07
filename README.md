@@ -598,6 +598,12 @@ It is in all four languages, like the page around it, the tours and the front pa
   itself (door, another room, hallway).
 - **Boxes on their own:** the setup's *+ Boxes* card makes a storage of kind `boxes`: boxes of 6 and loose bottles
   in one room, side by side in the front view, on the plan and in 3D like a rack's.
+- **Tabs are rooms:** a rack, a cellar or boxes is a place with a tab; a fridge standing in it is listed under that
+  tab (↳, its own count), not beside it, and the tab's line says what is in the room (*Rack · Boxes · Fridge*) and
+  counts all of it. A fridge that stands nowhere keeps a tab of its own. A room's plan stands a fridge in it with
+  *+ Add › Wine fridge* (a new one, or one not in a room yet), and setup's fridge card asks *Stands in* (a rack,
+  boxes or cellar card above it, or a place there already); the preset *A room with a fridge, a rack and boxes*
+  makes one. A rack's or boxes' one room has the place's name: renaming either renames both.
 - **A fridge in a room, in 3D:** a fridge that stands in a room has that room as its Plan and its 3D (the fridge
   selected, the camera flown to it); its shelves and bottles show behind the glass door. Open on it goes to its own
   shelves in Front view. Names the planner gave in English (Rack, Upper zone, Box 2, the sample's) show in the page's
