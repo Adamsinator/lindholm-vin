@@ -687,5 +687,6 @@ STORAGE_I18N.fr = {
 "New: {0}": "Nouveau : {0}",
 "Stands in": "Se trouve dans",
 "{0}, not in a room yet": "{0}, dans aucune pièce pour l’instant",
-"Tap it under the room’s tab for its shelves and bottles.": "Touchez-la sous l’onglet de la pièce pour voir ses clayettes et ses bouteilles."
+"Tap it under the room’s tab for its shelves and bottles.": "Touchez-la sous l’onglet de la pièce pour voir ses clayettes et ses bouteilles.",
+"Racks": "Casiers"
 };
