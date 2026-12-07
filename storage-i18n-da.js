@@ -687,5 +687,6 @@ STORAGE_I18N.da = {
 "New: {0}": "Ny: {0}",
 "Stands in": "Står i",
 "{0}, not in a room yet": "{0}, står ikke i et rum endnu",
-"Tap it under the room’s tab for its shelves and bottles.": "Tryk på det under rummets fane for at se dets hylder og flasker."
+"Tap it under the room’s tab for its shelves and bottles.": "Tryk på det under rummets fane for at se dets hylder og flasker.",
+"Racks": "Reoler"
 };

@@ -199,7 +199,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await p.evaluate(() => I18N.setLang("da")); await p.waitForTimeout(300);
     check("…in Danish too", /Se, hvor hver flaske står/.test(await p.textContent("#storeband h2")));
     await p.goto(BASE + "storage-demo.html"); await p.waitForTimeout(800);
-    const demo = await p.evaluate(() => { const r = document.getElementById("planner").shadowRoot; return r && r.querySelectorAll("#tabs [data-act=tab]").length; });
+    const demo = await p.evaluate(() => { const r = document.getElementById("planner").shadowRoot; return r && r.querySelectorAll("#tabs [data-act=room]").length; });
     check("storage-demo.html: the sample cellar with its four storages", demo === 4, demo);
     await p.locator("#planner").locator('[data-act=view][data-v="3d"]').click(); await p.waitForTimeout(2500);
     check("…its 3D view draws (three.js from vendor/)", await p.evaluate(() => !!document.getElementById("planner").shadowRoot.querySelector("#s3d canvas")));
@@ -280,7 +280,10 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     const tr2 = await ev(() => document.getElementById("planner").shadowRoot.querySelector('.pi[data-pz^="F"]').getAttribute("transform"));
     check("…and the bar turns it", tr2 && tr2 !== cab.tr, tr2);
     const fid = await ev(() => document.getElementById("planner").shadowRoot.querySelector('.pi[data-pz^="F"]').dataset.pz.slice(1));
-    await R("[data-act=view][data-v='3d']").click(); await p.waitForTimeout(300); await R(`#tabs [data-act=tab][data-id="${fid}"]`).click(); await p.waitForTimeout(1500);
+    await R(`#tabs .tab.sub[data-id="${fid}"]`).click(); await p.waitForTimeout(300);
+    const sh = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on b").textContent, front: !r.querySelector("#s2d").hidden && r.querySelectorAll("#s2d .shf, #s2d .g").length > 0 }; });
+    check("the fridge's sub-tab under its room opens its shelves, in Front view", /^Wine fridge/.test(sh.tab) && sh.front, JSON.stringify(sh));
+    await R("[data-act=view][data-v='3d']").click(); await p.waitForTimeout(1500);
     const v3 = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tab: r.querySelector(".tab.on b").textContent, s3: !r.querySelector("#s3d").hidden, open: !!r.querySelector('[data-act=tab][data-front]') }; });
     check("the fridge's own 3D is its room's: Kitchen rack in 3D, the fridge selected", v3.tab === "Kitchen rack" && v3.s3 && v3.open, JSON.stringify(v3));
     const g3 = await ev(() => STORAGE.mount(document.getElementById("planner"), { demo: true }).bottles3()); // the planner already there
@@ -292,13 +295,13 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(250);
     const tabOn = () => ev(() => document.getElementById("planner").shadowRoot.querySelector(".tab.on b").textContent);
     const grp = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = [...r.querySelectorAll("#tabs .tgrp")].find(x => /Kitchen rack/.test(x.textContent)); return g && { subs: [...g.querySelectorAll(".tab.sub b")].map(b => b.textContent), main: g.querySelector(".tab:not(.sub) small").textContent, alone: [...r.querySelectorAll("#tabs > .tab b")].map(b => b.textContent) }; });
-    check("a tab is a room: the fridge standing in Kitchen rack is listed under its tab, not beside it", grp && grp.subs.length === 1 && /^Wine fridge/.test(grp.subs[0]) && /Fridge/.test(grp.main) && !grp.alone.includes(grp.subs[0]), JSON.stringify(grp));
-    await R(`#tabs .tab.sub[data-id="${fid}"]`).click(); await p.waitForTimeout(300);
+    check("a tab is a room: what stands in Kitchen rack — its rack and the fridge — are sub-tabs under it, not beside it", grp && grp.subs.length === 2 && grp.subs[0] === "Rack" && /^Wine fridge/.test(grp.subs[1]) && /Fridge/.test(grp.main) && !grp.alone.includes(grp.subs[1]), JSON.stringify(grp));
+    await R(`#tabs .tab.sub[data-id="${fid}"]`).click(); await p.waitForTimeout(300); await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(300);
     const fr = await tabOn();
     check("Plan on the fridge under the room's tab: its room's plan, the fridge selected", fr === "Kitchen rack" && await R(".pturn").count() === 1, fr);
     await R(".addm summary").click(); await p.waitForTimeout(100);
     const nf = await R("[data-act=addfridge]").count(); await R("[data-act=addfridge]").first().click(); await p.waitForTimeout(300);
-    const g2 = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = [...r.querySelectorAll("#tabs .tgrp")].find(x => /Kitchen rack/.test(x.textContent)); return { subs: g ? g.querySelectorAll(".tab.sub").length : 0, cabs: r.querySelectorAll('.pi[data-pz^="F"]').length }; });
+    const g2 = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = [...r.querySelectorAll("#tabs .tgrp")].find(x => /Kitchen rack/.test(x.textContent)); return { subs: g ? g.querySelectorAll(".tab.sub[data-act=tab]").length : 0, cabs: r.querySelectorAll('.pi[data-pz^="F"]').length }; });
     check("+ Add › Wine fridge on a room's plan stands a new fridge in that room, under its tab", nf >= 1 && g2.subs === 2 && g2.cabs === 2, JSON.stringify({ nf, g2 }));
     await R("#undoBtn").click(); await p.waitForTimeout(300);
     await R("[data-act=wizard]").first().click(); await p.waitForTimeout(150);
@@ -306,8 +309,17 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R(`[data-act=preset][data-i="${pi}"]`).click(); await p.waitForTimeout(150);
     const sel = await ev(() => { const o = document.getElementById("planner").shadowRoot.querySelector("[data-wf=in]"); return o && o.options[o.selectedIndex].text; });
     await R("[data-act=wizgo]").click(); await p.waitForTimeout(400);
-    const lr = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = [...r.querySelectorAll("#tabs .tgrp")].find(x => /Living room/.test(x.textContent)); return g && { on: g.classList.contains("in"), subs: g.querySelectorAll(".tab.sub").length }; });
-    check("setup: a fridge card asks where it Stands in; the room preset makes one Living room tab with its fridge under it", pi >= 0 && sel === "Living room" && lr && lr.on && lr.subs === 1, JSON.stringify({ pi, sel, lr }));
+    const lr = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = [...r.querySelectorAll("#tabs .tgrp")].find(x => /Living room/.test(x.textContent)); return g && { on: g.classList.contains("in"), subs: g.querySelectorAll(".tab.sub[data-act=tab]").length, kinds: [...g.querySelectorAll(".tab.sub[data-act=grp] b")].map(b => b.textContent).join(",") }; });
+    check("setup: a fridge card asks where it Stands in; the room preset makes one Living room tab with its fridge under it", pi >= 0 && sel === "Living room" && lr && lr.on && lr.subs === 1 && lr.kinds === "Rack,Boxes", JSON.stringify({ pi, sel, lr }));
+    const kinds = async () => ev(() => { const r = document.getElementById("planner").shadowRoot; return { racks: r.querySelectorAll("#s2d .g[data-z]").length, boxes: r.querySelectorAll("#s2d .boxcard, #s2d [data-zone] .g.nolbl").length, heads: [...r.querySelectorAll("#s2d .zh")].map(h => h.innerText.split("\n")[0]).join(","), on: [...r.querySelectorAll("#tabs .tab.on b")].map(b => b.textContent).join(",") }; });
+    await R("[data-act=view][data-v='2d']").click(); await p.waitForTimeout(300);
+    const whole = await kinds();
+    await R('.tab.sub[data-act=grp][data-g=box]').click(); await p.waitForTimeout(300);
+    const onlyBx = await kinds();
+    check("…its Boxes sub-tab shows only the boxes, in Front view", onlyBx.on === "Boxes" && !/Rack/.test(onlyBx.heads) && /Box/.test(onlyBx.heads) && whole.heads.split(",").length > onlyBx.heads.split(",").length, JSON.stringify({ whole, onlyBx }));
+    await R('.tgrp.in > .tab[data-act=room]').click(); await p.waitForTimeout(300);
+    check("…and the room's own tab shows everything in the room again", (await kinds()).heads === whole.heads, JSON.stringify(await kinds()));
+    await R("[data-act=view][data-v=plan]").click(); await p.waitForTimeout(300);
     await R("#undoBtn").click(); await p.waitForTimeout(300);
     const pcs = await R(".pi").count();
     check("the plan's one + Add menu holds storage and the room; the view bar has no extra add buttons", (await R(".addm [data-act=adddoor]").count()) === 1 && (await R("[data-act=boxform]").count()) === (await R(".addm [data-act=boxform]").count()));
@@ -356,7 +368,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     const s2 = await side();
     check("…a bottle tapped: the sheet opens on Details", s2.st === "half" && s2.tab === "detail" && await R("#detail [data-act=out]").isVisible(), JSON.stringify(s2));
     await R("#detail [data-act=close]").click().catch(() => {}); await R(".stab[data-v=detail]").click(); await p.waitForTimeout(350);
-    await R("#tabs [data-act=tab]").nth(2).click(); await R("[data-act=view][data-v='3d']").click(); await p.waitForTimeout(2500);
+    await R("#tabs [data-act=room]").nth(2).click(); await R("[data-act=view][data-v='3d']").click(); await p.waitForTimeout(2500);
     const cam = () => ev(() => STORAGE.mount(document.getElementById("planner")).cam3());
     const cdp = await ctx.newCDPSession(p), bx = await R("#s3d .cv canvas").boundingBox(), cx = bx.x + bx.width / 2, cy = bx.y + bx.height / 2;
     const touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
