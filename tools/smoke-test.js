@@ -169,7 +169,11 @@ const overflow=async(p,where)=>{ const o=await p.evaluate(()=>document.documentE
   // through the page, not clicks: on a phone the panel is a sheet, and these lie below its fold
   if(await p.$('#edOpen')){ await cd(()=>$('edOpen').click()); await p.waitForSelector('#edForm',{timeout:5000}).catch(()=>{});
     await cd(()=>{ $('edP').value='Domaine Leroy'; $('edHa').value='0.1'; $('edN').value='smoke'; $('edForm').requestSubmit(); });
-    await p.waitForFunction(()=>/Domaine Leroy/.test(document.getElementById('side').textContent) && !document.getElementById('edForm'),null,{timeout:10000}).catch(()=>note(tag,'edit did not apply')); }
+    await p.waitForFunction(()=>/Domaine Leroy/.test(document.getElementById('side').textContent) && !document.getElementById('edForm'),null,{timeout:10000}).catch(async()=>{
+      // what the page showed instead, so a failure in CI says why: the form's own message, whether it's still open, and the side panel's start
+      const why = await p.evaluate(()=>({ msg:(document.getElementById('edMsg')||{}).textContent||'', form:!!document.getElementById('edForm'),
+        side:(document.getElementById('side').textContent||'').replace(/\s+/g,' ').slice(0,160) })).catch(e=>({ err:e.message }));
+      note(tag,'edit did not apply '+JSON.stringify(why)); }); }
   else note(tag,'no edit button while logged in');
   // logout returns to the front page, opened in a fresh tab, as a member coming back would. Navigating the atlas tab
   // itself, after the hundreds of panels above, now and then froze its renderer for 30 s in CI (Nov 22, Dec 5, Dec 6:
