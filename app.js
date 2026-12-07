@@ -1605,7 +1605,7 @@ async function loadData(quiet){
     if(!$("pageStorage").hidden) openStorage(); // opened at #storage: it waited for the cellar
     else stgPeek(); // where the wines are in Storage, for the list
     if(!VINT_W && VINT_CELLAR.length) drawVintages(VINT_CELLAR); // drawn while hidden (no width yet): again, for the width it has now
-    if(!window.CELLAR_QOL) loadJS("cellar-qol.js?v=18").catch(()=>{}); // the conveniences: swipes, keys, several wines at once
+    if(!window.CELLAR_QOL) loadJS("cellar-qol.js?v=19").catch(()=>{}); // the conveniences: swipes, keys, several wines at once
     if(/^test/i.test(cfg.user||"") && !window.TESTKIT) loadJS("testkit.js?v=2").then(()=>TESTKIT.mount()).catch(()=>{}); // test data
     loadJournalSilently(); refreshDeleted(); checkOwner(); takePrefill();
     if(location.hash === "#tour"){ history.replaceState(null, "", location.pathname + location.search); startTour(); } // the help page's link // checkOwner asks "me", which says if the feed is on
@@ -2250,7 +2250,12 @@ const SOMM = {ready:null};
 // it's on screen; whatever uses them waits for them first
 const TOOLS_JS = ["tidy.js?v=3", "tidy-ui.js?v=2", "import.js?v=9", "import-ui.js?v=1", "export.js?v=3"]; let TOOLS_LOAD = null;
 function needTools(){ return window.TIDY && window.TIDY_UI && window.IMPORT && window.IMPORT_UI && window.EXPORT ? Promise.resolve() : TOOLS_LOAD || (TOOLS_LOAD = Promise.all(TOOLS_JS.map(loadJS)).catch(e => { TOOLS_LOAD = null; throw e; })); }
-function loadJS(src){ return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("load " + src)); document.head.appendChild(s); }); }
+// each file once: a second call while the first is still on its way gets the same promise, so a script that wraps a
+// function (cellar-qol.js wraps renderOverview) can't run twice; a failed load is forgotten so it can be tried again
+const JS_LOADS = new Map();
+function loadJS(src){ if(JS_LOADS.has(src)) return JS_LOADS.get(src);
+  const pr = new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { JS_LOADS.delete(src); s.remove(); no(new Error("load " + src)); }; document.head.appendChild(s); });
+  JS_LOADS.set(src, pr); return pr; }
 // only what isn't there yet (the atlas texts follow the language picker)
 function sommLoad(){
   const lang = (window.I18N && I18N.lang) || "en";
