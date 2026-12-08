@@ -705,4 +705,12 @@ STORAGE_I18N.fr = {
 "The planner moves on to the next free place, and from the end of a rack or shelf on to the next one, so you can walk your storage bottle by bottle. An empty hole: Empty here, skip. The same wine again: with the search empty it is first, so Enter places it. Untick “Then go on to the next free place” to stop after each.": "Le planificateur passe à la place libre suivante, et de la fin d’un casier ou d’une étagère au suivant, pour parcourir votre rangement bouteille par bouteille. Un trou vide : Vide ici, passer. Le même vin encore : recherche vide, il est en tête, Entrée le place. Décochez « Puis passer à la place libre suivante » pour vous arrêter après chacune.",
 "Your {0} bottles not placed yet": "Vos {0} bouteilles pas encore placées",
 "{0} of {1} bottles placed": "{0} bouteilles placées sur {1}",
+"shelf {0}, somewhere behind": "clayette {0}, quelque part derrière",
+"Behind, order not known": "Derrière, ordre inconnu",
+"Can’t see behind without taking bottles out? Order not known on shelf {0}": "Impossible de voir derrière sans sortir de bouteilles ? Ordre inconnu sur la clayette {0}",
+"Name what lies behind on shelf {0} in any order. Find shows them as shelf {0}, somewhere behind.": "Indiquez ce qui se trouve derrière sur la clayette {0}, dans n’importe quel ordre. Chercher les montre comme clayette {0}, quelque part derrière.",
+"Then you just name what lies behind, in any order.": "Vous indiquez alors simplement ce qui se trouve derrière, dans n’importe quel ordre.",
+"Shelf {0}: order behind not known": "Clayette {0} : ordre derrière inconnu",
+"Shelf {0}: order behind known": "Clayette {0} : ordre derrière connu",
+"Can’t see the row behind without taking the front out? Tap a free place behind and tick Order not known: name what lies behind on that shelf in any order, and Find shows those bottles as somewhere behind on it. Placing goes along the front row first, then the row behind.": "Impossible de voir la rangée arrière sans sortir celle de devant ? Touchez une place libre derrière et cochez Ordre inconnu : indiquez dans n’importe quel ordre ce qui se trouve derrière sur la clayette, et Chercher montre ces bouteilles comme quelque part derrière. Le placement suit d’abord la rangée avant, puis celle de derrière.",
 };

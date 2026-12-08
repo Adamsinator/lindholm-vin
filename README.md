@@ -592,6 +592,10 @@ It is in all four languages, like the page around it, the tours and the front pa
   with the search empty, the wine just placed is first as *Same again* (Enter places it), for six of the same in a
   row; a line under it counts *143 of 250 bottles placed*. *Place them for me* still places everything at once
   (quick, but not where the bottles really lie).
+- **Rows behind in a fridge:** placing walks a deep shelf as you see it, the front row left to right, then the row
+  behind. When the row behind can't be seen without taking the front out, a free place behind offers *Order not known
+  on shelf N*: you name what lies behind in any order, the row is outlined with a ?, and Find calls those bottles
+  *shelf N, somewhere behind* (kept per shelf in the layout as `ro`; Undo takes it back).
 - **Sizes:** each section's header has *Size* (rows, columns, shelves, bottles per shelf, bottles deep, what a hole
   holds); *Customize* changes everything at once. A fridge shelf can be up to 4 bottles deep, the rows behind straight
   or *staggered* (half a bottle over, as most fridges stack them), drawn back row first and named "behind" / "row 3
