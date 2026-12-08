@@ -395,9 +395,7 @@ function zoomAt(f, cx, cy, ms) {
   const v = zoomBox(st.view[2] * f, cx, cy); if (ms) flyTo(v, ms); else setView(v, true);
 }
 const toSvg = e => { const r = mapRect(), [x, y, w, h] = st.view; return [x + (e.clientX - r.left) / r.width * w, y + (e.clientY - r.top) / r.height * h]; };
-// a mouse wheel's notch is ~100; a trackpad pinch arrives as small ctrl+wheel steps, so those count for more.
-// A trackpad's two-finger scroll moves the map, as in Apple Maps (Chrome and Safari give a trackpad's wheelDeltaY as
-// −3 × deltaY, a mouse's in notches of 120; any sideways scroll is a trackpad's too)
+// a wheel notch is ~100, a trackpad pinch small ctrl+wheel steps; a trackpad's scroll (wheelDeltaY = −3 × deltaY) pans
 let wheelT = 0;
 const padScroll = e => !e.ctrlKey && e.deltaMode === 0 && (e.wheelDeltaY ? Math.abs(e.wheelDeltaY + 3 * e.deltaY) < 1.5 : e.deltaX !== 0);
 svg.addEventListener("wheel", e => { if (!st.view) return; e.preventDefault(); stopGlide(); cancelAnimationFrame(flyRaf);
@@ -407,7 +405,7 @@ svg.addEventListener("wheel", e => { if (!st.view) return; e.preventDefault(); s
   const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; zoomAt(Math.exp(Math.max(-1, Math.min(1, dy * (e.ctrlKey ? .01 : .0016)))), cx, cy); }, { passive: false });
 /* touch and mouse, as on a phone map: a drag pans and a flick glides on, slowing; a pinch zooms and pans together,
    keeping the point between the fingers under them; lifting one finger carries on as a pan without a jump; a double-tap
-   or double-click zooms in there, a tap with two fingers zooms out; with a mouse, Option (Alt) and a drag turns it */
+   or double-click zooms in, a two-finger tap out; Option (Alt) and a drag turns it */
 const ptrs = new Map(); let moved = 0, pinch = null, pan = null, trail = [], glideRaf = 0, lastTap = null, tz = null, tapT = 0, rdrag = null;
 function stopGlide() { cancelAnimationFrame(glideRaf); glideRaf = 0; }
 const startPan = (x, y) => { pan = { x, y, v: st.view.slice() }; trail = [[performance.now(), x, y]]; };
@@ -421,7 +419,7 @@ svg.addEventListener("pointerdown", e => { stopGlide(); cancelAnimationFrame(fly
   tz = ptrs.size === 1 && e.pointerType === "touch" && lastTap && performance.now() - lastTap[0] < 320 && Math.hypot(e.clientX - lastTap[1], e.clientY - lastTap[2]) < 32
     ? { y: e.clientY, sx: e.clientX, sy: e.clientY, w: st.view[2], c: toSvg(e), used: false } : null;
   if (tz || ptrs.size > 1) clearTimeout(tapT); // the first tap was the start of a zoom
-  if (ptrs.size > 1) moved = Math.max(moved, 6); // two fingers down: whatever follows isn't a tap on a vineyard
+  if (ptrs.size > 1) moved = Math.max(moved, 6); // then no tap
   if (ptrs.size === 1 && e.pointerType === "mouse" && e.altKey && st.pack) { rdrag = { x: e.clientX, a0: ROT.a, turn: 0 }; pan = null; return; }
   if (ptrs.size === 1) startPan(e.clientX, e.clientY); else if (ptrs.size === 2) startPinch(); });
 svg.addEventListener("pointermove", e => {
@@ -456,7 +454,7 @@ function glideFrom(vx, vy) { const r = mapRect(); let last = performance.now();
   glideRaf = requestAnimationFrame(step); }
 const up = e => { const had = ptrs.size; ptrs.delete(e.pointerId);
   if (rdrag && !ptrs.size) { const r = rdrag; rdrag = null; applyRot(ROT.a); if (Math.abs(r.turn) > 1) rotateTo(Math.round((r.a0 + r.turn) / 5) * 5); }
-  // two fingers down and up again quickly, hardly moved: zoom out about them
+  // a two-finger tap zooms out
   const tap2 = had === 2 && pinch && !pinch.turning && performance.now() - pinch.t0 < 300 && pinch.mv < 12;
   if (had === 2 && ptrs.size === 1 && st.view && !tap2) { const [x, y] = [...ptrs.values()][0]; startPan(x, y); } // one finger left: pan on from here
   if (ptrs.size < 2 && pinch) { if (pinch.turning) { const p = pinch; applyRot(ROT.a); rotateTo(Math.round((p.a0 + p.turn) / 5) * 5); }
@@ -478,14 +476,13 @@ svg.addEventListener("pointerup", e => { const tgt = document.elementFromPoint(e
   if (PROF.on) { profClick(unrotP(toSvg(e))); return; }
   const q = tgt && tgt.closest && tgt.closest(".pt"), c = tgt && tgt.closest && tgt.closest(".cl, .hit, .vd"), at = unrotP(toSvg(e));
   // a finger's tap waits a moment: a second one makes it a zoom, not a vineyard whose sheet covers half the map
-  const vl = villageAt(e.clientX, e.clientY); // a village's name on the map: the village, as a town's name in a maps app
+  const vl = villageAt(e.clientX, e.clientY);
   const pick = () => { if (vl) return void ATLAS_CD.selectVillage(vl, true);
     if (!q && !c && window.ATLAS_LDUI && st.region && st.region.ld) { const i = ATLAS_LDUI.at(at); if (i >= 0) return ATLAS_LDUI.pick(i); } // a lieu-dit outside the climats
     select(q ? q.dataset.pt : c ? c.dataset.id : null); };
   clearTimeout(tapT); if (touch) tapT = setTimeout(pick, 250); else pick(); });
 svg.addEventListener("pointercancel", e => { tz = null; up(e); });
-// the village whose name (the Côte d'Or's village labels, or a town's name on the map) is under this point: its own name,
-// or one of its communes'
+// the village whose name on the map is under this point
 function villageAt(px, py) {
   if (!st.pack || !st.pack.villages || !window.ATLAS_CD) return null;
   for (const t of svg.querySelectorAll("text.vn, text.tn")) { if (t.classList.contains("tn") && t._k === "w") continue; // a winery's name isn't a village
@@ -500,8 +497,7 @@ function villageAt(px, py) {
 let lastPtr = "";
 svg.addEventListener("pointerdown", e => { lastPtr = e.pointerType; }, true);
 svg.addEventListener("dblclick", e => { if (!st.pack || PROF.on) return; e.preventDefault(); if (lastPtr === "touch") return; const [cx, cy] = toSvg(e); zoomAt(.5, cx, cy, 260); });
-// Safari's own page pinch would fight the map's. On a Mac its trackpad's twist comes only as these (no pointers down):
-// turning the map, as the two-finger twist on a phone does
+// Safari's own page pinch would fight the map's; a Mac trackpad's twist (no pointers down) turns the map
 let gRot = null;
 svg.addEventListener("gesturestart", e => { e.preventDefault(); gRot = !ptrs.size && lastPtr !== "touch" && st.pack ? { a0: ROT.a, turn: 0, on: false } : null; });
 svg.addEventListener("gesturechange", e => { e.preventDefault(); if (!gRot || typeof e.rotation !== "number") return;
@@ -1276,13 +1272,13 @@ function sFind(q) {
   if (st.pack) st.pack.climats.filter(c => !c.unnamed).concat(pts()).forEach(c => out.push([shown(c), here, c.id, c.c === "PT" || !c.g ? c.cls : c.c, c.c === "EL" ? c.n : c.app || "", null, c.aka || []]));
   // the region's owners (the Côte d'Or) and lieux-dits, when it has them: "p:<key>" shows one owner's holdings, "l:<i>" a lieu-dit
   if (st.pack && st.pack.producers && st.region.ui) Object.entries(st.pack.producers).forEach(([k, n]) => { if (!k.startsWith("x_") && st.pack.climats.some(c => holds(c, k))) out.push([n, here, "p:" + k, "owner", "", null, []]); });
-  // its villages (the Côte d'Or's 22, some of them two or three communes): "v:<id>" opens the village
+  // villages: "v:<id>"
   if (st.pack && st.pack.villages && window.ATLAS_CD) st.pack.villages.forEach(v => out.push([v.n, here, "v:" + v.id, "V", "", null, v.n.split(" · ")]));
-  // lieux-dits (fetched when the box is first used): one the climats already list in the same commune isn't repeated
+  // lieux-dits, not those the climats list in the same commune
   if (window.ATLAS_LDUI && ATLAS_LDUI.loaded() && st.region.ld) { const D = ATLAS_LD[st.region.id], com = D.meta.communes || {}, seen = new Set(out.map(e => norm(e[0]) + "|" + norm(e[4])));
     D.ld.forEach((l, i) => { const c = com[l[0]] || ""; if (!seen.has(norm(l[1]) + "|" + norm(c))) out.push([l[1], here, "l:" + i, "ld", c, null, []]); }); }
   (window.ATLAS_INDEX || []).forEach(e0 => { const e = e0[1] === "burgundy" ? [e0[0], "cotedor", ...e0.slice(2)] : e0; if (e[1] !== here || e[5]) out.push(e); }); // an MGA has a page of its own: listed in its own region too
-  // the name (or another of its names) as typed; else every word somewhere in the name and its commune ("enseigneres puligny")
+  // as typed, else every word in the name or commune
   const words = k.split(" ").filter(w => w.length > 1);
   const score = e => { const names = [e[0], ...(Array.isArray(e[e.length - 1]) ? e[e.length - 1] : [])].map(norm);
     let best = Math.min(...names.map(n => n.startsWith(" " + k) ? 0 : n.includes(" " + k) ? 1 : n.includes(k) ? 2 : 9));
@@ -1307,7 +1303,7 @@ function sGo(e) {
   if (e[1] === "burgundy") return void (location.hash = "#r=cotedor&c=" + encodeURIComponent(e[2])); // the search index's older name for it
   if (REGIONS.some(r => r.id === e[1])) return void (location.hash = "#r=" + e[1] + "&c=" + encodeURIComponent(e[2]));
 }
-// the region's lieux-dits come with the box too (they're otherwise fetched only when zoomed in), so they can be found by name
+// the lieux-dits are fetched with the box, to be found by name
 sBox.addEventListener("focus", () => { const again = () => { if (document.activeElement === sBox) sRender(); }; loadIndex().then(again);
   if (sLdWait()) ATLAS_LDUI.want().then(() => { if (window.ATLAS_LDUI) ATLAS_LDUI.lod(); again(); }); });
 sBox.addEventListener("input", sRender);
