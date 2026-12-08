@@ -134,6 +134,42 @@ check("the pack was made after its sources last changed (else: node tools/cotedo
   check("…and a lieu-dit (Les Loächausses), with its commune", sl.some(x => /Loächausses/.test(x) && /Flagey|Vosne/.test(x) && /Lieu-dit/.test(x)), sl.join(" | "));
   await p.press("#fSearch", "Enter"); await p.waitForTimeout(600);
   check("…which opens it on the map", await p.evaluate(() => st.ld != null) && /Lieu-dit/.test(await p.textContent("#side")));
+  // a fresh page, nothing zoomed in yet: the lieux-dits come with the search box, villages are found, two words narrow it
+  {
+    const q = await b.newPage({ viewport: { width: 1280, height: 860 } }); q.on("pageerror", x => errs.push("search: " + x.message));
+    await q.goto(BASE + "atlas.html#r=cotedor"); await q.waitForFunction(() => typeof st === "object" && st.region && st.region.id === "cotedor" && st.view, null, { timeout: 30000 });
+    const find = async t => { await q.fill("#fSearch", ""); await q.focus("#fSearch"); await q.fill("#fSearch", t); await q.waitForFunction(() => !document.querySelector("#gRes li.none") || !/Searching/.test(document.querySelector("#gRes").textContent), null, { timeout: 20000 }).catch(() => {}); await q.waitForTimeout(200); return q.$$eval("#gRes li", ls => ls.map(l => l.textContent)); };
+    let h = await find("enseign");
+    check("search on a fresh page finds a lieu-dit not yet drawn (Les Enseignères, Puligny-Montrachet)", /Les Enseignères/.test(h[0] || "") && /Lieu-dit/.test(h[0]) && /Puligny-Montrachet/.test(h[0]), h.join(" | "));
+    h = await find("puligny");
+    check("…and a village (Puligny-Montrachet), first", /^Puligny-Montrachet/.test(h[0] || "") && /Village/.test(h[0]), h.join(" | "));
+    await q.press("#fSearch", "Enter"); await q.waitForTimeout(600);
+    check("…which opens the village", await q.evaluate(() => st.vsel === "puligny") && /Puligny-Montrachet/.test(await q.textContent("#side")), await q.evaluate(() => location.hash));
+    h = await find("enseigneres puligny");
+    check("…two words, name and commune, narrow it to the one", h.length === 1 && /Les Enseignères/.test(h[0]), h.join(" | "));
+    h = await find("pucelles");
+    check("…a lieu-dit the climats already list in its commune isn't listed twice", h.filter(x => /^Les Pucelles/.test(x) && /Puligny/.test(x)).length === 1, h.join(" | "));
+    h = await find("zzqx");
+    check("…nothing found says what it looked for", /vineyard, lieu-dit or village/.test(h.join(" ")), h.join(" | "));
+    // a village's name on the map opens the village
+    await q.evaluate(() => { document.body.classList.remove("side-open"); fit(st.home); }); await q.waitForTimeout(800);
+    const lb = await q.evaluate(() => { const t = [...document.querySelectorAll("#map text.vn")].find(t => t.textContent === "Meursault" && getComputedStyle(t).display !== "none"); if (!t) return null; const r = t.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    if (lb) { await q.mouse.click(lb[0], lb[1]); await q.waitForTimeout(700); }
+    check("a village's name on the map opens the village (Meursault)", !!lb && await q.evaluate(() => st.vsel === "meursault"), JSON.stringify(lb));
+    // a trackpad: two fingers scroll the map, a pinch (ctrl + wheel) and a mouse wheel zoom
+    const wheel = o => q.evaluate(o => { const s = document.getElementById("map"), r = s.getBoundingClientRect(), e = new WheelEvent("wheel", { deltaX: o.dx || 0, deltaY: o.dy || 0, ctrlKey: !!o.ctrl, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }); if (o.wdy != null) Object.defineProperty(e, "wheelDeltaY", { value: o.wdy }); s.dispatchEvent(e); }, o);
+    let v0 = await q.evaluate(() => st.view.slice()); await wheel({ dy: 30, wdy: -90 }); await q.waitForTimeout(300); let v1 = await q.evaluate(() => st.view.slice());
+    check("a trackpad's two-finger scroll moves the map, same zoom", v1[2] === v0[2] && v1[1] > v0[1], JSON.stringify([v0, v1]));
+    v0 = v1; await wheel({ dy: 100, wdy: -120 }); await q.waitForTimeout(300); v1 = await q.evaluate(() => st.view.slice());
+    check("…a mouse wheel's notch zooms out", v1[2] > v0[2] * 1.05, JSON.stringify([v0[2], v1[2]]));
+    v0 = v1; await wheel({ dy: -8, ctrl: true }); await q.waitForTimeout(300); v1 = await q.evaluate(() => st.view.slice());
+    check("…and a trackpad pinch zooms in", v1[2] < v0[2] * .97, JSON.stringify([v0[2], v1[2]]));
+    // Option (Alt) and a drag turns the map
+    await q.evaluate(() => { rotateTo(0); }); const r = await q.evaluate(() => { const b = document.getElementById("map").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    await q.keyboard.down("Alt"); await q.mouse.move(r[0], r[1]); await q.mouse.down(); for (let i = 1; i <= 8; i++) await q.mouse.move(r[0] + i * 10, r[1]); await q.mouse.up(); await q.keyboard.up("Alt"); await q.waitForTimeout(300);
+    check("Option (Alt) and a drag turns the map (80 px: about 30°)", Math.abs(await q.evaluate(() => ROT.a) - 30) <= 5, String(await q.evaluate(() => ROT.a)));
+    await q.evaluate(() => { rotateTo(0); try { localStorage.removeItem("atlasRot"); } catch (e) {} }); await q.close();
+  }
   await p.click("#back").catch(() => {});
   await p.keyboard.press("]"); await p.waitForTimeout(300);
   check("the map turns here too", await p.evaluate(() => ROT.a === 15));

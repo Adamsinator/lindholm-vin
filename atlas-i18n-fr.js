@@ -88,5 +88,8 @@ Object.assign(window.I18N_DICT.fr, {
   "Vines © ARTEA, Regione Toscana, CC BY": "Vignes © ARTEA, Regione Toscana, CC BY",
   "Partly in its wine's zone": "En partie dans la zone de son vin",
   "Back": "Retour",
-  "Loading the map of {0}…": "Chargement de la carte : {0}…"
+  "Loading the map of {0}…": "Chargement de la carte : {0}…",
+  "Find a vineyard, lieu-dit or village…": "Trouver un climat, un lieu-dit ou un village…",
+  "Find a vineyard, lieu-dit or village": "Trouver un climat, un lieu-dit ou un village",
+  "Nothing by that name: a vineyard, lieu-dit or village.": "Rien de ce nom : ni climat, ni lieu-dit, ni village."
 });

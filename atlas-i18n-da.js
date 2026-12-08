@@ -88,5 +88,8 @@ Object.assign(window.I18N_DICT.da, {
   "Vines © ARTEA, Regione Toscana, CC BY": "Vinmarker © ARTEA, Regione Toscana, CC BY",
   "Partly in its wine's zone": "Delvis i vinens zone",
   "Back": "Tilbage",
-  "Loading the map of {0}…": "Henter kortet over {0}…"
+  "Loading the map of {0}…": "Henter kortet over {0}…",
+  "Find a vineyard, lieu-dit or village…": "Find en mark, et lieu-dit eller en landsby…",
+  "Find a vineyard, lieu-dit or village": "Find en mark, et lieu-dit eller en landsby",
+  "Nothing by that name: a vineyard, lieu-dit or village.": "Intet med det navn: ingen mark, intet lieu-dit eller landsby."
 });
