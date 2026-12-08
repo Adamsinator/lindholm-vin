@@ -1,6 +1,6 @@
 // Browser test of the atlas by touch on a phone (atlas.js's pointer handling), with real touch events (CDP):
 //   • a pinch zooms, and a hand turning a little as it spreads doesn't turn the map; a deliberate twist does
-//   • one finger: a double tap zooms in (and opens nothing); a double tap held and dragged down zooms in, as phone maps do
+//   • one finger: a double tap zooms in (and opens nothing), a tap with two fingers zooms out; a double tap held and dragged down zooms in, as phone maps do
 //   • a single tap opens the vineyard after a moment, fitted above its sheet; the back gesture closes the sheet and stays
 //     on the map; the ‹ in the breadcrumb goes one level up: the region to its country, the country to Europe
 //   (cd .. && python3 -m http.server 8765) & node tools/atlas-touch-ui-test.js
@@ -28,6 +28,10 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   await p.evaluate(() => { rotateTo(0); fit(st.home); }); await p.waitForTimeout(600); await settle();
   w = await W(); await tap(120, 200); await p.waitForTimeout(120); await tap(120, 200); await p.waitForTimeout(600); await settle();
   check("a double tap zooms in 2×, and opens no vineyard on the way", Math.abs(w / await W() - 2) < .1 && await p.evaluate(() => !st.sel && !document.body.classList.contains("side-open")), (w / await W()).toFixed(2));
+  // a tap with two fingers zooms out 2× about them, as in Apple Maps, and opens nothing
+  w = await W(); await touch("touchStart", [[150, 400]]); await touch("touchStart", [[150, 400], [240, 430]]); await p.waitForTimeout(60);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [{ x: 240, y: 430, id: 1 }] }); await touch("touchEnd", []); await p.waitForTimeout(600); await settle();
+  check("a tap with two fingers zooms out 2×, and opens no vineyard", Math.abs(await W() / w - 2) < .1 && await p.evaluate(() => !st.sel && !document.body.classList.contains("side-open")), (await W() / w).toFixed(2));
   w = await W(); await tap(120, 200); await p.waitForTimeout(120); await touch("touchStart", [[120, 200]]);
   for (let i = 1; i <= 10; i++) { await touch("touchMove", [[120, 200 + i * 12]]); await p.waitForTimeout(16); } await touch("touchEnd", []); await p.waitForTimeout(500);
   check("…a double tap held and dragged down zooms in with one finger, and opens nothing", w / await W() > 1.8 && await p.evaluate(() => !st.sel), (w / await W()).toFixed(2));
