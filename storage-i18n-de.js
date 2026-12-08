@@ -705,4 +705,12 @@ STORAGE_I18N.de = {
 "The planner moves on to the next free place, and from the end of a rack or shelf on to the next one, so you can walk your storage bottle by bottle. An empty hole: Empty here, skip. The same wine again: with the search empty it is first, so Enter places it. Untick “Then go on to the next free place” to stop after each.": "Der Planer geht weiter zum nächsten freien Platz und vom Ende eines Regals oder Fachs weiter zum nächsten, so gehen Sie Ihr Lager Flasche für Flasche durch. Ein leeres Loch: Hier leer, überspringen. Derselbe Wein noch einmal: Bei leerer Suche steht er oben, Enter platziert ihn. Nehmen Sie das Häkchen bei „Dann zum nächsten freien Platz“ weg, um nach jeder anzuhalten.",
 "Your {0} bottles not placed yet": "Ihre {0} noch nicht platzierten Flaschen",
 "{0} of {1} bottles placed": "{0} von {1} Flaschen platziert",
+"shelf {0}, somewhere behind": "Boden {0}, irgendwo hinten",
+"Behind, order not known": "Hinten, Reihenfolge unbekannt",
+"Can’t see behind without taking bottles out? Order not known on shelf {0}": "Ohne Flaschen herauszunehmen nicht nach hinten zu sehen? Reihenfolge unbekannt auf Boden {0}",
+"Name what lies behind on shelf {0} in any order. Find shows them as shelf {0}, somewhere behind.": "Nennen Sie, was auf Boden {0} hinten liegt, in beliebiger Reihenfolge. Suchen zeigt sie als Boden {0}, irgendwo hinten.",
+"Then you just name what lies behind, in any order.": "Dann nennen Sie nur, was hinten liegt, in beliebiger Reihenfolge.",
+"Shelf {0}: order behind not known": "Boden {0}: Reihenfolge hinten unbekannt",
+"Shelf {0}: order behind known": "Boden {0}: Reihenfolge hinten bekannt",
+"Can’t see the row behind without taking the front out? Tap a free place behind and tick Order not known: name what lies behind on that shelf in any order, and Find shows those bottles as somewhere behind on it. Placing goes along the front row first, then the row behind.": "Die hintere Reihe ist nicht zu sehen, ohne die vordere herauszunehmen? Tippen Sie auf einen freien Platz hinten und haken Sie Reihenfolge unbekannt an: Nennen Sie in beliebiger Reihenfolge, was hinten auf dem Boden liegt, und Suchen zeigt diese Flaschen als irgendwo hinten darauf. Das Einräumen geht zuerst die vordere Reihe entlang, dann die hintere.",
 };

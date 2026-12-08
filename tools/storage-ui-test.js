@@ -288,6 +288,24 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("…in 3D the back row lies as in a real fridge: turned round, half a place over, its body beside the front necks (43.7 cm, not two bottle lengths)", nest[0].z === 0 && !nest[0].rev && nest[1].rev && nest[1].z === -0.437 && Math.abs(nest[1].x - nest[0].x - nest[0].cw / 2) < 1e-3 && nest[0].cw === 0.114 && nest[0].d < 0.5, JSON.stringify(nest));
     await R(".row.stg .sl").first().click(); await p.waitForTimeout(150);
     check("…a place behind is named so", /behind/.test(await R("#detail").innerText()), await R("#detail").innerText());
+    // placing walks a deep shelf as you'd see it: the front row left to right, then the row behind
+    const wk = await ev(() => { const r = document.getElementById("planner").shadowRoot, g = r.querySelector(".g.deep[data-z]"), m = STORAGE.mount(document.getElementById("planner"), { demo: true }), c = g.querySelector(".shf .row:not(.bk)").querySelectorAll(".sl").length; return { w: m.walk(g.dataset.z).slice(0, 2 * c + 1), c }; });
+    check("placing walks a deep shelf front row first, left to right, then the row behind, then the next shelf", wk.c > 1 && wk.w.slice(0, wk.c).every((x, j) => x === 2 * j) && wk.w.slice(wk.c, 2 * wk.c).every((x, j) => x === 2 * j + 1) && (wk.w.length === 2 * wk.c || wk.w[2 * wk.c] === 2 * wk.c), JSON.stringify(wk));
+    // a row behind that can't be seen: tick Order not known on a free place behind and name what lies there in any order
+    if (!(await R(".shf .row.bk .sl:not([data-f])").count())) { await R(".shf .row.bk .sl[data-f]").first().click(); await p.waitForTimeout(150); await R("#detail [data-act=out]").click(); await p.waitForTimeout(250); }
+    const bk = R(".shf .row.bk .sl:not([data-f])").first(), bz = await bk.getAttribute("data-z"), bi = await bk.getAttribute("data-i");
+    await bk.click(); await p.waitForTimeout(200);
+    const pro0 = await ev(() => { const d = document.getElementById("planner").shadowRoot.querySelector("#detail .pro"); return d && { on: d.querySelector("#pro").checked, t: d.innerText }; });
+    check("a free place behind offers Order not known for its shelf, off", pro0 && !pro0.on && /Order not known on shelf \d/.test(pro0.t), JSON.stringify(pro0));
+    await R("#pro").check(); await p.waitForTimeout(250);
+    const ro = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { rows: r.querySelectorAll(".shf .row.ro").length, q: (r.querySelector(".shf .row.ro > i") || {}).textContent, h: r.querySelector("#detail h3").textContent, note: (r.querySelector("#detail .pro p") || {}).textContent, on: !!(r.querySelector("#pro") || {}).checked }; });
+    check("…ticked: the shelf's row behind is marked ?, and the place is shelf N, somewhere behind", ro.rows === 1 && ro.q === "?" && /^shelf \d+, somewhere behind is free/.test(ro.h) && /in any order/.test(ro.note) && ro.on, JSON.stringify(ro));
+    await shot(p, "10-order-not-known");
+    await R("#plist .pw").first().click(); await p.waitForTimeout(250);
+    const lab = await R(`.sl[data-z="${bz}"][data-i="${bi}"]`).getAttribute("aria-label");
+    check("…a bottle named there is kept as somewhere behind on that shelf", /^shelf \d+, somewhere behind: /.test(lab || "") && !/: empty$/.test(lab || ""), lab);
+    for (let n = 0; n < 2; n++) { await R("[data-act=undo]").first().click(); await p.waitForTimeout(200); }
+    check("…and Undo takes the mark away again", await R(".shf .row.ro").count() === 0, String(await R(".shf .row.ro").count()));
     await R(".zsz").first().click(); await p.waitForTimeout(150);
     await R("#detail .size [data-d=k][data-v='1']").click(); await p.waitForTimeout(200);
     check("Size on a section: its panel changes how deep, here 3", /3 deep/.test(await R(".zh span").first().textContent()), await R(".zh span").first().textContent());

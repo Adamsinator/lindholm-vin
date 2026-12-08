@@ -705,4 +705,12 @@ STORAGE_I18N.da = {
 "The planner moves on to the next free place, and from the end of a rack or shelf on to the next one, so you can walk your storage bottle by bottle. An empty hole: Empty here, skip. The same wine again: with the search empty it is first, so Enter places it. Untick “Then go on to the next free place” to stop after each.": "Planlæggeren går videre til næste ledige plads, og fra enden af en reol eller hylde videre til den næste, så du kan gå dit lager igennem flaske for flaske. Et tomt hul: Tom her, spring over. Den samme vin igen: med tom søgning står den øverst, så Enter placerer den. Fjern fluebenet i “Gå så videre til næste ledige plads” for at stoppe efter hver.",
 "Your {0} bottles not placed yet": "Dine {0} flasker, der ikke er placeret endnu",
 "{0} of {1} bottles placed": "{0} af {1} flasker placeret",
+"shelf {0}, somewhere behind": "hylde {0}, et sted bagved",
+"Behind, order not known": "Bagved, rækkefølge ukendt",
+"Can’t see behind without taking bottles out? Order not known on shelf {0}": "Kan du ikke se bagved uden at tage flasker ud? Rækkefølge ukendt på hylde {0}",
+"Name what lies behind on shelf {0} in any order. Find shows them as shelf {0}, somewhere behind.": "Angiv hvad der ligger bagved på hylde {0} i vilkårlig rækkefølge. Find viser dem som hylde {0}, et sted bagved.",
+"Then you just name what lies behind, in any order.": "Så angiver du bare, hvad der ligger bagved, i vilkårlig rækkefølge.",
+"Shelf {0}: order behind not known": "Hylde {0}: rækkefølge bagved ukendt",
+"Shelf {0}: order behind known": "Hylde {0}: rækkefølge bagved kendt",
+"Can’t see the row behind without taking the front out? Tap a free place behind and tick Order not known: name what lies behind on that shelf in any order, and Find shows those bottles as somewhere behind on it. Placing goes along the front row first, then the row behind.": "Kan du ikke se rækken bagved uden at tage de forreste ud? Tryk på en ledig plads bagved og sæt flueben i Rækkefølge ukendt: angiv hvad der ligger bagved på hylden i vilkårlig rækkefølge, så viser Find de flasker som et sted bagved på den. Placeringen går først hen ad den forreste række, så rækken bagved.",
 };

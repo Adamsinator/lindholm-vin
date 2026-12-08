@@ -182,7 +182,7 @@ kbd{font:13px ui-monospace,Menlo,monospace;background:var(--hover);border:1px so
 .pturn button{min-width:40px;min-height:38px;border:1px solid var(--line2);border-radius:8px;background:var(--field);color:var(--ink);font-size:17px;padding:0 9px}.pturn button:last-child{font-size:14px}
 .z-shelf .shf{padding-bottom:10px;margin-bottom:8px;background:linear-gradient(transparent calc(100% - 6px),#B88A52 calc(100% - 6px))}
 .z-shelf .shf .row{padding:0;margin:0 0 2px;background:none}
-.shf .row.bk .sl{transform:scale(.84);opacity:.92}.shf .row.bk .em{border-style:dotted}
+.shf .row.bk .sl{transform:scale(.84);opacity:.92}.shf .row.bk .em{border-style:dotted}.shf .row.ro{outline:1.5px dashed var(--hl);outline-offset:-1.5px;border-radius:8px}.shf .row.ro>i{color:var(--hl);font-weight:700;opacity:1}.pro{margin:8px 0 0;padding:8px 10px;border:1px dashed var(--line2);border-radius:10px}.pro label{display:flex;gap:8px;align-items:flex-start}.pro input{width:18px;height:18px;flex:none;margin:2px 0 0;accent-color:var(--accent)}.pro p{margin:4px 0 0 26px}
 .shf.st .row{grid-template-columns:1.6em repeat(var(--c),minmax(28px,2fr)) 1fr}.shf.st .row.stg{grid-template-columns:1.6em 1fr repeat(var(--c),minmax(28px,2fr))}
 .grille{height:28px;margin:4px -30px 0 -16px;background:repeating-linear-gradient(90deg,#1E191B 0 4px,#3A3135 4px 8px);border-radius:0 0 22px 22px}
 .u-rack .gw,.u-cellar .z-grid .gw{background:linear-gradient(135deg,#BC8D50,#8B6231);padding:10px;border-radius:7px;color:#FFF3E2;box-shadow:0 14px 24px -16px rgba(0,0,0,.6)}
@@ -769,7 +769,14 @@ const sval=s=>s.zones.reduce((a,z)=>a+zval(z),0);
 const allBottles=()=>S.stores.reduce((a,s)=>a+usedS(s),0)+Object.values(S.wines).reduce((a,w)=>a+w.out,0);
 const allValue=()=>S.stores.reduce((a,s)=>a+sval(s),0)+Object.values(S.wines).reduce((a,w)=>a+w.out*(w.price||0),0);
 const big=s=>s.zones.length>8||cap(s)>700;
-const pos=(z,i)=>{if(holey(z)){const cu=Math.floor(i/(z.k||1));return _t(z.type==='bin'?'bin {0}':'hole {0}',L(Math.floor(cu/z.cols))+(cu%z.cols+1))}const r=Math.floor(i/z.cols),c=i%z.cols;if(z.type==='shelf'&&(z.k||1)>1){const k=z.k,cu=Math.floor(i/k),j=i%k,r1=Math.floor(cu/z.cols)+1,c1=cu%z.cols+1;return j===0?_t('shelf {0}, no. {1}, front',r1,c1):k===2?_t('shelf {0}, no. {1}, behind',r1,c1):_t('shelf {0}, no. {1}, row {2} from the front',r1,c1,j+1)}return z.type==='shelf'?_t('shelf {0}, no. {1}',r+1,c+1):L(r)+(c+1)};
+// a deep fridge shelf whose rows behind can't be seen without pulling the front out: the member names what lies
+// behind in any order, and it is kept as somewhere behind on that shelf (z.ro: those shelves, counted from 0)
+const behind=(z,i)=>z.type==='shelf'&&(z.k||1)>1&&i%z.k>0,shelfOf=(z,i)=>Math.floor(Math.floor(i/(z.k||1))/z.cols),
+  rough=(z,i)=>behind(z,i)&&Array.isArray(z.ro)&&z.ro.includes(shelfOf(z,i));
+// a section's places in the order you'd walk them; on a deep fridge shelf the front row first, left to right, then the row behind
+const walk=z=>{const n=z.slots.length,k=z.k||1;if(z.type!=='shelf'||k<2)return Array.from({length:n},(_,i)=>i);const o=[],sp=Math.ceil(n/k);
+  for(let r=0;r*z.cols<sp;r++)for(let j=0;j<k;j++)for(let c=0;c<z.cols;c++){const cu=r*z.cols+c,i=cu*k+j;if(cu<sp&&i<n)o.push(i)}return o};
+const pos=(z,i)=>{if(rough(z,i))return _t('shelf {0}, somewhere behind',shelfOf(z,i)+1);if(holey(z)){const cu=Math.floor(i/(z.k||1));return _t(z.type==='bin'?'bin {0}':'hole {0}',L(Math.floor(cu/z.cols))+(cu%z.cols+1))}const r=Math.floor(i/z.cols),c=i%z.cols;if(z.type==='shelf'&&(z.k||1)>1){const k=z.k,cu=Math.floor(i/k),j=i%k,r1=Math.floor(cu/z.cols)+1,c1=cu%z.cols+1;return j===0?_t('shelf {0}, no. {1}, front',r1,c1):k===2?_t('shelf {0}, no. {1}, behind',r1,c1):_t('shelf {0}, no. {1}, row {2} from the front',r1,c1,j+1)}return z.type==='shelf'?_t('shelf {0}, no. {1}',r+1,c+1):L(r)+(c+1)};
 const PIN='<svg width="13" height="15" viewBox="0 0 13 15" aria-hidden="true"><path d="M6.5 0C3 0 .5 2.6.5 5.8c0 4 6 9.2 6 9.2s6-5.2 6-9.2C12.5 2.6 10 0 6.5 0zm0 8.1a2.3 2.3 0 110-4.6 2.3 2.3 0 010 4.6z" fill="currentColor"/></svg>';
 const crumb=(s,z,i)=>`<span class="crumb">${PIN}${esc(s.name)} › ${roomsOf(s).length>1?esc(roomOf(s,z).name)+' › ':''}${esc(z.name)}${i==null?'':' › '+esc(pos(z,i))}</span>`;
 const kz=(zid,i)=>zid+':'+i;
@@ -909,7 +916,7 @@ function zoneHtml(s,z){
       h+=`<button class="cub${sl?' sel':''}${isActive&&ids.length?(hh?' hit':' dim'):''}" data-act="cub" data-z="${z.id}" data-c="${cu}" aria-label="${esc(_t(z.type==='bin'?'Bin {0}: {1} of {2}':'Hole {0}: {1} of {2}',nmb,ids.length,k)+(ids.length?', '+[...new Set(ids)].map(v=>nm(S.wines[v])).join(', '):''))}"><span class="cn"><b>${nmb}</b><span>${ids.length}/${k}</span></span><span class="pile">${ids.slice(0,k>24?20:24).map(v=>`<i class="st-${S.wines[v].s}"></i>`).join('')}${k>24&&ids.length>20?`<small>+${ids.length-20}</small>`:''}</span></button>`}
     body=`<div class="bins">${h}</div>`}
   else if(shelf&&k>1){let h='';const sp=Math.ceil(len/k);for(let r=0;r*z.cols<sp;r++){let rs='';for(let j=k-1;j>=0;j--){let x='';for(let c=0;c<z.cols;c++){const cu=r*z.cols+c,i=cu*k+j;x+=cu<sp&&i<len?slot(z,i):'<span></span>'}
-        const sg=z.stag&&j%2;rs+=`<div class="row${j?' bk':''}${sg?' stg':''}"${j?` title="${esc(k===2?_t('Behind'):_t('Row {0} from the front',j+1))}"`:''}><i>${j?'':r+1}</i>${sg?'<span></span>':''}${x}${z.stag&&!sg?'<span></span>':''}</div>`}h+=`<div class="shf${z.stag?' st':''}">${rs}</div>`}
+        const sg=z.stag&&j%2,ro=j&&Array.isArray(z.ro)&&z.ro.includes(r);rs+=`<div class="row${j?' bk':''}${sg?' stg':''}${ro?' ro':''}"${j?` title="${esc(ro?_t('Behind, order not known'):k===2?_t('Behind'):_t('Row {0} from the front',j+1))}"`:''}><i>${ro&&j===k-1?'?':j?'':r+1}</i>${sg?'<span></span>':''}${x}${z.stag&&!sg?'<span></span>':''}</div>`}h+=`<div class="shf${z.stag?' st':''}">${rs}</div>`}
     body=`<div class="g deep" data-z="${z.id}">${h}</div>`}
   else{let rows=z.type==='grid'?`<div class="row"><i></i>${Array.from({length:z.cols},(_,c)=>`<i>${c+1}</i>`).join('')}</div>`:'';
     for(let r=0;r*z.cols<len;r++){let h='';for(let c=0;c<z.cols;c++){const i=r*z.cols+c;h+=i<len?slot(z,i):'<span></span>'}rows+=`<div class="row">${lbl?`<i>${shelf?r+1:L(r)}</i>`:''}${h}</div>`}
@@ -1095,7 +1102,7 @@ const hq=(t,lab)=>`<button class="hqs" data-act="help" data-h="${t}" aria-label=
 function helpTopics(){return [
  ['place',_t('Put bottles in their places'),`<ol><li>${_t('Tap a free place. The panel asks which bottle goes there: type a few letters of the producer, the wine or the vintage, and tap it (or press Enter for the first).')}</li><li>${_t('The planner moves on to the next free place, and from the end of a rack or shelf on to the next one, so you can walk your storage bottle by bottle. An empty hole: Empty here, skip. The same wine again: with the search empty it is first, so Enter places it. Untick “Then go on to the next free place” to stop after each.')}</li><li>${_t('A wine whose bottles are all placed can still be picked: one bottle moves here from where it is.')}</li><li>${_t('Or tap a wine under Not placed yet, then tap free places; or press Find places for all to let the planner choose.')}</li><li>${_t('Your wines have locations in the cellar already? Place by location (Import a list in the demo) puts them where the text says.')}</li></ol>`],
  ['size',_t('Change the size of a fridge, rack or section'),`<ol><li>${_t('Tap the name of a section (a fridge zone, a rack, a bin cabinet), or Size next to it. Its panel has + and − for rows or shelves, places per row, and how deep.')}</li><li>${_t('Customize changes every section at once, adds or removes sections, and renames the room.')}</li><li>${_t('A rack whose holes take several bottles: set Each hole holds (across, high, deep).')}</li><li>${_t('Making something smaller moves the bottles that no longer fit to Not placed. Undo brings everything back.')}</li></ol>`],
- ['deep',_t('Bottles behind each other, straight or staggered'),`<p>${_t('Many fridges take two or three bottles front to back. Set Bottles deep on a fridge zone (in its panel, or in Customize). Staggered puts each row behind half a bottle over, in the hollows of the row in front, as in most wine fridges.')}</p><p>${_t('The front view shows the rows behind smaller, above the front row. In 3D, Hide front layer lets you see behind.')}</p>`],
+ ['deep',_t('Bottles behind each other, straight or staggered'),`<p>${_t('Many fridges take two or three bottles front to back. Set Bottles deep on a fridge zone (in its panel, or in Customize). Staggered puts each row behind half a bottle over, in the hollows of the row in front, as in most wine fridges.')}</p><p>${_t('The front view shows the rows behind smaller, above the front row. In 3D, Hide front layer lets you see behind.')}</p><p>${_t('Can’t see the row behind without taking the front out? Tap a free place behind and tick Order not known: name what lies behind on that shelf in any order, and Find shows those bottles as somewhere behind on it. Placing goes along the front row first, then the row behind.')}</p>`],
  ['plan',_t('Floor plan: move, turn, rooms and doors'),`<ul><li>${_t('Drag a rack, bin cabinet, box or fridge to move it; it snaps to the walls and lines up with the others.')}</li><li>${_t('Tap one to select it: the bar at the top of the plan turns it (⟲ ⟳). On a computer, R turns it too, and the arrow keys nudge it.')}</li><li>${_t('Width and depth of the room are above the plan. + Add puts in racks, boxes and loose bottles, or a door, another room or a hallway; drag a door along the walls, drag a room by its name bar.')}</li><li>${_t('Pinch or Ctrl/⌘ + scroll zooms; Fit shows everything.')}</li></ul>`],
  ['together',_t('A fridge and a rack in the same room'),`<p>${_t('A tab is a room, and what stands in it is listed under it: racks, boxes, fridges. On the room’s Plan, + Add › Wine fridge stands another fridge in it. Tap a fridge under the tab for its shelves; on the plan and in 3D it is one cabinet you can drag and turn.')}</p>`],
  ['boxes',_t('Boxes and loose bottles'),`<p>${_t('In setup, a room takes + Boxes (of 6) and + Loose bottles like anything else. In a room you have: on its Plan, + Add › Empty box (6 places; Size makes it 12) or Loose bottles, and drag them where they are. Customize adds several at once.')}</p><p>${_t('A case you bought (under + Add) is for a new case of one wine: it adds the wine to your cellar as well.')}</p>`],
@@ -1143,10 +1150,10 @@ function nextFree(z,i){const ks=kz(z.id,i);flash=new Set([ks]);setTimeout(()=>{f
   if(UI.pnext===false){multi=new Set([ks]);emptySel=null;return}
   const n=nextSpot(z,i);if(n){multi.clear();emptySel=n;return}
   multi=new Set([ks]);emptySel=null}
-// the free place after z's place i, as you'd walk it: on along this section, then the next sections of the same storage
+// the free place after z's place i, as you'd walk it (a deep fridge shelf: its front row, then the row behind): on along this section, then the next sections of the same storage
 // in their order (rack 1, then rack 2), then round to the places passed over
 function nextSpot(z,i){const o=zmap.get(z.id),zs=o?o.s.zones.filter(x=>!(x.type==='case'&&x.closed)):[z],at=Math.max(0,zs.indexOf(z)),seq=[];
-  for(let k=0;k<=zs.length;k++){const y=zs[(at+k)%zs.length]||z;if(k===0)for(let j=i+1;j<y.slots.length;j++)seq.push([y,j]);else if(k<zs.length)for(let j=0;j<y.slots.length;j++)seq.push([y,j]);else for(let j=0;j<i;j++)seq.push([y,j])}
+  for(let k=0;k<=zs.length;k++){const y=zs[(at+k)%zs.length]||z,w=walk(y),p=w.indexOf(i);seq.push(...(k===0?w.slice(p+1):k<zs.length?w:w.slice(0,Math.max(0,p))).map(j=>[y,j]))}
   const f=seq.find(([y,j])=>!y.slots[j]);return f?{z:f[0].id,i:f[1]}:null}
 function detail(){
   const el=$('#detail'),s=cur();
@@ -1173,6 +1180,7 @@ function detail(){
     <label class="psrch"><b>${_t('Which bottle goes here?')}</b><input id="pq" type="search" value="${esc(pq)}" placeholder="${_t('Search your cellar: producer, wine, vintage')}" autocomplete="off" enterkeyhint="go"></label>
     <div id="plist">${placeList()}</div>
     <div class="pnav"><button class="b sm" data-act="pskip">${_t('Empty here, skip')}</button><label class="m"><input id="pnext" type="checkbox"${UI.pnext!==false?' checked':''}> ${_t('Then go on to the next free place')}</label></div>
+    ${behind(z,emptySel.i)?(()=>{const r=shelfOf(z,emptySel.i),on=rough(z,emptySel.i);return `<div class="pro"><label><input id="pro" type="checkbox" data-z="${z.id}" data-r="${r}"${on?' checked':''}> ${_t('Can’t see behind without taking bottles out? Order not known on shelf {0}',r+1)}</label><p class="m">${on?_t('Name what lies behind on shelf {0} in any order. Find shows them as shelf {0}, somewhere behind.',r+1):_t('Then you just name what lies behind, in any order.')}</p></div>`})():''}
     ${(()=>{const o=unplaced(),t=allBottles();return o?`<div class="pprog"><span>${_t('{0} of {1} bottles placed',fmt(t-o),fmt(t))}</span><i style="--p:${Math.round((t-o)/t*100)}%"></i></div>`:''})()}
     <details class="addnew"><summary>${_t('Not in your cellar yet? Add new bottles here')}</summary><form class="addf" id="addf"><label>${_t('Wine')}<input id="fw" required placeholder="${_t('Producer and wine')}"></label>
     <div class="three"><label>${_t('Vintage')}<input id="fv" inputmode="numeric" placeholder="${_t('2019 or NV')}"></label><label>${_t('Style')}<select id="fs">${Object.entries(STY).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label><label>${_t('Bottles')}<input id="fq" type="number" min="1" max="600" value="1"></label></div>
@@ -1298,7 +1306,7 @@ function two(key){if(confirmK===key){confirmK=null;return true}confirmK=key;rend
 const zoneKeys=z=>{const o=[];z.slots.forEach((v,i)=>{if(v)o.push(kz(z.id,i))});return o};
 function cubKeys(zid,cu){const{z}=zmap.get(zid),k=z.k||1,o=[];for(let j=0;j<k;j++)if(z.slots[cu*k+j])o.push(kz(zid,cu*k+j));return o}
 function cubFree(zid,cu){const{z}=zmap.get(zid),k=z.k||1;for(let j=0;j<k;j++)if(!z.slots[cu*k+j])return cu*k+j;return cu*k}
-const firstFree=zid=>{const{z}=zmap.get(zid),i=z.slots.findIndex(v=>!v);return i<0?0:i};
+const firstFree=zid=>{const{z}=zmap.get(zid),i=walk(z).find(j=>!z.slots[j]);return i==null?0:i};
 function cubClick(zid,cu,e){const ks=cubKeys(zid,cu);zsel=null;if(moving){dropAt(zid,cubFree(zid,cu));return}
   if(ks.length){if(e&&(e.ctrlKey||e.metaKey||e.shiftKey||selMode)){const all=ks.every(x=>multi.has(x));ks.forEach(x=>all?multi.delete(x):multi.add(x))}else multi=new Set(ks);emptySel=null}else{multi.clear();pq='';emptySel={z:zid,i:cubFree(zid,cu)}}
   confirmK=null;render();if(innerWidth<=860&&!selMode&&UI.view!=='3d')$('#detail').scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -1426,7 +1434,7 @@ function wizGo(){
     landed=news.reduce((a,s)=>!a||cap(s)+fridgesIn(s).reduce((q,f)=>q+cap(f),0)>cap(a)+fridgesIn(a).reduce((q,f)=>q+cap(f),0)?s:a,null);S.cur=landed.id;wiz=null;multi.clear();emptySel=null;zsel=null;oz={};
     // placing them yourself: straight to the first free place, the search ready for the bottle that lies there
     if(!DEMO&&!w.fill&&unplaced()){const t=[landed,...fridgesIn(landed)].find(x=>x.zones.some(z=>z.slots.some(v=>!v))),z=t&&t.zones.find(z=>z.slots.some(v=>!v));
-      if(z){S.cur=t.id;emptySel={z:z.id,i:z.slots.findIndex(v=>!v)};UI.view='2d';saveUI();start={z,i:emptySel.i}}}},true);
+      if(z){S.cur=t.id;emptySel={z:z.id,i:walk(z).find(j=>!z.slots[j])};UI.view='2d';saveUI();start={z,i:emptySel.i}}}},true);
   if(start){toast(_t('Start at {0} in {1}: which bottle lies there?',pos(start.z,start.i),start.z.name),true);return}
   toast(_t('Now {0}, {1} bottles, made in {2} ms',pl(S.stores.filter(s=>s.kind!=='fridge').length,'room'),fmt(allBottles()),Math.round(performance.now()-t0)),true)}
 
@@ -1782,6 +1790,9 @@ R.addEventListener('change',e=>{
   if(wiz&&t.id==='w-fill'){wiz.fill=t.checked;return}
   if(wiz&&t.name==='wf'){wiz.fill=t.value==='1';return}
   if(t.id==='pnext'){UI.pnext=t.checked;saveUI();return}
+  if(t.id==='pro'){const o=zmap.get(t.dataset.z);if(!o)return;const z=o.z,r=+t.dataset.r,on=t.checked;
+    act(on?_t('Shelf {0}: order behind not known',r+1):_t('Shelf {0}: order behind known',r+1),()=>{const a=(Array.isArray(z.ro)?z.ro:[]).filter(x=>x!==r);if(on)a.push(r);if(a.length)z.ro=a.sort((x,y)=>x-y);else delete z.ro});
+    if(!coarse){const f=$('#pq');if(f)f.focus({preventScroll:true})}return}
   if(wiz&&t.name==='wm'){wiz.mode=t.value;return}
   if(t.id==='impprices'){imp.prices=t.checked;imp.text=$('#imptext').value;if(imp.rows)impPlan();render();return}
   if(t.id==='impfile'&&t.files[0]){const r=new FileReader();r.onload=()=>{imp.text=String(r.result);impPlan();render()};r.readAsText(t.files[0]);return}
@@ -2131,6 +2142,7 @@ render();
 booted = { stats: () => ({ stores: S.stores.length, placed: S.stores.reduce((a, s) => a + usedS(s), 0), out: Object.values(S.wines).reduce((a, w) => a + w.out, 0), wines: Object.keys(S.wines).length, wizard: !!wiz, sver }), // what the tests read
   cam3: () => G ? { th: G.C.th, ph: G.C.ph, rad: G.C.rad, x: G.C.tgt.x, z: G.C.tgt.z } : null,
   place3: (zid, i) => { const o = zmap.get(zid); if (!o) return null; const it = { z: o.z, ...zdims(o.z) }, v = { set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } }; slotLocal(it, i, v); return { x: +v.x.toFixed(4), z: +v.z.toFixed(4), rev: slotLocal.rev, d: +it.d.toFixed(3), cw: it.cw }; },
+  walk: zid => { const o = zmap.get(zid); return o ? walk(o.z) : null; }, // the order placing goes through a section
   bottles3: () => G && G.bmap ? { all: G.bmap.length, inGuests: G.bmap.filter(x => x && !Array.isArray(x)).length, drawn: G.bott.count, foils: G.cap ? G.cap.count : 0, labels: G.lab ? G.lab.count : 0 } : null,
   cellarChanged, flush: () => { if (!DEMO && saveT) push(); }, pending: () => !DEMO && (!!saveT && svTxt !== 'ok' || pushing),
   state: () => ({ layout: DEMO ? '' : layoutText(), sver }),
