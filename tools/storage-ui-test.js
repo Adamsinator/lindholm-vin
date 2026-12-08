@@ -57,7 +57,8 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
       && await p.evaluate(() => document.querySelector('.gbar .tabs [data-page="storage"]').classList.contains("active")),
       JSON.stringify(await p.evaluate(() => [document.getElementById("pFab").hidden, location.hash, document.querySelector('.gbar .tabs [data-page="storage"]').className])));
     check("…nothing saved yet, just from looking", saved(gas).storage === "");
-    await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(300);
+    check("…setup asks about the 12 bottles: placing them yourself is picked, Place them for me is there", await p.locator("#stHost").locator("#w-fill-me").isChecked() && !(await p.locator("#stHost").locator("#w-fill-auto").isChecked()));
+    await clickIn(p, "#w-fill-auto"); await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(300);
     await shot(p, "1-wizard");
     s = await stats(p);
     check("setting up places every bottle", s.stores >= 1 && !s.wizard && s.placed === 12 && s.out === 0, JSON.stringify(s));
@@ -148,7 +149,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
       walk(document.getElementById("stHost").shadowRoot); return [...out]; });
     const english = async l => { const D = await p.evaluate(l => STORAGE_I18N[l], l); return (await texts()).filter(t => t !== "m" && D[t] !== undefined && D[t] !== t); }; // "m": the plan's metres, the same in every language (the key is millions)
     const da = { h: await p.textContent("#stHost >> h1"), edit: await p.textContent("#stHost >> #editBtn"), eng: await english("da") }; // the setup wizard is open
-    await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(3600); da.eng.push(...await english("da"));
+    await clickIn(p, "#w-fill-auto"); await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(3600); da.eng.push(...await english("da"));
     await clickIn(p, "[data-act=view][data-v=plan]"); await p.waitForTimeout(300); da.eng.push(...await english("da"));
     check("in Danish: the planner's own texts are Danish (Lager, Tilpas), its starter fridge too, none left in English", da.h === "Lager" && da.edit === "Tilpas" && !da.eng.length
       && (await stats(p)).placed === 12 && /Vinkøleskab/.test(await p.textContent("#stHost >> #tabs")), JSON.stringify(da));
@@ -178,7 +179,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await p.goto(BASE); await p.fill("#gateUser", "adam"); await p.fill("#gatePass", "owner-pass-1"); await p.click("#gateSubmit");
     await p.waitForSelector("#recModal.open", { timeout: 20000 }); await p.check("#recOk"); await p.click("#recDone");
     await p.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await p.waitForTimeout(1500);
-    await openStorage(p); await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(3800);
+    await openStorage(p); await clickIn(p, "#w-fill-auto"); await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(3800);
     const v = await p.evaluate(() => VAULT.call({ action: "storage" }));
     const plain = (gas.rows("Lager") || []).length;
     check("an encrypted account: the layout saves in the vault (version 1, every bottle placed)", v.sver === 1 && /"stores"/.test(v.storage) && (await stats(p)).placed === 12, JSON.stringify({ sver: v.sver }));
@@ -216,13 +217,27 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
   {
     // placing by search, the cellar's pins to storage and back, and the sommelier knowing the places
     const { gas, ctx, p, errs } = await session(b);
-    await openStorage(p); await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(400);
     const R = sel => p.locator("#stHost").locator(sel);
+    await openStorage(p); await R("#w-fill-me").scrollIntoViewIfNeeded(); await shot(p, "8-setup-choice"); await clickIn(p, "[data-act=wizgo]"); await p.waitForTimeout(400);
+    // placing them yourself (the default): Create opens on the first free place, the search ready
+    let s0 = await stats(p);
+    const st0 = { head: await R("#detail h3").textContent(), prog: await R(".pprog").textContent(), q: await R("#pq").count() };
+    check("placing them yourself: Create opens on the first free place with the search, 0 of 12 placed", s0.placed === 0 && s0.out === 12 && /free/.test(st0.head) && /0 of 12 bottles placed/.test(st0.prog) && st0.q === 1, JSON.stringify({ s0, st0 }));
+    await R("#pq").fill("krug"); await p.waitForTimeout(120); await R("#pq").press("Enter"); await p.waitForTimeout(250);
+    const same = await R("#plist .pw.same").textContent().catch(() => ""); await shot(p, "9-placing");
+    check("…krug, Enter: placed, on to the next place, and Same again: Krug is first", (await stats(p)).placed === 1 && /Same again: Krug/.test(same), same);
+    await R("#pq").press("Enter"); await p.waitForTimeout(250);
+    const h1 = await R("#detail h3").textContent();
+    check("…Enter with the search empty places the same wine again", (await stats(p)).placed === 2 && /2 of 12 bottles placed/.test(await R(".pprog").textContent()));
+    await R("[data-act=pskip]").click(); await p.waitForTimeout(200);
+    check("…Empty here, skip: on to the next place, nothing placed", (await stats(p)).placed === 2 && (await R("#detail h3").textContent()) !== h1 && /free/.test(await R("#detail h3").textContent()), h1 + " → " + await R("#detail h3").textContent());
+    await clickIn(p, "[data-act=autoplace]"); await p.waitForTimeout(300);
+    check("…and Find places for all places the rest", (await stats(p)).placed === 12);
     await R(".sl[data-f]").first().click(); await clickIn(p, "[data-act=out]"); await p.waitForTimeout(200);
     let s = await stats(p);
     check("a bottle taken out waits in Not placed", s.out === 1 && s.placed === 11, JSON.stringify(s));
     await R(".sl:not([data-f])").first().click(); await p.waitForTimeout(150);
-    const head = await R("#detail h3").textContent(), wait = await R("#plist").innerText(), who = (await R("#plist .pn").first().textContent()).split(" ")[0];
+    const head = await R("#detail h3").textContent(), wait = await R("#plist").innerText(), who = (await R("#plist .pn").first().textContent()).replace(/^↻ Same again: /, "").split(" ")[0];
     check("a free place asks which bottle goes there, the one waiting first", /free/.test(head) && /1 not placed/.test(wait), head + " / " + wait);
     const other = who === "Krug" ? "rous" : "krug";
     await R("#pq").fill(other); await p.waitForTimeout(120);
