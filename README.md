@@ -585,6 +585,13 @@ It is in all four languages, like the page around it, the tours and the front pa
   A wine whose bottles all have a place can still be picked: one moves here from where it was. Enter takes the first
   match, and with *Then go to the next free place* on, the panel moves on, so a rack is filled one name after the
   other. *Not placed yet* gets the same search once it holds more than 8 wines.
+- **Mapping a real collection:** setup asks what to do with the bottles not placed yet. *I'll put them in their places
+  myself* is picked for a member (the demo fills with samples instead): Create opens straight on the first free place
+  with the search ready, so you stand at the rack with the phone and go row by row. From the end of a rack the panel goes
+  on to the next rack (in a fridge, from the upper zone to the lower), then back to places passed over. *Empty here, skip* passes a hole that is empty in real life;
+  with the search empty, the wine just placed is first as *Same again* (Enter places it), for six of the same in a
+  row; a line under it counts *143 of 250 bottles placed*. *Place them for me* still places everything at once
+  (quick, but not where the bottles really lie).
 - **Sizes:** each section's header has *Size* (rows, columns, shelves, bottles per shelf, bottles deep, what a hole
   holds); *Customize* changes everything at once. A fridge shelf can be up to 4 bottles deep, the rows behind straight
   or *staggered* (half a bottle over, as most fridges stack them), drawn back row first and named "behind" / "row 3

@@ -51,6 +51,10 @@ h4{font:600 16px/1.3 var(--serif);margin:0 0 8px}
 .pop{position:absolute;z-index:95;width:260px;max-width:100%;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px}.pop[hidden]{display:none}
 .pop .pn{display:flex;flex-direction:column;gap:4px;margin:6px 10px 8px;font-size:13px;color:var(--mute)}.pop .pn input{font:inherit;font-size:15px;color:var(--ink)}.pop .mi.warn{color:var(--accent);font-weight:600}.pop .pnote{margin:4px 12px 8px;font-size:13px}.pop .mh .m{text-transform:none;letter-spacing:0}
 .fbox{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.wfill{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:8px 12px 10px;margin:10px 0 0;display:grid;gap:8px}.wfill legend{font-weight:600;padding:0 4px}.wfill .ck{display:flex;gap:10px;align-items:flex-start}.wfill .ck input{margin-top:4px}.wfill .ck>span{display:flex;flex-direction:column;gap:2px}.wfill .ck .m{font-size:13px}
+.pnav{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:8px}.pnav label{display:flex;gap:8px;align-items:center}
+.pprog{margin-top:12px;font-size:13px;color:var(--mute)}.pprog i{display:block;height:5px;margin-top:5px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p),var(--line) var(--p))}
+.pw.same .pn{color:var(--accent)}
 .work{display:grid;grid-template-columns:minmax(0,1fr) clamp(270px,26vw,340px);gap:20px;align-items:start}
 .side{position:sticky;top:12px;display:grid;gap:10px;font-size:15px;max-height:calc(100vh - 24px);overflow:auto;padding:2px}
 .panel,.find{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.side .panel,.side .find{padding:12px 14px}.side h2{font-size:20px}.side .m{font-size:13px}.side .chips{gap:5px;margin-top:8px}.side .chip{font-size:13px;min-height:30px;padding:3px 9px;gap:5px}.side .chip small{font-size:12px}
@@ -752,7 +756,7 @@ let UI={view:'2d',welcome:DEMO||!S.stores.length}; // a member's saved layout: n
 try{Object.assign(UI,JSON.parse(localStorage.getItem(UIKEY)||'{}'))}catch(e){}UI.sh='peek';
 const saveUI=()=>{try{localStorage.setItem(UIKEY,JSON.stringify(UI))}catch(e){}};
 let fitSet=new Set(),fitN=0,peel={},multi=new Set(),anchor=null,emptySel=null,zsel=null,moving=null,q='',F=new Set(),edit=false,wiz=null,imp=null,boxForm=false,confirmK=null,selMode=false,flash=new Set(),oz={},pop=null;
-let zmap=new Map(),hitSet=new Set(),wc=new Map(),isActive=false,actN=0,pq='',trq='';
+let zmap=new Map(),hitSet=new Set(),wc=new Map(),isActive=false,actN=0,pq='',trq='',lastW=0;
 const past=[],future=[];
 
 const nm=w=>`${w.p}${w.w?' '+w.w:''} ${w.v}`;
@@ -1089,7 +1093,7 @@ R.addEventListener('dblclick',e=>{const svg=e.target.closest&&e.target.closest('
 let helpT=null;
 const hq=(t,lab)=>`<button class="hqs" data-act="help" data-h="${t}" aria-label="${esc(_t('Help: {0}',lab))}" title="${esc(_t('Help: {0}',lab))}">?</button>`;
 function helpTopics(){return [
- ['place',_t('Put bottles in their places'),`<ol><li>${_t('Tap a free place. The panel asks which bottle goes there: type a few letters of the producer, the wine or the vintage, and tap it (or press Enter for the first).')}</li><li>${_t('The planner moves on to the next free place, so you can fill a shelf bottle by bottle. Untick “Then go on to the next free place” to stop after each.')}</li><li>${_t('A wine whose bottles are all placed can still be picked: one bottle moves here from where it is.')}</li><li>${_t('Or tap a wine under Not placed yet, then tap free places; or press Find places for all to let the planner choose.')}</li><li>${_t('Your wines have locations in the cellar already? Place by location (Import a list in the demo) puts them where the text says.')}</li></ol>`],
+ ['place',_t('Put bottles in their places'),`<ol><li>${_t('Tap a free place. The panel asks which bottle goes there: type a few letters of the producer, the wine or the vintage, and tap it (or press Enter for the first).')}</li><li>${_t('The planner moves on to the next free place, and from the end of a rack or shelf on to the next one, so you can walk your storage bottle by bottle. An empty hole: Empty here, skip. The same wine again: with the search empty it is first, so Enter places it. Untick “Then go on to the next free place” to stop after each.')}</li><li>${_t('A wine whose bottles are all placed can still be picked: one bottle moves here from where it is.')}</li><li>${_t('Or tap a wine under Not placed yet, then tap free places; or press Find places for all to let the planner choose.')}</li><li>${_t('Your wines have locations in the cellar already? Place by location (Import a list in the demo) puts them where the text says.')}</li></ol>`],
  ['size',_t('Change the size of a fridge, rack or section'),`<ol><li>${_t('Tap the name of a section (a fridge zone, a rack, a bin cabinet), or Size next to it. Its panel has + and − for rows or shelves, places per row, and how deep.')}</li><li>${_t('Customize changes every section at once, adds or removes sections, and renames the room.')}</li><li>${_t('A rack whose holes take several bottles: set Each hole holds (across, high, deep).')}</li><li>${_t('Making something smaller moves the bottles that no longer fit to Not placed. Undo brings everything back.')}</li></ol>`],
  ['deep',_t('Bottles behind each other, straight or staggered'),`<p>${_t('Many fridges take two or three bottles front to back. Set Bottles deep on a fridge zone (in its panel, or in Customize). Staggered puts each row behind half a bottle over, in the hollows of the row in front, as in most wine fridges.')}</p><p>${_t('The front view shows the rows behind smaller, above the front row. In 3D, Hide front layer lets you see behind.')}</p>`],
  ['plan',_t('Floor plan: move, turn, rooms and doors'),`<ul><li>${_t('Drag a rack, bin cabinet, box or fridge to move it; it snaps to the walls and lines up with the others.')}</li><li>${_t('Tap one to select it: the bar at the top of the plan turns it (⟲ ⟳). On a computer, R turns it too, and the arrow keys nudge it.')}</li><li>${_t('Width and depth of the room are above the plan. + Add puts in racks, boxes and loose bottles, or a door, another room or a hallway; drag a door along the walls, drag a room by its name bar.')}</li><li>${_t('Pinch or Ctrl/⌘ + scroll zooms; Fit shows everything.')}</li></ul>`],
@@ -1130,15 +1134,20 @@ function findWines(qq,max,onlyOut){const words=fold(qq).split(/\s+/).filter(Bool
   hit.sort((a,b)=>(b.out>0)-(a.out>0)||nm(a).localeCompare(nm(b),LOC));return{list:hit.slice(0,max),n:hit.length}}
 function placeList(){const{list,n}=findWines(pq,40);
   if(!list.length)return `<p class="m">${pq.trim()?_t('No wine in your cellar matches “{0}”.',esc(pq)):_t('Every bottle has a place. Search for a wine to move one here.')}</p>`;
-  const lm=locsOf(list.filter(w=>!w.out).map(w=>w.id));
-  return `<div class="plist" role="list">${list.map((w,j)=>`<button class="pw${j===0&&pq.trim()?' first':''}" data-act="placehere" data-w="${w.id}"><i class="dot st-${w.s}"></i><span class="pn">${esc(nm(w))}</span><span class="pm">${w.out?esc(_t('{0} not placed',fmt(w.out))):esc(_t('All placed. Move one here from {0}',locText(lm.get(w.id),1)))}</span></button>`).join('')}</div>${n>list.length?`<p class="m">${_t('{0} more. Type more of the name.',fmt(n-list.length))}</p>`:''}`}
+  const lm=locsOf(list.filter(w=>!w.out).map(w=>w.id)),lw=!pq.trim()&&S.wines[lastW]&&S.wines[lastW].out>0?S.wines[lastW]:null;
+  return `<div class="plist" role="list">${lw?`<button class="pw first same" data-act="placehere" data-w="${lw.id}"><i class="dot st-${lw.s}"></i><span class="pn">↻ ${esc(_t('Same again: {0}',nm(lw)))}</span><span class="pm">${esc(_t('{0} not placed',fmt(lw.out)))}</span></button>`:''}${list.filter(w=>w!==lw).map((w,j)=>`<button class="pw${j===0&&pq.trim()?' first':''}" data-act="placehere" data-w="${w.id}"><i class="dot st-${w.s}"></i><span class="pn">${esc(nm(w))}</span><span class="pm">${w.out?esc(_t('{0} not placed',fmt(w.out))):esc(_t('All placed. Move one here from {0}',locText(lm.get(w.id),1)))}</span></button>`).join('')}</div>${n>list.length?`<p class="m">${_t('{0} more. Type more of the name.',fmt(n-list.length))}</p>`:''}`}
 function trayList(){const{list,n}=findWines(trq,trq.trim()?60:24,true);
   return list.length?`<div class="trayl">${list.map(w=>`<button class="chip${moving&&moving.tray===w.id?' on':''}" data-act="pick" data-w="${w.id}"><i class="dot st-${w.s}"></i>${esc(nm(w))}${w.out>1?` <small>×${w.out}</small>`:''}</button>`).join('')}</div>${n>list.length?`<p class="m">${_t('and {0}',pl(n-list.length,'more wine'))}</p>`:''}`:`<p class="m">${_t('No wine in your cellar matches “{0}”.',esc(trq))}</p>`}
 /* after placing a bottle in a free place: on to the next free place in the same section, ready for the next bottle */
 function nextFree(z,i){const ks=kz(z.id,i);flash=new Set([ks]);setTimeout(()=>{flash.delete(ks);$$('.sl.fl').forEach(x=>x.classList.remove('fl'))},2400);
   if(UI.pnext===false){multi=new Set([ks]);emptySel=null;return}
-  for(let k=1;k<z.slots.length;k++){const j=(i+k)%z.slots.length;if(!z.slots[j]){multi.clear();emptySel={z:z.id,i:j};return}}
+  const n=nextSpot(z,i);if(n){multi.clear();emptySel=n;return}
   multi=new Set([ks]);emptySel=null}
+// the free place after z's place i, as you'd walk it: on along this section, then the next sections of the same storage
+// in their order (rack 1, then rack 2), then round to the places passed over
+function nextSpot(z,i){const o=zmap.get(z.id),zs=o?o.s.zones.filter(x=>!(x.type==='case'&&x.closed)):[z],at=Math.max(0,zs.indexOf(z)),seq=[];
+  for(let k=0;k<=zs.length;k++){const y=zs[(at+k)%zs.length]||z;if(k===0)for(let j=i+1;j<y.slots.length;j++)seq.push([y,j]);else if(k<zs.length)for(let j=0;j<y.slots.length;j++)seq.push([y,j]);else for(let j=0;j<i;j++)seq.push([y,j])}
+  const f=seq.find(([y,j])=>!y.slots[j]);return f?{z:f[0].id,i:f[1]}:null}
 function detail(){
   const el=$('#detail'),s=cur();
   if(boxForm){el.innerHTML=S.stores.some(x=>x.kind!=='fridge')?boxFormHtml():`<p>${_t('Add a rack or cellar first; boxes stand on a floor.')}</p><button class="b" data-act="boxx">${_t('Close')}</button>`;return}
@@ -1163,7 +1172,8 @@ function detail(){
     el.innerHTML=`<h3 style="display:flex;justify-content:space-between;gap:8px"><span>${esc(_t('{0} is free',pos(z,emptySel.i)))}</span>${hq('place',_t('Put bottles in their places'))}</h3>${crumb(ss,z,emptySel.i)}
     <label class="psrch"><b>${_t('Which bottle goes here?')}</b><input id="pq" type="search" value="${esc(pq)}" placeholder="${_t('Search your cellar: producer, wine, vintage')}" autocomplete="off" enterkeyhint="go"></label>
     <div id="plist">${placeList()}</div>
-    <label class="m" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="pnext" type="checkbox"${UI.pnext!==false?' checked':''}> ${_t('Then go on to the next free place')}</label>
+    <div class="pnav"><button class="b sm" data-act="pskip">${_t('Empty here, skip')}</button><label class="m"><input id="pnext" type="checkbox"${UI.pnext!==false?' checked':''}> ${_t('Then go on to the next free place')}</label></div>
+    ${(()=>{const o=unplaced(),t=allBottles();return o?`<div class="pprog"><span>${_t('{0} of {1} bottles placed',fmt(t-o),fmt(t))}</span><i style="--p:${Math.round((t-o)/t*100)}%"></i></div>`:''})()}
     <details class="addnew"><summary>${_t('Not in your cellar yet? Add new bottles here')}</summary><form class="addf" id="addf"><label>${_t('Wine')}<input id="fw" required placeholder="${_t('Producer and wine')}"></label>
     <div class="three"><label>${_t('Vintage')}<input id="fv" inputmode="numeric" placeholder="${_t('2019 or NV')}"></label><label>${_t('Style')}<select id="fs">${Object.entries(STY).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label><label>${_t('Bottles')}<input id="fq" type="number" min="1" max="600" value="1"></label></div>
     <label>${_t('Price per bottle, kr')}<input id="fp" type="number" min="0" step="10" placeholder="0"></label>
@@ -1310,8 +1320,8 @@ const PRE=[
  {name:_t('Collector, about 2,000'),rooms:[_t('Living room'),_t('Cellar')],lines:[L_('fridge',{r:0,cap:100}),L_('rack',{r:0,cap:96}),L_('cellar',{r:1,each:1800,cases:4})]},
  {name:_t('Cellar in three rooms'),rooms:[_t('Cellar')],lines:[L_('fridge',{r:0}),L_('cellar',{r:0,each:3000,rooms:3,cases:4})]},
  {name:_t('Big cellar, 50,000'),rooms:[_t('Cellar')],lines:[L_('fridge',{r:0,n:2,cap:180,zones:3}),L_('cellar',{r:0,each:50000,cases:10,bins:2})]}];
-const blankWiz=()=>({rooms:[{name:''}],lines:[],total:null,fill:true,mode:'add',say:'',heard:''});
-const newWiz=p=>({rooms:PRE[p].rooms.map(name=>({name})),lines:JSON.parse(JSON.stringify(PRE[p].lines)),total:null,fill:true,mode:'add',say:'',heard:''});
+const blankWiz=()=>({rooms:[{name:''}],lines:[],total:null,fill:DEMO,mode:'add',say:'',heard:''});
+const newWiz=p=>({rooms:PRE[p].rooms.map(name=>({name})),lines:JSON.parse(JSON.stringify(PRE[p].lines)),total:null,fill:DEMO,mode:'add',say:'',heard:''});
 const rcOf=l=>l.rack==='custom'||l.rack==='niche'?[Math.max(1,l.rr|0),Math.max(1,l.rc|0)]:RT[l.rack].slice(0,2);
 const lineHole=l=>l.rack==='niche'?{a:Math.max(1,l.na|0),h:Math.max(1,l.nh|0),d:Math.max(1,l.nd|0)}:{a:1,h:1,d:Math.max(1,l.dp|0)};
 function lineInfo(l){
@@ -1355,7 +1365,9 @@ function wizHtml(){
   ${wiz.rooms.map(wroomHtml).join('')}
   <div class="wadd"><button class="b sm" data-act="wroom">+ ${_t('Another room')}</button></div>
   <div class="wtot"><label class="wfld"><span>${_t('Bottles you own, about')}</span><input id="w-tot" type="number" min="0" max="2000000" step="10" value="${c.total}"><span class="auto" id="w-auto">${wiz.total==null?_t('Adds up from the rooms above'):`${_t('You typed this.')} <button class="linkb" data-act="wauto">${_t('Use the sum, {0}',fmt(c.auto))}</button>`}</span></label>
-  <label class="ck"><input id="w-fill" type="checkbox"${wiz.fill?' checked':''}> ${DEMO?_t('Fill with sample bottles so I can try it'):_t('Put my {0} unplaced bottles in them',fmt(unplaced()))}</label>
+  ${DEMO?`<label class="ck"><input id="w-fill" type="checkbox"${wiz.fill?' checked':''}> ${_t('Fill with sample bottles so I can try it')}</label>`:unplaced()?`<fieldset class="wfill"><legend>${_t('Your {0} bottles not placed yet',fmt(unplaced()))}</legend>
+    <label class="ck"><input type="radio" name="wf" id="w-fill-me" value="0"${wiz.fill?'':' checked'}><span><b>${_t('I’ll put them in their places myself')}</b><span class="m">${_t('Shows where they really are. Start at the first place: type a few letters of the wine that lies there, press Enter, and go on to the next.')}</span></span></label>
+    <label class="ck"><input type="radio" name="wf" id="w-fill-auto" value="1"${wiz.fill?' checked':''}><span><b>${_t('Place them for me')}</b><span class="m">${_t('Done at once, but not where they really lie. Fine for trying it out; you can move them later.')}</span></span></label></fieldset>`:''}
   ${S.stores.length&&!wiz.first?`<div class="wfld"><label class="ck"><input type="radio" name="wm" id="w-add" value="add"${wiz.mode==='add'?' checked':''}> ${_t('Add to my rooms')}</label><label class="ck"><input type="radio" name="wm" id="w-fresh" value="fresh"${wiz.mode==='fresh'?' checked':''}> ${_t('Replace everything')}</label></div>`:''}</div>
   <p id="wsum" class="wsum${sm.bad?' bad':''}">${esc(sm.t)}</p>
   <div class="acts"><button class="b pri" id="wgo" data-act="wizgo"${wiz.rooms.length?'':' disabled'}>${_t('Create')}</button>${S.stores.length&&!wiz.first?`<button class="b" data-act="wizx">${_t('Cancel')}</button>`:''}</div></div>`}
@@ -1391,7 +1403,7 @@ function sayParse(txt){const out={rooms:[],lines:[]},heard=[];let ri=-1;const ro
   out.rooms=out.rooms.filter((r,i)=>out.lines.some(l=>l.r===i)||!out.lines.length);const keep=[];out.lines.forEach(l=>{keep[l.r]=1});
   const map=[];let j=0;keep.forEach((v,i)=>{if(v)map[i]=j++});out.lines.forEach(l=>{l.r=map[l.r]});out.heard=heard;return out}
 function wizGo(){
-  const w=wiz,c=wizCalc(),t0=performance.now();let landed=null;if(w.mode==='fresh')snapNow(_t('Before setting up from scratch'));
+  const w=wiz,c=wizCalc(),t0=performance.now();let landed=null,start=null;if(w.mode==='fresh')snapNow(_t('Before setting up from scratch'));
   act(w.mode==='fresh'?_t('Set up from scratch'):_t('Added rooms from setup'),()=>{
     if(w.mode==='fresh'){S.stores=[];if(DEMO){S.wines={};S.nextW=1;S.tags=[...TAG0]}else syncWines(S.wines)}
     const news=[],fr=[],taken=()=>[...S.stores,...news,...fr];
@@ -1411,7 +1423,11 @@ function wizGo(){
     const all=[...news,...fr];
     if(DEMO&&w.fill&&c.total>0){seed=11;fill(S,all,c.total,makePool(S,Math.min(600,Math.max(24,Math.round(c.total/70)))))}
     if(!DEMO&&w.fill)autoPlace(all)
-    landed=news.reduce((a,s)=>!a||cap(s)+fridgesIn(s).reduce((q,f)=>q+cap(f),0)>cap(a)+fridgesIn(a).reduce((q,f)=>q+cap(f),0)?s:a,null);S.cur=landed.id;wiz=null;multi.clear();emptySel=null;zsel=null;oz={}},true);
+    landed=news.reduce((a,s)=>!a||cap(s)+fridgesIn(s).reduce((q,f)=>q+cap(f),0)>cap(a)+fridgesIn(a).reduce((q,f)=>q+cap(f),0)?s:a,null);S.cur=landed.id;wiz=null;multi.clear();emptySel=null;zsel=null;oz={};
+    // placing them yourself: straight to the first free place, the search ready for the bottle that lies there
+    if(!DEMO&&!w.fill&&unplaced()){const t=[landed,...fridgesIn(landed)].find(x=>x.zones.some(z=>z.slots.some(v=>!v))),z=t&&t.zones.find(z=>z.slots.some(v=>!v));
+      if(z){S.cur=t.id;emptySel={z:z.id,i:z.slots.findIndex(v=>!v)};UI.view='2d';saveUI();start={z,i:emptySel.i}}}},true);
+  if(start){toast(_t('Start at {0} in {1}: which bottle lies there?',pos(start.z,start.i),start.z.name),true);return}
   toast(_t('Now {0}, {1} bottles, made in {2} ms',pl(S.stores.filter(s=>s.kind!=='fridge').length,'room'),fmt(allBottles()),Math.round(performance.now()-t0)),true)}
 
 /* ---------- import: a list with loose locations becomes a placement you approve, then fine-tune ---------- */
@@ -1672,10 +1688,12 @@ R.addEventListener('click',e=>{R.querySelectorAll('details.more[open]').forEach(
           .catch(err=>{was.forEach(([z,i,v])=>{if(!z.slots[i])z.slots[i]=v});render();toast(_t('Could not mark it as drunk: {0}',err&&err.message||err))});break}
       act(ks.length>1?_t('Marked {0} as drunk',pl(ks.length,'bottle')):_t('Drank {0}',nm(S.wines[ks[0].z.slots[ks[0].i]])),()=>{ks.forEach(o=>{o.z.slots[o.i]=0});multi.clear()})}break;
     case 'placehere':{if(!emptySel)break;const{z}=zmap.get(emptySel.z),i=emptySel.i,w=S.wines[+d.w],kb=!coarse&&R.activeElement&&R.activeElement.id==='pq';if(!w||z.slots[i])break;
-      if(w.out>0)act(_t('Placed {0} at {1}',nm(w),pos(z,i)),()=>{z.slots[i]=w.id;w.out--;pq='';nextFree(z,i)});
+      lastW=w.id;
+      if(w.out>0){act(_t('Placed {0} at {1}',nm(w),pos(z,i)),()=>{z.slots[i]=w.id;w.out--;pq='';nextFree(z,i)});if(!unplaced())toast(_t('Every bottle has a place.'))}
       else{let src=null;S.stores.forEach(x=>x.zones.forEach(y=>y.slots.forEach((v,j)=>{if(v===w.id&&!(y===z&&j===i))src={z:y,i:j}})));if(!src)break;
         act(_t('Moved {0} to {1} {2}',nm(w),z.name,pos(z,i)),()=>{src.z.slots[src.i]=0;z.slots[i]=w.id;pq='';nextFree(z,i)})}
       if(emptySel){const el=R.querySelector('.sl.sel,.cub.sel');if(el&&UI.view==='2d'&&innerWidth>860)el.scrollIntoView({block:'nearest',behavior:'smooth'});if(kb){const f=$('#pq');if(f)f.focus({preventScroll:true})}}break}
+    case 'pskip':{if(!emptySel)break;const{z}=zmap.get(emptySel.z),n=nextSpot(z,emptySel.i);if(n)emptySel=n;pq='';render();const el=R.querySelector('.sl.sel,.cub.sel');if(el&&UI.view==='2d'&&innerWidth>860)el.scrollIntoView({block:'nearest',behavior:'smooth'});if(!coarse){const f=$('#pq');if(f)f.focus({preventScroll:true})}break}
     case 'bulk':{const n=Math.max(1,Math.min(500,parseInt($('#bn').value,10)||1)),t=$('#bt').value,r=Math.max(1,Math.min(40,parseInt($('#br').value,10)||1)),c=Math.max(1,Math.min(60,parseInt($('#bc').value,10)||1));
       if(t==='loose'){act(_t('Added loose bottles to {0}',s.name),()=>{s.zones.push(looseZone(s.zones.filter(z=>z.loose).length+1,n))});break}
       act(_t('Added {0} to {1}',pl(n,t==='case'?'box':t==='bin'?'bin cabinet':t==='shelf'?'zone':'rack',t==='case'?'boxes':null),s.name),()=>{const k0=s.zones.filter(z=>z.type===t).length;for(let i=1;i<=n;i++)s.zones.push(t==='case'?mkZone(_t('Box {0}',k0+i),'','case',2,3):t==='bin'?mkZone(_t('Bin cabinet {0}',k0+i),'','bin',r,c,6):mkZone(_t(t==='shelf'?'Zone {0}':'Rack {0}',k0+i),'',t,r,c))});break}
@@ -1762,6 +1780,7 @@ R.addEventListener('change',e=>{
   if(wiz&&t.id==='w-say'){wiz.say=t.value;return}
   if(wiz&&t.dataset.wl!=null){wizField(t);if(t.dataset.wf==='rack'||t.dataset.wf==='dp')setTimeout(render);else wizRefresh();return} // later: a field taken out by a redraw fires its change on the way out
   if(wiz&&t.id==='w-fill'){wiz.fill=t.checked;return}
+  if(wiz&&t.name==='wf'){wiz.fill=t.value==='1';return}
   if(t.id==='pnext'){UI.pnext=t.checked;saveUI();return}
   if(wiz&&t.name==='wm'){wiz.mode=t.value;return}
   if(t.id==='impprices'){imp.prices=t.checked;imp.text=$('#imptext').value;if(imp.rows)impPlan();render();return}
