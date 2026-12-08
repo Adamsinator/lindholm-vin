@@ -1825,7 +1825,7 @@ function showGate(msg){
   $("who").hidden = true; $("who").textContent = "";
   $("gateApiWrap").hidden = !!cfg.api;
   $("gateErr").textContent = msg||"";
-  if(!document.getElementById("bizband")) loadJS("landing-biz.js?v=4").catch(()=>{});
+  if(!document.getElementById("bizband")) loadJS("landing-biz.js?v=5").catch(()=>{});
   // On phones the atlas sits above the login; focusing would pop the keyboard and scroll past it.
   // Only if nothing has the focus yet: on a slow machine the moment came after typing had begun in another field, and
   // the rest of the typing went into the username (CI's sign-ups: "bodilbodil@example.com")

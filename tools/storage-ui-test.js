@@ -193,9 +193,9 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } }), p = await ctx.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message));
     await require("./turnstile-fake")(ctx);
     await p.goto(BASE); await p.waitForSelector("#storeband", { timeout: 15000 }).catch(() => {});
-    await p.evaluate(() => document.getElementById("storeband") && document.getElementById("storeband").scrollIntoView()); await p.waitForTimeout(300); await shot(p, "6-band");
-    const band = await p.evaluate(() => { const a = document.getElementById("storeband"), z = document.getElementById("bizband"); return a && { href: a.getAttribute("href"), h: a.querySelector("h2").textContent, first: !!z && !!(a.compareDocumentPosition(z) & 4) }; });
-    check("the front page: a card for Storage, above the one for business, leading to the demo", band && band.href === "storage-demo.html" && /every bottle/.test(band.h) && band.first, JSON.stringify(band));
+    await p.evaluate(() => document.getElementById("storeband") && document.getElementById("storeband").scrollIntoView()); await p.waitForFunction(() => { const i = document.querySelector("#storeband img"); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 8000 }).catch(() => {}); await shot(p, "6-band");
+    const band = await p.evaluate(() => { const a = document.getElementById("storeband"), z = document.getElementById("bizband"); const im = a && a.querySelector("img"); return a && { tag: a.tagName, links: a.querySelectorAll("a").length, h: a.querySelector("h2").textContent, img: im && im.currentSrc, loaded: !!im && im.complete && im.naturalWidth > 0, alt: im && im.alt, first: !!z && !!(a.compareDocumentPosition(z) & 4) }; });
+    check("the front page: Storage shown off above business, a 3D cellar picture, not a link", band && band.tag === "SECTION" && !band.links && /every bottle/.test(band.h) && /cellar-3d/.test(band.img) && band.loaded && /3D/.test(band.alt) && band.first, JSON.stringify(band));
     await p.evaluate(() => I18N.setLang("da")); await p.waitForTimeout(300);
     check("…in Danish too", /Se, hvor hver flaske står/.test(await p.textContent("#storeband h2")));
     await p.goto(BASE + "storage-demo.html"); await p.waitForTimeout(800);
