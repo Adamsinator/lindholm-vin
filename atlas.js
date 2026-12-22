@@ -149,7 +149,7 @@ function paint() {
 // labels and bottle dots keep their size on screen: scaled by the zoom, hidden where they'd crowd
 function layoutLabels() {
   const P = st.pack; if (!P || !st.view) return;
-  const k = st.view[2] / svg.clientWidth || 1, taken = [];
+  const k = st.view[2] / svg.clientWidth || 1, taken = [], calm = window.ATLAS_FIND && ATLAS_FIND.calm(); // a commune found: only its own names
   // a name only once its vineyard is big enough on screen to see: at the overview the grands crus (and the land's own
   // village names, which keep clear of these), the premiers crus as you come closer, the village climats closer still
   if (!P.szDone) { P.climats.forEach(c => { const b = bbOf(c.hit || c.g); c.sz = Math.max(b[2] - b[0], b[3] - b[1]); }); P.szDone = 1;
@@ -171,7 +171,7 @@ function layoutLabels() {
     c.lb.style.fontSize = (isTop(c) ? 14.5 : 13) * k + "px"; c.lb.style.strokeWidth = 3 * k + "px"; // style: it outranks the stylesheet
     const [ax, ay] = rotP(c.lp), w = c.n.length * 7 * k, h = 15 * k, box = [ax - w / 2, ay - h, ax + w / 2, ay]; upright(c.lb, c.lp[0], c.lp[1]);
     const small = st.sel !== c.id && c.sz / k < (isTop(c) ? 9 : c.c === "V" ? 60 : 26);
-    const hide = small || !st.show[c.c] || (st.mine && !CELLAR.by[c.id]) || !terrOk(c) || !prodOk(c) || taken.some(o => !(box[2] < o[0] || box[0] > o[2] || box[3] < o[1] || box[1] > o[3]));
+    const hide = small || (calm && ATLAS_FIND.out(c.lp)) || !st.show[c.c] || (st.mine && !CELLAR.by[c.id]) || !terrOk(c) || !prodOk(c) || taken.some(o => !(box[2] < o[0] || box[0] > o[2] || box[3] < o[1] || box[1] > o[3]));
     c.lb.style.display = hide ? "none" : ""; if (!hide) taken.push(box);
   });
   if (!vDone) villages(); // only grands crus
@@ -192,7 +192,6 @@ const mapview = $("mapview");
 // the map's place on the page as laid out, not as the gesture's transform shows it (measured while none is on)
 const mapRect = () => mapview.style.transform && rectC ? rectC : (rectC = svg.getBoundingClientRect());
 function relayout() { const v = st.view; if (!v) return; layoutLabels(); topoLod(); shadeSoon(); drawMe(); locatorView();
-  if (window.ATLAS_FIND) ATLAS_FIND.scale();
   if (window.ATLAS_LDUI && st.region && st.region.ld) { if (v[2] < ATLAS_LDUI.NEAR) ATLAS_LDUI.want(); ATLAS_LDUI.lod(); }
   if (window.ATLAS_CD && st.region && st.region.ui) ATLAS_CD.relayout2();
   if (PROF.a && TG.prof) TG.prof.querySelectorAll("circle").forEach(c => c.setAttribute("r", 5 * v[2] / (svg.clientWidth || 800))); }
@@ -366,10 +365,10 @@ const aspect = () => { const [W, H] = svgSize(); return H / W; };
 function fit(bb, pad, ms) {
   bb = rotBB(bb); // the box is in the map's metres; the view is in the turned frame
   const [W, H] = svgSize(), bw = bb[2] - bb[0], bh = bb[3] - bb[1], m = pad ?? (W < 600 ? .14 : .06); // a phone: room for the names at the edges
-  // a phone with the vineyard's sheet up: fit it in the map left above the sheet
-  const sh = PHONE.matches && document.body.classList.contains("side-open") ? Math.min(H * .7, $("sideWrap").offsetHeight) : 0, H1 = H - sh;
+  // a phone: fit it in the map left between the title and the vineyard's sheet, or the row of regions
+  const sh = PHONE.matches && document.body.classList.contains("side-open") ? Math.min(H * .7, $("sideWrap").offsetHeight) : PHONE.matches ? 84 : 0, T = PHONE.matches ? Math.max(0, $("crumb").getBoundingClientRect().bottom - mapRect().top) : 0, H1 = H - sh - T;
   const w = clampW(Math.max(bw / W, bh / H1) * (1 + 2 * m) * W), h = w * aspect(); // a tiny vineyard: centred, at the closest zoom
-  const v = [(bb[0] + bb[2]) / 2 - w / 2, (bb[1] + bb[3]) / 2 - h * (H1 / 2 / H), w, h];
+  const v = [(bb[0] + bb[2]) / 2 - w / 2, (bb[1] + bb[3]) / 2 - h * ((T + H1 / 2) / H), w, h];
   if (ms && st.view) flyTo(v, ms); else setView(v);
 }
 // a short eased glide to a view; none if the system asks for less motion
@@ -1178,7 +1177,7 @@ async function openRegion(id, sel) {
     if ($("crumb")) $("crumb").innerHTML = `<span class="loading">${pourMark()}${msg}</span>`; $("side").innerHTML = `<h2>${esc(R.name)}</h2><p class="note loading">${pourMark()}${msg}</p>`; }
   if (!window.ATLAS_KW) await loadScript(KW_SRC).catch(() => {});
   if (R.ui && !window.ATLAS_CD) await loadScript(R.ui).catch(() => {}); // the region's own tools (the Côte d'Or: owners)
-  if (R.ld && !window.ATLAS_LDUI) await loadScript("atlas-ld.js?v=3").catch(() => {}); // lieux-dits: their data comes when zoomed in
+  if (R.ld && !window.ATLAS_LDUI) await loadScript("atlas-ld.js?v=4").catch(() => {}); // lieux-dits: their data comes when zoomed in
   if (R.match && !window.BURG_MATCH) await loadScript(R.match).catch(() => {}); // the Côte d'Or: the cellar's matcher (burgundy-match.js)
   if (window.ATLAS_LDUI) ATLAS_LDUI.reset();
   if (!(window.ATLAS_PACKS && ATLAS_PACKS[R.id])) {
@@ -1265,7 +1264,7 @@ applyMode(st.mode);
 const sBox = $("fSearch"), sList = $("gRes");
 let sHits = [], sAt = -1;
 const lazy = (src, w) => window[w] ? Promise.resolve() : (lazy[w] ||= loadScript(src).catch(() => { lazy[w] = null; }));
-const loadFind = () => lazy("atlas-find-ui.js?v=1", "ATLAS_FIND"), sRender = () => window.ATLAS_FIND && ATLAS_FIND.render();
+const loadFind = () => lazy("atlas-find-ui.js?v=2", "ATLAS_FIND"), sRender = () => window.ATLAS_FIND && ATLAS_FIND.render();
 sBox.addEventListener("focus", () => { const again = () => { if (document.activeElement === sBox) sRender(); };
   [loadFind(), lazy("atlas-index.js?v=2", "ATLAS_INDEX"), lazy("atlas-ldx.js?v=1", "ATLAS_LDX"), lazy(KW_SRC, "ATLAS_KW")].forEach(p => p.then(again));
   if (st.region && st.region.ld && window.ATLAS_LDUI && !ATLAS_LDUI.loaded()) ATLAS_LDUI.want().then(() => { ATLAS_LDUI.lod(); again(); }); });
@@ -1345,7 +1344,7 @@ $("styleBtn").onclick = () => $("stylePanel").hidden ? openPanel("stylePanel") :
 $("menuBtn").onclick = () => $("menuPanel").hidden ? openPanel("menuPanel") : closePanels();
 document.querySelectorAll(".panel [data-close]").forEach(b => b.onclick = closePanels);
 // closing a vineyard on a phone goes back over the step its opening added, so the back gesture doesn't open it again
-const closeSel = () => { document.body.classList.remove("side-open"); if (st.sel && st.pushedSel) { st.pushedSel = false; history.back(); } else if (st.sel) select(null); };
+const closeSel = () => { document.body.classList.remove("side-open"); if (window.ATLAS_FIND) ATLAS_FIND.refit(); if (st.sel && st.pushedSel) { st.pushedSel = false; history.back(); } else if (st.sel) select(null); };
 $("sideX").onclick = closeSel;
 // one level up: the vineyard, the region (to its country, if it has others), the country (to Europe)
 function goUp() {

@@ -36,7 +36,7 @@ window.ATLAS_LDUI = (() => {
   }
   // shown only zoomed in; names kept clear of the climats' labels and of each other
   function lod() {
-    if (!gOut || !st.view) return; const on = st.view[2] < NEAR; gOut.style.display = gNames.style.display = on ? "" : "none";
+    if (!gOut || !st.view) return; const on = st.view[2] < NEAR && !(window.ATLAS_FIND && ATLAS_FIND.calm()); gOut.style.display = gNames.style.display = on ? "" : "none";
     if (!on) return; const k = st.view[2] / (svg.clientWidth || 800), taken = LABEL_BOXES.slice(), fs = 10.5 * k;
     for (const e of gNames.children) { const x0 = +e.getAttribute("x"), y0 = +e.getAttribute("y"), [x, y] = rotP([x0, y0]), w = e.textContent.length * fs * .55;
       const box = [x - w / 2, y - fs * .6, x + w / 2, y + fs * .6], hide = taken.some(o => !(box[2] < o[0] || box[0] > o[2] || box[3] < o[1] || box[1] > o[3]));
