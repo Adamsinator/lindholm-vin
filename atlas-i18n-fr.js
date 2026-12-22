@@ -89,7 +89,11 @@ Object.assign(window.I18N_DICT.fr, {
   "Partly in its wine's zone": "En partie dans la zone de son vin",
   "Back": "Retour",
   "Loading the map of {0}…": "Chargement de la carte : {0}…",
-  "Find a vineyard, lieu-dit or village…": "Trouver un climat, un lieu-dit ou un village…",
-  "Find a vineyard, lieu-dit or village": "Trouver un climat, un lieu-dit ou un village",
-  "Nothing by that name: a vineyard, lieu-dit or village.": "Rien de ce nom : ni climat, ni lieu-dit, ni village."
+  "Search the atlas…": "Chercher dans l'atlas…",
+  "Search the atlas: regions, villages, vineyards, lieux-dits and owners": "Chercher dans l'atlas : régions, villages, climats, lieux-dits et propriétaires",
+  "Nothing by that name in the atlas.": "Rien de ce nom dans l'atlas.",
+  "Suggestions": "Suggestions",
+  "Did you mean:": "Vouliez-vous dire :",
+  "Burgundy": "Bourgogne",
+  "Piedmont": "Piémont"
 });

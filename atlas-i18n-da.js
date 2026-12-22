@@ -89,7 +89,11 @@ Object.assign(window.I18N_DICT.da, {
   "Partly in its wine's zone": "Delvis i vinens zone",
   "Back": "Tilbage",
   "Loading the map of {0}…": "Henter kortet over {0}…",
-  "Find a vineyard, lieu-dit or village…": "Find en mark, et lieu-dit eller en landsby…",
-  "Find a vineyard, lieu-dit or village": "Find en mark, et lieu-dit eller en landsby",
-  "Nothing by that name: a vineyard, lieu-dit or village.": "Intet med det navn: ingen mark, intet lieu-dit eller landsby."
+  "Search the atlas…": "Søg i atlasset…",
+  "Search the atlas: regions, villages, vineyards, lieux-dits and owners": "Søg i atlasset: områder, landsbyer, marker, lieux-dits og ejere",
+  "Nothing by that name in the atlas.": "Intet med det navn i atlasset.",
+  "Suggestions": "Forslag",
+  "Did you mean:": "Mente du:",
+  "Burgundy": "Bourgogne",
+  "Piedmont": "Piemonte"
 });

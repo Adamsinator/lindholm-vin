@@ -12,7 +12,7 @@ const norm = s => " " + String(s || "").toLowerCase().normalize("NFD").replace(/
 // the regions there are packs for; the Côte d'Or links to its own atlas
 // kw: words on a label that put a bottle in the region; regional: what the pack's "regional" land is
 const REGIONS = [
-  { id: "cotedor", name: "Côte d'Or", file: "atlas-cotedor.js?v=5", topo: "atlas-cotedor-topo.js?v=1", dem: "atlas-cotedor-dem.js?v=1", geol: "atlas-cotedor-geol.js?v=1", ui: "atlas-cotedor-ui.js?v=7", ld: "atlas-cotedor-ld.js?v=2", match: "burgundy-match.js?v=3",
+  { id: "cotedor", name: "Côte d'Or", file: "atlas-cotedor.js?v=5", topo: "atlas-cotedor-topo.js?v=1", dem: "atlas-cotedor-dem.js?v=1", geol: "atlas-cotedor-geol.js?v=1", ui: "atlas-cotedor-ui.js?v=8", ld: "atlas-cotedor-ld.js?v=2", match: "burgundy-match.js?v=3",
   ll: [47.15, 4.86], country: "fr", kind: "Grands crus, premiers crus and village climats, with their owners", regional: "" },
   { id: "chablis", name: "Chablis", file: "atlas-chablis.js?v=1", wx: "atlas-chablis-wx.js?v=1", topo: "atlas-chablis-topo.js?v=1", dem: "atlas-chablis-dem.js?v=1", geol: "atlas-chablis-geol.js?v=1", ld: "atlas-chablis-ld.js?v=1", own: "atlas-chablis-own.js?v=1", ll: [47.811, 3.796], country: "fr", kind: "Grand cru · premier cru", regional: "Regional (Petit Chablis…)" },
   { id: "chalonnaise", name: "Côte Chalonnaise", file: "atlas-chalonnaise.js?v=1", wx: "atlas-chalonnaise-wx.js?v=1", topo: "atlas-chalonnaise-topo.js?v=1", dem: "atlas-chalonnaise-dem.js?v=1", geol: "atlas-chalonnaise-geol.js?v=1", ld: "atlas-chalonnaise-ld.js?v=1", ll: [46.782, 4.711], country: "fr", kind: "Premier cru", regional: "Regional (Bourgogne Côte Chalonnaise)" },
@@ -55,7 +55,7 @@ const REGIONS = [
   { id: "provence", name: "Provence", file: "atlas-provence.js?v=1", wx: "atlas-provence-wx.js?v=1", topo: "atlas-provence-topo.js?v=1", dem: "atlas-provence-dem.js?v=1", geol: "atlas-provence-geol.js?v=1", ld: "atlas-provence-ld.js?v=1", ll: [43.25, 5.75], country: "fr", kind: "Bandol and Palette", regional: "Côtes de Provence" },
 ];
 // each region's names in a wine's region or label (to put the cellar's bottles on its map): atlas-kw.js, loaded with a region
-const kwOf = R => (window.ATLAS_KW && ATLAS_KW[R.id]) || [R.name.toLowerCase()], reliefOf = R => window.ATLAS_RELIEF && ATLAS_RELIEF[R.id]; // and its rendered relief, if any
+const KW_SRC = "atlas-kw.js?v=8", kwOf = R => (window.ATLAS_KW && ATLAS_KW[R.id]) || [R.name.toLowerCase()], reliefOf = R => window.ATLAS_RELIEF && ATLAS_RELIEF[R.id]; // and its rendered relief, if any
 const PREVIEW = []; // a region being checked before it goes on the start page (reached by #r=<id> only)
 // the start page's places with a page of their own but no map
 const ELSEWHERE = []; // places with a page of their own but no map (Barolo and Barbaresco were, until Piedmont's register)
@@ -192,6 +192,7 @@ const mapview = $("mapview");
 // the map's place on the page as laid out, not as the gesture's transform shows it (measured while none is on)
 const mapRect = () => mapview.style.transform && rectC ? rectC : (rectC = svg.getBoundingClientRect());
 function relayout() { const v = st.view; if (!v) return; layoutLabels(); topoLod(); shadeSoon(); drawMe(); locatorView();
+  if (window.ATLAS_FIND) ATLAS_FIND.scale();
   if (window.ATLAS_LDUI && st.region && st.region.ld) { if (v[2] < ATLAS_LDUI.NEAR) ATLAS_LDUI.want(); ATLAS_LDUI.lod(); }
   if (window.ATLAS_CD && st.region && st.region.ui) ATLAS_CD.relayout2();
   if (PROF.a && TG.prof) TG.prof.querySelectorAll("circle").forEach(c => c.setAttribute("r", 5 * v[2] / (svg.clientWidth || 800))); }
@@ -464,7 +465,8 @@ const up = e => { const had = ptrs.size; ptrs.delete(e.pointerId);
       const vx = (x1 - x0) / dt, vy = (y1 - y0) / dt; if (performance.now() - t1 < 60 && Math.hypot(vx, vy) > .25) glideFrom(vx, vy); else if (st.view) setView(st.view); }
     else if (st.view && moved >= 6) setView(st.view);
     pan = null; } };
-svg.addEventListener("pointerup", e => { const tgt = document.elementFromPoint(e.clientX, e.clientY), touch = e.pointerType === "touch"; up(e);
+svg.addEventListener("pointerup", e => { const tgt = document.elementFromPoint(e.clientX, e.clientY), touch = e.pointerType === "touch";
+  if (!ptrs.has(e.pointerId)) return; up(e); // not pressed on the map (a search hit's list, gone)
   if (tz) { const used = tz.used; tz = null; if (used) { lastTap = null; return; } } // a one-finger zoom: not a tap
   const hd = !st.pack && tgt && tgt.closest && tgt.closest(".hd, .ol"); if (hd) { goTo(hd.dataset.id); return; }
   const cn = !st.pack && moved < 6 && tgt && tgt.closest && tgt.closest(".on[data-c]"); if (cn && cn.dataset.c !== EU.c) { location.hash = "#c=" + cn.dataset.c; return; }
@@ -708,7 +710,7 @@ addEventListener("resize", () => { if (st.view) layoutLabels(); });
 /* ---------- the side panel ---------- */
 const byId = id => st.pack && (st.pack.climats.find(c => c.id === id) || pts().find(q => q.id === id));
 function select(id, fly) {
-  const was = st.sel; st.ld = null; st.vsel = null; st.sel = byId(id) ? id : null; if (st.sel) ensureGeol(); paint(); renderSide();
+  const was = st.sel; st.ld = null; st.vsel = null; st.place = null; st.sel = byId(id) ? id : null; if (st.sel) ensureGeol(); paint(); renderSide();
   // a phone: opening a vineyard is a step the back gesture undoes (closing the sheet), not a way off the map
   const push = PHONE.matches && st.sel && !was; if (push) st.pushedSel = true; else if (!st.sel) st.pushedSel = false; syncHash(push);
   document.body.classList.toggle("side-open", !!st.sel); // a phone: the vineyard's details slide up
@@ -717,8 +719,10 @@ function select(id, fly) {
 }
 function renderSide() {
   const P = st.pack, side = $("side"); if (!P) return renderHomeSide();
+  if (window.ATLAS_FIND) ATLAS_FIND.light(); // the commune chosen, lit up
   if (st.ld != null && window.ATLAS_LDUI && ATLAS_LDUI.loaded()) return ATLAS_LDUI.side(); // a lieu-dit
   if (st.vsel && window.ATLAS_CD && st.region.ui) return ATLAS_CD.villageSide(); // a commune (the Côte d'Or)
+  if (st.place && window.ATLAS_FIND) return ATLAS_FIND.side();
   const c = st.sel && byId(st.sel), R = st.region;
   if (!c) {
     const gc = P.climats.filter(x => x.c === "GC"), pc = P.climats.filter(x => x.c === "1er" && !x.unnamed), aoc = P.climats.filter(x => x.c === "AOC"), many = P.villages.length > 1;
@@ -891,7 +895,7 @@ async function regionWines() {
           return `<span class="vc s${v}" title="${esc(y + ": " + "★".repeat(v) + "☆".repeat(5 - v) + " · " + t(STARS[v]))}"><b>${v}</b><em>${String(y).slice(2)}</em></span>`; }).join("")}</div></div>`; }).join("")
       + `<p class="note">${esc(t("1–5: AllWine's rough consensus of the published vintage charts; a guide to the year, not to a bottle."))}</p>` : "");
 }
-// measured terrain (atlas-<id>-dem.js, tools/region-dem.js): [alt p5, alt p95, mean alt, slope %, aspect °, consistency %, samples, grid step m]
+// terrain (atlas-<id>-dem.js): [alt p5, p95, mean, slope %, aspect °, consistency %, n, step m]
 const demOf = id => window.ATLAS_DEM && ATLAS_DEM[id];
 const WINDS = { en: "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW", da: "N NNØ NØ ØNØ Ø ØSØ SØ SSØ S SSV SV VSV V VNV NV NNV", fr: "N NNE NE ENE E ESE SE SSE S SSO SO OSO O ONO NO NNO", de: "N NNO NO ONO O OSO SO SSO S SSW SW WSW W WNW NW NNW" };
 const wind = deg => (WINDS[window.I18N ? I18N.lang : "en"] || WINDS.en).split(" ")[Math.round(deg / 22.5) % 16];
@@ -1068,7 +1072,7 @@ function homeFit([x0, y0, x1, y1], pad) {
 const hbox = pts => [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
 // Europe from Ireland to Romania; a country framed on its regions (Germany's are all in the west), never under 4° across
 const homeFrame = c => { if (!c) return homeFit(hbox((svg.getBoundingClientRect().width < 600 ? [[-6, 40], [17.5, 54]] : [[-10, 36.5], [21, 58]]).map(hxy)), 0);
-  const pts = EU.regs.filter(r => r.r.country === c).flatMap(r => r.pts), [x0, y0, x1, y1] = hbox(pts), m = 4 * HC * HK;
+  const pts = EU.regs.filter(r => r.r.country === c && (!EU.g || EU.g.ids.includes(r.r.id))).flatMap(r => r.pts), [x0, y0, x1, y1] = hbox(pts), m = 4 * HC * HK;
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(x1 - x0, m), h = Math.max(y1 - y0, m * .6); return homeFit([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], .3); };
 function showHome(c) {
   c = mapped().includes(c) ? c : null;
@@ -1094,7 +1098,7 @@ function drawHome() {
   for (const [cc, ll] of Object.entries(NAME_LL)) { const c = cc.toLowerCase(), on = M.includes(c), [x, y] = hxy(ll);
     const tx = el("text", { class: "cn" + (on ? " on" : MINOR.has(cc) ? " mi" : ""), x, y, "data-c": on ? c : "" }, g); tx.textContent = cname(c);
     if (on) { const n = REGIONS.filter(r => r.country === c).length, s = el("tspan", { class: "n", x, dy: "1.2em" }, tx); s.textContent = n === 1 ? t("{0} region", n) : t("{0} regions", n); } }
-  // where each region's vineyards are (atlas-outlines.js, built from the regions' own maps), loaded with the page's first view
+  // where each region's vineyards are (atlas-outlines.js)
   const ols = el("g", { class: "ols", "aria-hidden": "true" }, g);
   EU.regs = REGIONS.map(r => ({ r, xy: hxy([r.ll[1], r.ll[0]]), pts: [hxy([r.ll[1], r.ll[0]])] }));
   const outline = () => { const O = window.ATLAS_OUTLINES || {};
@@ -1145,8 +1149,8 @@ function homeLabels(u) {
 addEventListener("resize", () => { if (!st.pack && EU.vb && document.body.classList.contains("home")) homeView(homeFrame(EU.c), false); });
 function renderHomeSide() {
   const c = EU.c, row = r => `<li><button data-go="${r.id}">${esc(r.name)}${r.href ? " ↗" : ""}</button><span>${esc(t(r.kind))}</span></li>`;
-  const list = cc => `<ul class="list">${allPlaces().filter(r => r.country === cc).map(row).join("")}</ul>`;
-  $("side").innerHTML = c ? `<h2>${esc(cname(c))}</h2><p class="meta">${esc((n => n === 1 ? t("One region, drawn from its official map.") : t("{0} regions, each drawn from its official map. Pick one.", n))(REGIONS.filter(r => r.country === c).length))}</p>${list(c)}`
+  const list = cc => `<ul class="list">${allPlaces().filter(r => r.country === cc && (!c || !EU.g || EU.g.ids.includes(r.id))).map(row).join("")}</ul>`;
+  $("side").innerHTML = c && EU.g ? `<h2>${esc(EU.g.name)}</h2><p class="meta">${esc(cname(c))}</p>${list(c)}` : c ? `<h2>${esc(cname(c))}</h2><p class="meta">${esc((n => n === 1 ? t("One region, drawn from its official map.") : t("{0} regions, each drawn from its official map. Pick one.", n))(REGIONS.filter(r => r.country === c).length))}</p>${list(c)}`
     : `<h2>${esc(t("Wine atlas"))}</h2>
     <p class="meta">${esc(t("Every region here is drawn from its official map: INAO's for France, the Weinbergsrolle for Germany, the Länder's Rieden for Austria, the Ministry's viñedos singulares and the DOs' municipalities for Spain, Piedmont's vineyard register for Italy, DGT's land-use map for Portugal, Landbrugsstyrelsen's field map for Denmark. Pick one."))}</p>
     ${mapped().map(cc => `<h3><button class="linkish" data-c="${cc}">${esc(cname(cc))}</button></h3>${list(cc)}`).join("")}
@@ -1158,7 +1162,7 @@ function renderHomeSide() {
 const cellarSummaryHome = () => CELLAR.loaded ? "" : `<p class="note">${esc(t(CELLAR.msg))}</p>`;
 
 function syncHash(push) {
-  const h = "#r=" + st.region.id + (st.sel ? "&c=" + st.sel : st.vsel ? "&v=" + st.vsel : "") + (st.prod ? "&p=" + st.prod : "") + (st.color && st.color !== "class" ? "&color=" + st.color + (st.color === "vintage" && st.vy ? "&y=" + st.vy : "") : "");
+  const h = "#r=" + st.region.id + (st.sel ? "&c=" + st.sel : st.vsel ? "&v=" + st.vsel : "") + (st.place ? "&m=" + encodeURIComponent(st.place) : "") + (st.prod ? "&p=" + st.prod : "") + (st.color && st.color !== "class" ? "&color=" + st.color + (st.color === "vintage" && st.vy ? "&y=" + st.vy : "") : "");
   if (location.hash !== h) history[push ? "pushState" : "replaceState"](null, "", location.pathname + location.search + h);
 }
 // AllWine's waiting mark, as on the cellar page (app.js pourMark): the bottle empties as the glass fills, in ten steps
@@ -1172,9 +1176,9 @@ async function openRegion(id, sel) {
   // a region's map can take a few seconds to come (a slow line, the Côte d'Or's 600 KB): say so where the eye is
   if (!(window.ATLAS_PACKS && ATLAS_PACKS[R.id])) { const msg = esc(t("Loading the map of {0}…", R.name));
     if ($("crumb")) $("crumb").innerHTML = `<span class="loading">${pourMark()}${msg}</span>`; $("side").innerHTML = `<h2>${esc(R.name)}</h2><p class="note loading">${pourMark()}${msg}</p>`; }
-  if (!window.ATLAS_KW) await loadScript("atlas-kw.js?v=8").catch(() => {});
+  if (!window.ATLAS_KW) await loadScript(KW_SRC).catch(() => {});
   if (R.ui && !window.ATLAS_CD) await loadScript(R.ui).catch(() => {}); // the region's own tools (the Côte d'Or: owners)
-  if (R.ld && !window.ATLAS_LDUI) await loadScript("atlas-ld.js?v=2").catch(() => {}); // lieux-dits: their data comes when zoomed in
+  if (R.ld && !window.ATLAS_LDUI) await loadScript("atlas-ld.js?v=3").catch(() => {}); // lieux-dits: their data comes when zoomed in
   if (R.match && !window.BURG_MATCH) await loadScript(R.match).catch(() => {}); // the Côte d'Or: the cellar's matcher (burgundy-match.js)
   if (window.ATLAS_LDUI) ATLAS_LDUI.reset();
   if (!(window.ATLAS_PACKS && ATLAS_PACKS[R.id])) {
@@ -1198,7 +1202,7 @@ async function openRegion(id, sel) {
   $("fRelief").parentNode.hidden = !reliefOf(st.region) && (st.pack.meta.shade === "none" || !st.pack.meta.l93 && st.pack.meta.proj !== "eq");
   mineBox(); $("fTopo").parentNode.hidden = !R.topo; $("fGeol").parentNode.hidden = !R.geol; if (st.geol) ensureGeol();
   if (window.ATLAS_COLOR && !ATLAS_COLOR.modes()[st.color]) st.color = "class";
-  st.cmpWith = null; st.prod = null; st.vsel = null; terrClear(); $("terrbar").hidden = true; $("terrChip").hidden = !R.dem; terrSync();
+  st.cmpWith = null; st.prod = null; st.vsel = null; st.place = null; terrClear(); $("terrbar").hidden = true; $("terrChip").hidden = !R.dem; terrSync();
   $("profBtn").hidden = !st.pack.meta.l93; $("locBtn").hidden = !navigator.geolocation; if (PROF.on) profToggle(false); // the profile needs IGN's elevation service: France only
   if (R.topo && !topoOf()) loadScript(R.topo).then(() => { if (st.region === R) drawTopo(); }).catch(() => {});
   if (R.own && !(window.ATLAS_OWN_DATA && ATLAS_OWN_DATA[R.id])) Promise.all([window.ATLAS_OWN ? 0 : loadScript("atlas-owners.js?v=1"), window.ATLAS_WX_I18N ? 0 : loadScript("atlas-wx-i18n.js?v=3"), loadScript(R.own)]).then(() => { if (st.region === R) renderSide(); }).catch(() => {});
@@ -1257,64 +1261,23 @@ $("fGeol").checked = st.geol; $("fGeol").onchange = e => { st.geol = e.target.ch
   if (TG.geol) TG.geol.style.display = st.geol ? "" : "none"; paint(); renderLegend(); };
 $("fTopo").checked = st.topo; $("fTopo").onchange = e => { st.topo = e.target.checked; keep("atlasTopo", st.topo); applyMode(""); };
 applyMode(st.mode);
-/* ---------- search: this region's vineyards first, then every other region's and the Côte d'Or's (atlas-index.js,
-   fetched when the box is first used), as a list under the box that works by touch and with ↑ ↓ Enter Esc ---------- */
-const sBox = $("fSearch"), sList = $("gRes"), INDEX_SRC = "atlas-index.js?v=2";
+/* ---------- search: a list under the box that works by touch and with ↑ ↓ Enter Esc; what it finds is atlas-find-ui.js's ---------- */
+const sBox = $("fSearch"), sList = $("gRes");
 let sHits = [], sAt = -1;
-const placeName = id => (allPlaces().find(r => r.id === id) || {}).name || id;
-const loadIndex = () => window.ATLAS_INDEX ? Promise.resolve() : (loadIndex.p ||= loadScript(INDEX_SRC).catch(() => { loadIndex.p = null; }));
-// an entry: [name, place, id, class, commune, (an MGA's page), (other names)]
-const hitClass = e => e[3] === "owner" ? t("Owner") : e[3] === "ld" ? t("Lieu-dit") : PTCLASS[e[3]] ? t(PTCLASS[e[3]]) : e[3] === "V" ? t("Village") : e[3] === "MGA" || e[3] === "MGAV" ? "MGA" : t(CLASS[e[3]] || e[3]);
-function sFind(q) {
-  const k = norm(q).trim(); if (k.length < 2) return [];
-  const here = st.region ? st.region.id : null, out = [];
-  // the open region's own, straight from its pack (so it works before the index is in)
-  if (st.pack) st.pack.climats.filter(c => !c.unnamed).concat(pts()).forEach(c => out.push([shown(c), here, c.id, c.c === "PT" || !c.g ? c.cls : c.c, c.c === "EL" ? c.n : c.app || "", null, c.aka || []]));
-  // the region's owners (the Côte d'Or) and lieux-dits, when it has them: "p:<key>" shows one owner's holdings, "l:<i>" a lieu-dit
-  if (st.pack && st.pack.producers && st.region.ui) Object.entries(st.pack.producers).forEach(([k, n]) => { if (!k.startsWith("x_") && st.pack.climats.some(c => holds(c, k))) out.push([n, here, "p:" + k, "owner", "", null, []]); });
-  // villages: "v:<id>"
-  if (st.pack && st.pack.villages && window.ATLAS_CD) st.pack.villages.forEach(v => out.push([v.n, here, "v:" + v.id, "V", "", null, v.n.split(" · ")]));
-  // lieux-dits, not those the climats list in the same commune
-  if (window.ATLAS_LDUI && ATLAS_LDUI.loaded() && st.region.ld) { const D = ATLAS_LD[st.region.id], com = D.meta.communes || {}, seen = new Set(out.map(e => norm(e[0]) + "|" + norm(e[4])));
-    D.ld.forEach((l, i) => { const c = com[l[0]] || ""; if (!seen.has(norm(l[1]) + "|" + norm(c))) out.push([l[1], here, "l:" + i, "ld", c, null, []]); }); }
-  (window.ATLAS_INDEX || []).forEach(e0 => { const e = e0[1] === "burgundy" ? [e0[0], "cotedor", ...e0.slice(2)] : e0; if (e[1] !== here || e[5]) out.push(e); }); // an MGA has a page of its own: listed in its own region too
-  // as typed, else every word in the name or commune
-  const words = k.split(" ").filter(w => w.length > 1);
-  const score = e => { const names = [e[0], ...(Array.isArray(e[e.length - 1]) ? e[e.length - 1] : [])].map(norm);
-    let best = Math.min(...names.map(n => n.startsWith(" " + k) ? 0 : n.includes(" " + k) ? 1 : n.includes(k) ? 2 : 9));
-    if (best === 9 && words.length > 1) { const all = norm(names.join(" ") + " " + (e[4] || "")); if (words.every(w => all.includes(" " + w))) best = 3; }
-    return best === 9 ? null : best * 10 + (e[1] === here ? 0 : 5) + (e[3] === "V" ? -1 : 0) + Math.min(4, e[0].length / 20); };
-  return out.map(e => [score(e), e]).filter(([s]) => s != null).sort((a, b) => a[0] - b[0]).slice(0, 8).map(([, e]) => e);
-}
-const sLdWait = () => !!(st.region && st.region.ld && window.ATLAS_LDUI && !ATLAS_LDUI.loaded());
-function sRender() {
-  sHits = sFind(sBox.value); sAt = sHits.length ? 0 : -1;
-  if (!sBox.value.trim() || norm(sBox.value).trim().length < 2) { sList.hidden = true; sBox.setAttribute("aria-expanded", "false"); return; }
-  sList.innerHTML = sHits.length ? sHits.map((e, i) => `<li role="option" id="gr${i}" data-i="${i}" aria-selected="${i === sAt}"><b>${esc(e[0])}</b><small>${esc([e[1] === (st.region && st.region.id) ? "" : placeName(e[1]), hitClass(e), e[4]].filter(Boolean).join(" · "))}</small></li>`).join("")
-    : `<li class="none">${esc(t(window.ATLAS_INDEX && !sLdWait() ? "Nothing by that name: a vineyard, lieu-dit or village." : "Searching…"))}</li>`;
-  sList.hidden = false; sBox.setAttribute("aria-expanded", "true"); sBox.setAttribute("aria-activedescendant", sAt >= 0 ? "gr" + sAt : "");
-}
-function sGo(e) {
-  sList.hidden = true; sBox.value = ""; sBox.blur(); sBox.setAttribute("aria-expanded", "false");
-  if (e[5]) return void (location.href = `v/${window.I18N ? I18N.lang : "en"}/${e[5]}.html`); // an MGA: its page (the Barolo map is by commune)
-  if (st.region && e[1] === st.region.id) { const id = String(e[2]);
-    if (id.startsWith("p:")) return setProd(id.slice(2)); if (id.startsWith("l:")) return ATLAS_LDUI.pick(+id.slice(2), true);
-    if (id.startsWith("v:")) return void ATLAS_CD.selectVillage(id.slice(2), true); return select(id, true); }
-  if (e[1] === "burgundy") return void (location.hash = "#r=cotedor&c=" + encodeURIComponent(e[2])); // the search index's older name for it
-  if (REGIONS.some(r => r.id === e[1])) return void (location.hash = "#r=" + e[1] + "&c=" + encodeURIComponent(e[2]));
-}
-// the lieux-dits are fetched with the box, to be found by name
-sBox.addEventListener("focus", () => { const again = () => { if (document.activeElement === sBox) sRender(); }; loadIndex().then(again);
-  if (sLdWait()) ATLAS_LDUI.want().then(() => { if (window.ATLAS_LDUI) ATLAS_LDUI.lod(); again(); }); });
+const lazy = (src, w) => window[w] ? Promise.resolve() : (lazy[w] ||= loadScript(src).catch(() => { lazy[w] = null; }));
+const loadFind = () => lazy("atlas-find-ui.js?v=1", "ATLAS_FIND"), sRender = () => window.ATLAS_FIND && ATLAS_FIND.render();
+sBox.addEventListener("focus", () => { const again = () => { if (document.activeElement === sBox) sRender(); };
+  [loadFind(), lazy("atlas-index.js?v=2", "ATLAS_INDEX"), lazy("atlas-ldx.js?v=1", "ATLAS_LDX"), lazy(KW_SRC, "ATLAS_KW")].forEach(p => p.then(again));
+  if (st.region && st.region.ld && window.ATLAS_LDUI && !ATLAS_LDUI.loaded()) ATLAS_LDUI.want().then(() => { ATLAS_LDUI.lod(); again(); }); });
 sBox.addEventListener("input", sRender);
 sBox.addEventListener("keydown", ev => {
   if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { if (!sHits.length) return; ev.preventDefault(); sAt = (sAt + (ev.key === "ArrowDown" ? 1 : sHits.length - 1)) % sHits.length;
     sList.querySelectorAll("li[data-i]").forEach(li => li.setAttribute("aria-selected", +li.dataset.i === sAt)); sBox.setAttribute("aria-activedescendant", "gr" + sAt); }
-  else if (ev.key === "Enter" && !sList.hidden && sHits[sAt]) { ev.preventDefault(); sGo(sHits[sAt]); }
+  else if (ev.key === "Enter" && !sList.hidden && sHits[sAt]) { ev.preventDefault(); ATLAS_FIND.go(sHits[sAt]); }
   else if (ev.key === "Escape") { sList.hidden = true; sBox.setAttribute("aria-expanded", "false"); }
 });
 // pointerdown, not click: the box keeps the focus (and a phone its keyboard) until the choice is made
-sList.addEventListener("pointerdown", ev => { const li = ev.target.closest("li[data-i]"); if (li) { ev.preventDefault(); sGo(sHits[+li.dataset.i]); } });
+sList.addEventListener("pointerdown", ev => { const li = ev.target.closest("li[data-i]"); if (li) { ev.preventDefault(); ATLAS_FIND.go(sHits[+li.dataset.i]); } });
 sBox.addEventListener("blur", () => setTimeout(() => { sList.hidden = true; sBox.setAttribute("aria-expanded", "false"); }, 150));
 // a name typed whole and confirmed (or picked from elsewhere): this region's vineyard of that name
 sBox.addEventListener("change", e => { if (!st.pack) return; const q = norm(e.target.value); const all = st.pack.climats.concat(pts()), c = all.find(x => norm(shown(x)) === q) || all.find(x => norm(x.n) === q) || all.find(x => !x.unnamed && norm(shown(x)).includes(q.trim())); if (c) { select(c.id, true); e.target.value = ""; } });
@@ -1323,10 +1286,12 @@ if (window.I18N) { I18N.picker && document.querySelectorAll("[data-langpick]").f
 // #r=chablis&c=les_clos, or &w=<a wine's name> from the cellar's "On the map": its vineyard if the atlas knows it
 async function fromHash() {
   const q = new URLSearchParams(location.hash.slice(1)), r = q.get("r");
-  if (!r || !REGIONS.concat(PREVIEW).some(x => x.id === r)) { showHome(q.get("c")); return; } // no region: the start page, Europe or a country
+  if (!r || !REGIONS.concat(PREVIEW).some(x => x.id === r)) { const g = q.get("g"); if (g) await loadFind(); EU.g = g && window.ATLAS_FIND && ATLAS_FIND.group(g); showHome(q.get("c")); return; } // no region: the start page, Europe or a country
   if (!st.region || st.region.id !== r) await openRegion(r, q.get("c"));
   else if ((q.get("c") || null) !== st.sel) select(q.get("c"), true);
   if (st.region && st.region.ui && window.ATLAS_CD) await ATLAS_CD.fromHash(q); // the Côte d'Or: #v=, #p=, #l=, #color= (burgundy.html's old links come here)
+  else if (q.get("l") && window.ATLAS_LDUI) await ATLAS_LDUI.find(q.get("l"), q.get("lc"));
+  if (q.get("m") && st.region) { await loadFind(); if (window.ATLAS_FIND) ATLAS_FIND.commune(q.get("m")); }
   if (q.get("w") && st.region) { const m = matchWine({ region: kwOf(st.region)[0], name: q.get("w") }); if (m.c) select(m.c.id, true); else syncHash(); }
 }
 /* ---------- the map as an app: where you are as a breadcrumb, the map's look and layers in a panel, and on a phone the
