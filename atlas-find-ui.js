@@ -6,7 +6,7 @@
 window.ATLAS_FIND = (() => {
   document.head.insertAdjacentHTML("beforeend", `<style>.gres li.hint{min-height:0;padding:6px 12px 4px;font-size:12px;color:var(--muted);cursor:default;background:none}
 .gres li[data-i]{display:grid;grid-template-columns:20px 1fr;column-gap:10px;align-items:center;align-content:center} .gres li svg{grid-row:1/3;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.gres li b{font-weight:500} .gres li mark{background:none;color:inherit;font-weight:700} #map .cveil{fill:var(--mapbg);fill-opacity:.62} #map .cedge{fill:none;stroke:var(--accent);stroke-width:calc(var(--u,1)*7px);stroke-linejoin:round} #map .chole{fill:#000;stroke:#000;stroke-width:calc(var(--u,1)*2px);stroke-linejoin:round}</style>`);
+.gres li b{font-weight:500} .gres li mark{background:none;color:inherit;font-weight:700} #map .cveil{fill:var(--mapbg);fill-opacity:.6} #map .cedge{fill:none;stroke:var(--accent);stroke-width:2.5px;vector-effect:non-scaling-stroke;stroke-linejoin:round}</style>`);
   // an entry: [name, region, id, class, commune, (an MGA's page), (other names)]; the ids that aren't a vineyard's:
   // "c:<country>", "g:<several regions>", "r:<region>", "m:<commune>", "v:<village>" (or "v:<village>|<the commune in
   // it>") and "p:<owner>" (the Côte d'Or's), "l:<i>" a lieu-dit of the open region, "L:<INSEE code>" one of another's
@@ -157,16 +157,49 @@ window.ATLAS_FIND = (() => {
   const inCom = (c, n) => c.app === n && c.g, ldOf = n => window.ATLAS_LDUI && ATLAS_LDUI.loaded() ? ATLAS_LD[st.region.id].ld.map((l, i) => [l, i]).filter(([l]) => ATLAS_LD[st.region.id].meta.communes[l[0]] === n) : [];
   const shape = () => { if (st.place) return st.pack.climats.filter(c => inCom(c, st.place)).flatMap(c => c.g).concat(ldOf(st.place).map(([l]) => [l._r]));
     if (st.vsel && window.ATLAS_CD) { const v = st.pack.villages.find(v => v.id === st.vsel); return (v && v.g || []).concat(st.pack.climats.filter(c => c.v === st.vsel).flatMap(c => c.g)); } return []; };
-  let lit = null, litFor = "";
-  function light() { // called with every new panel: the veil follows the commune chosen
-    const k = !st.pack || st.sel || st.ld != null ? "" : [st.region.id, st.place || "", st.vsel || ""].join("|").replace(/^.*\|\|$/, "");
-    if (k === litFor && (!lit || lit.isConnected)) return; if (lit) lit.remove(); lit = null; litFor = k; if (!k || !ROT.g) return;
-    const g = shape(); if (!g.length) return; const d = g.map(p => p.map(r => "M" + r.map(q => q.join(" ")).join("L") + "Z").join("")).join(""), B = 3e5, all = { x: -B, y: -B, width: 2 * B, height: 2 * B };
-    lit = el("g", { class: "clit", "pointer-events": "none" }); const m = el("mask", { id: "clitm", maskUnits: "userSpaceOnUse", ...all }, lit); el("rect", { ...all, fill: "#fff" }, m); el("path", { class: "chole", d }, m);
-    const o = el("g", { mask: "url(#clitm)" }, lit); el("rect", { ...all, class: "cveil" }, o); el("path", { class: "cedge", d }, o);
-    ROT.g.insertBefore(lit, ROT.g.querySelector("text") ? [...ROT.g.children].find(x => x.matches("text") || x.querySelector("text")) : null); scale();
+  // one line round it all: the shapes on a grid, the roads and gaps between them closed, the village inside filled and
+  // specks left out, then its edge, smoothed. (Not an SVG mask over the shapes: Safari draws that as a blur.)
+  function around(g) {
+    const [x0, y0, x1, y1] = bbOf(g), c = Math.max(4, Math.max(x1 - x0, y1 - y0) / 360), r = Math.ceil(50 / c), ox = x0 - (r + 2) * c, oy = y0 - (r + 2) * c, w = Math.ceil((x1 - ox) / c) + r + 3, h = Math.ceil((y1 - oy) / c) + r + 3;
+    let m = new Uint8Array(w * h);
+    for (const [p] of g) { const b = bbOf([[p]]), j0 = Math.floor((b[1] - oy) / c), j1 = Math.ceil((b[3] - oy) / c);
+      for (let j = j0; j <= j1; j++) { const y = oy + (j + .5) * c, xs = []; for (let i = 0, k = p.length - 1; i < p.length; k = i++) { const [ax, ay] = p[i], [bx, by] = p[k]; if ((ay > y) !== (by > y)) xs.push((bx - ax) * (y - ay) / (by - ay) + ax); }
+        xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let q = Math.max(0, Math.ceil((xs[i] - ox) / c - .5)); q < w && ox + (q + .5) * c <= xs[i + 1]; q++) m[j * w + q] = 1; } }
+    // v spread r cells each way (1 to widen, 0 to narrow again), rows then columns
+    const spread = v => { for (const [n, len, at] of [[h, w, (i, j) => i * w + j], [w, h, (i, j) => j * w + i]]) { const o = m.slice(); for (let i = 0; i < n; i++) { let last = -1e9; for (let j = 0; j < len; j++) { if (m[at(i, j)] === v) last = j; if (j - last <= r) o[at(i, j)] = v; }
+      last = 1e9; for (let j = len - 1; j >= 0; j--) { if (m[at(i, j)] === v) last = j; if (last - j <= r) o[at(i, j)] = v; } } m = o; } };
+    spread(1); spread(0);
+    const flood = (s, from, to) => { let n = 0; const q = [s]; m[s] = to; while (q.length) { const i = q.pop(); n++; for (const k of [i - 1, i + 1, i - w, i + w]) if (k >= 0 && k < m.length && m[k] === from) m[k] = to, q.push(k); } return n; };
+    flood(0, 0, 2); for (let i = 0; i < m.length; i++) m[i] = m[i] === 2 ? 0 : 1; // what the outside doesn't reach is inside
+    const parts = []; for (let i = 0; i < m.length; i++) if (m[i] === 1) parts.push([flood(i, 1, parts.length + 3), parts.length + 3]);
+    const big = Math.max(...parts.map(p => p[0])), keep = new Set(parts.filter(p => p[0] > big * .02).map(p => p[1])), In = (i, j) => keep.has(m[j * w + i]);
+    const next = new Map(), add = (a, b) => { (next.get(a) || next.set(a, []).get(a)).push(b); }, W = w + 1;
+    for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) if (In(i, j)) { const a = j * W + i; if (!In(i, j - 1)) add(a, a + 1); if (!In(i + 1, j)) add(a + 1, a + 1 + W); if (!In(i, j + 1)) add(a + 1 + W, a + W); if (!In(i - 1, j)) add(a + W, a); }
+    const rings = [];
+    for (const s of next.keys()) { const o = []; let a = s; while (next.get(a) && next.get(a).length) { o.push([ox + (a % W) * c, oy + Math.floor(a / W) * c]); a = next.get(a).pop(); } if (o.length > 8) rings.push(o); }
+    // the grid's steps out (Douglas–Peucker), its corners rounded (Chaikin)
+    const thin = (p, e) => { if (p.length < 3) return p; const [ax, ay] = p[0], [bx, by] = p[p.length - 1], L = Math.hypot(bx - ax, by - ay); let at = 0, far = 0;
+      for (let i = 1; i < p.length - 1; i++) { const d = L ? Math.abs((bx - ax) * (ay - p[i][1]) - (ax - p[i][0]) * (by - ay)) / L : Math.hypot(p[i][0] - ax, p[i][1] - ay); if (d > far) far = d, at = i; }
+      return far <= e ? [p[0], p[p.length - 1]] : thin(p.slice(0, at + 1), e).slice(0, -1).concat(thin(p.slice(at), e)); };
+    return rings.map(o => { const k = o.length >> 1; let p = thin(o.slice(0, k + 1), c * 1.5).slice(0, -1).concat(thin(o.slice(k).concat([o[0]]), c * 1.5).slice(0, -1));
+      for (let n = 0; n < 2; n++) p = p.flatMap((a, i) => { const b = p[(i + 1) % p.length]; return [[a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]]; }); return p; });
   }
-  function scale() { if (lit && st.view) lit.style.setProperty("--u", st.view[2] / (svg.clientWidth || 800)); } // the edge as wide on screen at any zoom (a mask doesn't keep non-scaling-stroke)
+  let lit = null, litFor = "", rings = [], box = null;
+  function light() { // called with every new panel: the veil follows the commune chosen
+    const k = !st.pack || st.sel || st.ld != null || !(st.place || st.vsel) ? "" : [st.region.id, st.place || "", st.vsel || ""].join("|");
+    if (k === litFor && (!lit || lit.isConnected)) return; const was = lit; if (lit) lit.remove(); lit = null; rings = []; litFor = k;
+    const g = k && ROT.g ? shape() : [];
+    if (g.length) { rings = around(g); box = bbOf(rings.map(r => [r])); const d = rings.map(r => "M" + r.map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L") + "Z").join("");
+      lit = el("g", { class: "clit", "pointer-events": "none" }); el("path", { class: "cveil", "fill-rule": "evenodd", d: "M-3e5-3e5H3e5V3e5H-3e5Z" + d }, lit); el("path", { class: "cedge", d }, lit);
+      ROT.g.insertBefore(lit, [...ROT.g.children].find(x => x.matches("text") || x.querySelector("text")) || null); }
+    if (lit || was) { layoutLabels(); if (window.ATLAS_LDUI) ATLAS_LDUI.lod(); }
+  }
+  // while the map shows the commune whole, only its own vineyards are named, without the lieux-dits; closer in, or
+  // moved on to elsewhere, every name is back
+  function calm() { if (!lit || !st.view) return false; const [x, y, w, h] = st.view, b = rotBB(box), cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, full = Math.max(b[2] - b[0], (b[3] - b[1]) * w / h);
+    return w > full * .6 && w < full * 5 && cx > x && cx < x + w && cy > y && cy < y + h; }
+  const refit = () => { if (calm()) fit(box, .1, 360); }; // its sheet put away: the whole screen for it
+  const out = p => !rings.some(r => pip(p, r));
   async function commune(n) {
     const R = st.region; if (R.ld && window.ATLAS_LDUI) await ATLAS_LDUI.want(); if (st.region !== R) return;
     st.sel = null; st.ld = null; st.place = n; const g = shape(); if (!g.length) { st.place = null; return; }
@@ -181,5 +214,5 @@ window.ATLAS_FIND = (() => {
     $("back").onclick = () => select(null); s.querySelectorAll("button[data-c]").forEach(x => x.onclick = () => select(x.dataset.c, true)); if (window.ATLAS_LDUI) ATLAS_LDUI.wire(s);
   }
   const pip = ([x, y], r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [a, b] = r[i], [d, e] = r[j]; if ((b > y) !== (e > y) && x < (d - a) * (y - b) / (e - b) + a) c = !c; } return c; };
-  return { find, render, go, commune, side, light, scale, group };
+  return { find, render, go, commune, side, light, calm, out, refit, group };
 })();

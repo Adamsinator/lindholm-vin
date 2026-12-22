@@ -54,7 +54,18 @@ check(`…and every lieu-dit of the ${ld.length} regions that have them`, ld.len
   // the commune is lit up on the map, and what's opened from it takes the light away
   { const p = await open("#r=alsace&m=Riquewihr"), lit = () => p.evaluate(() => !!document.querySelector("#map .clit .cedge")); await p.waitForSelector("#map .clit .cedge", { state: "attached", timeout: 25000 }).catch(() => {});
     check("a commune's link lights it up, with its vineyards and lieux-dits in the panel", await lit() && /Riquewihr/.test(await p.textContent("#side h2")) && /Schoenenbourg/.test(await p.textContent("#side")) && /Lieux-dits/i.test(await p.textContent("#side")));
+    await p.waitForTimeout(1500); // the glide there
+    check("…in one line round it, without a mask (Safari blurs those), only its own vineyards named", await p.evaluate(() => { const d = document.querySelector("#map .cedge").getAttribute("d"); return d.split("M").length === 2 && !document.querySelector("#map mask") && ATLAS_FIND.calm()
+      && st.pack.climats.every(c => !c.lb || c.lb.style.display === "none" || !ATLAS_FIND.out(c.lp)) && [...document.querySelectorAll("#map .ldn")].every(g => g.style.display === "none"); }));
+    await p.evaluate(() => zoomAt(.4, st.view[0] + st.view[2] / 2, st.view[1] + st.view[3] / 2, 0)); await p.waitForTimeout(1200); check("…closer in, the lieux-dits' names are back", await p.evaluate(() => !ATLAS_FIND.calm() && document.querySelector("#map .ldn").style.display !== "none"));
     await p.click('#side button[data-c]'); await p.waitForTimeout(400); check("…a vineyard picked from it opens, the light gone", !await lit() && await p.evaluate(() => !!st.sel && !/m=/.test(location.hash)));
+    await p.context().close(); }
+
+  { // a phone: the village whole between the title and the sheet, then over the screen once the sheet is put away
+    const p = await open("#r=cotedor&v=vosne", require("playwright").devices["iPhone 13"]); await p.waitForSelector("#map .cedge", { state: "attached", timeout: 25000 }).catch(() => {}); await p.waitForTimeout(1200);
+    const at = () => p.evaluate(() => { const e = document.querySelector("#map .cedge").getBoundingClientRect(), s = document.getElementById("sideWrap").getBoundingClientRect(); return [e.top, e.bottom, document.getElementById("crumb").getBoundingClientRect().bottom, s.top, e.height]; });
+    const a = await at(); check("on a phone, the village sits whole between the title and its sheet", a[0] >= a[2] - 2 && a[1] <= a[3] + 2, JSON.stringify(a));
+    await p.evaluate(() => closeSel()); await p.waitForTimeout(1000); const c = await at(); check("…and grows to the screen when the sheet is put away", c[4] > a[4] * 1.3 && c[0] >= c[2] - 2 && await p.evaluate(() => st.vsel === "vosne"), JSON.stringify(c));
     await p.context().close(); }
 
   // each kind opens where it is
