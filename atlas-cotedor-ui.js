@@ -244,7 +244,8 @@ function ownersHtml(c) {
   const climatsOf = id => st.pack.climats.filter(c => c.v === id);
   function selectVillage(id, fly) {
     const list = climatsOf(id), v = villOf(id); if (!v && !list.length) return false;
-    st.sel = null; st.ld = null; st.vsel = id; paint(); renderSide(); document.body.classList.add("side-open");
+    st.sel = null; st.ld = null; st.place = null; st.vsel = id; paint(); renderSide(); if (!window.ATLAS_FIND) loadFind().then(() => window.ATLAS_FIND && ATLAS_FIND.light()); // lit up on the map
+    document.body.classList.add("side-open");
     if (fly) { const g = (v && v.g || []).concat(list.flatMap(c => c.g)); if (g.length) fit(bbOf(g), .05, 360); }
     syncHash(); return true;
   }
@@ -259,7 +260,7 @@ function ownersHtml(c) {
       ${grp("GC", "Grand cru")}${grp("1er", "Premier cru")}${grp("V", "Village climat")}
       ${VT ? yearHtml(red, id) + vintageChart(red, id) + (cote === "beaune" ? vintageChart("beaune_white", id) : "") : ""}
       ${VT && vEvents(id).length ? `<h3>${esc(t("Frost, hail and heat"))}</h3>` + vEvents(id).slice().reverse().slice(0, 12).map(e => `<p class="note"><i class="evdot" style="background:${EVT[evtKind(e.t)][0]}"></i><b>${esc(e.d)}</b> ${esc(t(EVT[evtKind(e.t)][1]))}${e.s ? " — " + esc(vx(e.s)) : ""}</p>`).join("") : ""}`;
-    $("back").onclick = () => { st.vsel = null; paint(); renderSide(); syncHash(); };
+    $("back").onclick = () => { st.vsel = null; st.place = null; paint(); renderSide(); syncHash(); };
     side.querySelectorAll("button[data-c]").forEach(b => b.onclick = () => { st.vsel = null; select(b.dataset.c, true); });
   }
   /* ---------- burgundy.html's links: #c= a climat, #v= a commune, #p= an owner, #l= a lieu-dit (its old key), #color=…&y=… ---------- */
@@ -268,8 +269,7 @@ function ownersHtml(c) {
       if (window.ATLAS_COLOR && ATLAS_COLOR.modes()[q.get("color")]) { st.color = q.get("color"); if (st.color === "vintage") await vtLoad(); if (q.get("y")) st.vy = +q.get("y"); paint(); renderLegend(); } }
     if (q.get("p") && st.pack.producers[q.get("p")]) setProd(q.get("p"));
     if (q.get("v") && !q.get("c")) selectVillage(q.get("v"), true);
-    if (q.get("l") && window.ATLAS_LDUI) { await ATLAS_LDUI.want(); const L = window.ATLAS_LD && ATLAS_LD[st.region.id], key = q.get("l");
-      const i = L ? L.ld.findIndex(l => l[6] === key || norm(l[1]) === norm(key)) : -1; if (i >= 0) ATLAS_LDUI.pick(i, true); }
+    if (q.get("l") && window.ATLAS_LDUI) await ATLAS_LDUI.find(q.get("l"), q.get("lc"));
     if (!q.get("l")) syncHash(); // the address as it now stands (the colour and year included)
   }
   /* ---------- the map's extras: red / white and monopoles only (in the filter bar), monopoles' and walled clos' outlines,

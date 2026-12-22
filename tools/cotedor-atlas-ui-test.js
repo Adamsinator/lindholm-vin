@@ -150,7 +150,7 @@ check("the pack was made after its sources last changed (else: node tools/cotedo
     h = await find("pucelles");
     check("…a lieu-dit the climats already list in its commune isn't listed twice", h.filter(x => /^Les Pucelles/.test(x) && /Puligny/.test(x)).length === 1, h.join(" | "));
     h = await find("zzqx");
-    check("…nothing found says what it looked for", /vineyard, lieu-dit or village/.test(h.join(" ")), h.join(" | "));
+    check("…nothing found says what it looked for", /Nothing by that name in the atlas/.test(h.join(" ")), h.join(" | "));
     // a village's name on the map opens the village
     await q.evaluate(() => { document.body.classList.remove("side-open"); fit(st.home); }); await q.waitForTimeout(800);
     const lb = await q.evaluate(() => { const t = [...document.querySelectorAll("#map text.vn")].find(t => t.textContent === "Meursault" && getComputedStyle(t).display !== "none"); if (!t) return null; const r = t.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
@@ -169,6 +169,22 @@ check("the pack was made after its sources last changed (else: node tools/cotedo
     await q.keyboard.down("Alt"); await q.mouse.move(r[0], r[1]); await q.mouse.down(); for (let i = 1; i <= 8; i++) await q.mouse.move(r[0] + i * 10, r[1]); await q.mouse.up(); await q.keyboard.up("Alt"); await q.waitForTimeout(300);
     check("Option (Alt) and a drag turns the map (80 px: about 30°)", Math.abs(await q.evaluate(() => ROT.a) - 30) <= 5, String(await q.evaluate(() => ROT.a)));
     await q.evaluate(() => { rotateTo(0); try { localStorage.removeItem("atlasRot"); } catch (e) {} }); await q.close();
+  }
+  // every region's lieux-dits are found from the start page and from another region (atlas-ldx.js), and open where they are
+  for (const [from, typed, ins, name] of [["", "vireux", "21037", "Les Vireux"], ["#r=chablis", "les crais auxey", "21037", "Les Crais"], ["#r=cotedor", "cote de savant", "89034", "Côte de Savant"]]) {
+    const q = await b.newPage({ viewport: { width: 1280, height: 860 } }); q.on("pageerror", x => errs.push("ldx " + from + ": " + x.message));
+    await q.route(/^https:\/\/(data\.geopf\.fr|sgx\.geodatenzentrum\.de)\//, r => r.abort());
+    await q.goto(BASE + "atlas.html" + from); await q.waitForFunction(() => typeof st === "object" && (!location.hash || st.view), null, { timeout: 30000 }); await q.waitForTimeout(800);
+    await q.focus("#fSearch"); await q.fill("#fSearch", typed);
+    await q.waitForFunction(() => window.ATLAS_LDX && document.querySelector("#gRes li[data-i]"), null, { timeout: 20000 }).catch(() => {});
+    const h = await q.$$eval("#gRes li", l => l.map(x => x.innerText.replace(/\n/g, " · ")));
+    const one = h.filter(x => x.startsWith(name + " ·")), i = h.indexOf(one[0]);
+    check(`search ${from || "on the start page"} finds ${name} (${typed}), once`, one.length === 1 && /Lieu-dit/.test(one[0]), h.join(" | "));
+    if (i >= 0) await q.click(`#gRes li[data-i="${i}"]`);
+    await q.waitForFunction(() => st.ld != null, null, { timeout: 30000 }).catch(() => {});
+    const at = await q.evaluate(() => st.ld != null && st.region && [st.region.id, ...ATLAS_LD[st.region.id].ld[st.ld].slice(0, 2)]);
+    check(`…and opens it there, in its own commune`, !!at && at[1] === ins && at[2] === name && new RegExp(name).test(await q.textContent("#side")), JSON.stringify(at));
+    await q.close();
   }
   await p.click("#back").catch(() => {});
   await p.keyboard.press("]"); await p.waitForTimeout(300);

@@ -48,8 +48,11 @@ window.ATLAS_LDUI = (() => {
   // the lieu-dit under a tap (zoomed in), outside the climats
   function at(p) { if (!L || !st.view || st.view[2] >= NEAR) return -1;
     for (let i = 0; i < L.ld.length; i++) { const l = L.ld[i], b = l._bb; if (p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3] && inRing(p[0], p[1], l._r)) return i; } return -1; }
-  function pick(i, fly) { st.ld = i; st.sel = null; paint(); renderSide(); sel(); document.body.classList.add("side-open");
+  function pick(i, fly) { st.ld = i; st.sel = null; st.place = null; paint(); renderSide(); sel(); document.body.classList.add("side-open");
     if (fly && L && L.ld[i]) fit(L.ld[i]._bb, .5, 360); }
+  // #l=<key or name>&lc=<its commune's INSEE code>: a lieu-dit found by the search from another region or the start page
+  async function find(key, lc) { const D = await want(); if (!D) return;
+    const i = D.ld.findIndex(l => (l[6] === key || norm(l[1]) === norm(key)) && (!lc || l[0] === lc)); if (i >= 0) pick(i, true); }
   // the lieux-dits inside a climat (their label point in it), its own name left out
   function inside(c) { if (!L || !c.g) return null; if (idsIn.has(c.id)) return idsIn.get(c.id);
     const own = bare(c.n), seen = new Set(), out = [];
@@ -76,5 +79,5 @@ window.ATLAS_LDUI = (() => {
   function side() { const s = $("side"); s.innerHTML = html(); $("back").onclick = () => { st.ld = null; sel(); renderSide(); };
     s.querySelectorAll("button[data-c]").forEach(b => b.onclick = () => { st.ld = null; sel(); select(b.dataset.c, true); }); }
   function wire(s) { s.querySelectorAll("button[data-ld]").forEach(b => b.onclick = () => pick(+b.dataset.ld, true)); }
-  return { want, reset, draw, lod, at, pick, listHtml, side, wire, NEAR, loaded: () => !!L };
+  return { want, reset, draw, lod, at, pick, find, listHtml, side, wire, NEAR, loaded: () => !!L };
 })();
