@@ -37,7 +37,7 @@ function impReset(){
     : tr("The file is read in this browser and never uploaded; only the wines are saved to your cellar.");
 }
 async function impOpen(file){
-  try{ await needTools(); }catch(e){ $("impErr").textContent = tr("Couldn't load the importer. Check your connection and try again."); return; }
+  try{ await needTools(); }catch(e){ $("impErr").textContent = tr("Couldn't load this tool. Check your connection and try again."); return; }
   $("impErr").textContent = ""; const pg = progressIn($("impProg"));
   try{
     pg.set(tr("Reading {0}…", file.name)); await paintNow();
@@ -233,7 +233,7 @@ $("wGrid").addEventListener("paste", e=>{
   gridCount();
 });
 $("gridGo").addEventListener("click", async ()=>{
-  try{ await needTools(); }catch(e){ $("impErr").textContent = tr("Couldn't load the importer. Check your connection and try again."); return; }
+  try{ await needTools(); }catch(e){ $("impErr").textContent = tr("Couldn't load this tool. Check your connection and try again."); return; }
   const iT = GRID_COLS.findIndex(c=>c[0]==="type"), iS = GRID_COLS.findIndex(c=>c[0]==="size");
   const rows = [...$("wGrid").tBodies[0].rows].map(r=>GRID_COLS.map((_,i)=>r.querySelector(`input[data-c="${i}"]`).value.trim())).filter(v=>v[0])
     .map(v=>{ v[iT] = gridWord(GRID_TYPES, v[iT]); v[iS] = gridWord(GRID_SIZES, v[iS]); return v; });

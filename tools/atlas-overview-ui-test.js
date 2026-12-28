@@ -31,6 +31,22 @@ const shown = sel => [...document.querySelectorAll(sel)].filter(t => t.style.dis
   await ready(ph, "#r=cotedor");
   const cut = await ph.evaluate(s => { const m = document.getElementById("map").getBoundingClientRect(); return eval(s)("#map .lb").map(t => [t.textContent, t.getBoundingClientRect()]).filter(([, r]) => r.width && r.bottom > m.top + 60 && r.top < m.bottom - 80)
     .filter(([, r]) => r.left < m.left - 1 || r.right > m.right + 1).map(([n]) => n); }, String(shown));
+  // everyone's corrections can arrive late (Apps Script takes seconds): not over one just saved, nor over a form being filled in
+  for (const typing of [false, true]) { const e = await page({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); let release; const late = new Promise(r => { release = r; });
+    await e.addInitScript(() => { localStorage.setItem("vinToken", "t"); localStorage.setItem("vinUser", "a"); });
+    await e.route(/^https:\/\//, async r => { let q = {}; try { q = JSON.parse(r.request().postData()) || {}; } catch (x) { /* not the API */ }
+      if (q.action === "atlas") { await late; return r.fulfill({ json: { ok: true, edits: [] } }); }
+      if (q.action === "atlasedit") return r.fulfill({ json: { ok: true, edits: [{ ...q.edit, time: "2026-10-14T01:00", user: "a" }] } });
+      return r.abort(); });
+    await ready(e, "#r=cotedor"); await e.evaluate(() => { select("latache"); $("edOpen").click(); $("edP").value = "Domaine Leroy"; $("edHa").value = "0.1"; $("edN").value = "test"; });
+    const shows = () => e.evaluate(() => /Domaine Leroy/.test($("side").textContent) && !$("edForm"));
+    if (!typing) { await e.evaluate(() => $("edForm").requestSubmit()); await e.waitForFunction(() => !$("edForm"), null, { timeout: 10000 }); check("a corrected holding shows once saved", await shows()); }
+    const back = e.waitForResponse(r => r.request().method() === "POST"); release(); await back; await e.waitForTimeout(400);
+    if (typing) check("…and a late answer leaves the form being filled in alone", await e.evaluate(() => $("edP") && $("edP").value === "Domaine Leroy" && $("edN").value === "test" && (renderSide(), $("edP").value === "Domaine Leroy" && $("edN").value === "test"))); else check("…and a late answer doesn't take it away again", await shows());
+    await e.context().close(); }
+  { const e = await page({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await e.goto(BASE + "atlas.html").catch(() => {}); await e.waitForSelector("svg .cn.on", { timeout: 20000 }); await e.waitForTimeout(1200);
+    const off = await e.evaluate(() => [...document.querySelectorAll("svg .cn.on")].filter(n => { const b = n.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth; }).map(n => n.textContent));
+    const n = await e.evaluate(() => document.querySelectorAll("svg .cn.on").length); check("a phone's Europe shows every mapped country's name whole, Portugal too", n >= 7 && !off.length, n + " " + off.join(", ")); }
   check("a phone's first view of the Côte d'Or: no name cut off at the screen's edge", !cut.length, cut.join(", "));
   await ready(p, "#r=holbaek");
   const dots = await p.evaluate(() => [...document.querySelectorAll("#map .vd")].map(c => [c.dataset.id, +c.getAttribute("r") / (st.view[2] / document.getElementById("map").clientWidth)]));

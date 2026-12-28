@@ -69,10 +69,13 @@ function ownersHtml(c) {
   }
   async function editsLoad() {
     if (EDITS.loaded) return; EDITS.loaded = true; const api = apiUrl(); if (!api) return;
+    // the answer can take seconds: it must not undo a correction saved meanwhile, nor empty a form being filled in
+    const show = () => { if (!$("edForm")) renderSide(); };
     try { const data = await (await fetch(api, { method: "POST", body: JSON.stringify({ action: "atlas" }), redirect: "follow" })).json();
       // an Apps Script from before the atlas answers "bad-code" (no session) or "bad-action"
-      if (!data.ok) { EDITS.status = ["bad-action", "bad-code"].includes(data.error) ? "redeploy" : data.error; renderSide(); return; }
-      EDITS.list = data.edits || []; EDITS.status = "ok"; applyEdits(); paint(); renderSide();
+      if (!data.ok) { EDITS.status = ["bad-action", "bad-code"].includes(data.error) ? "redeploy" : data.error; show(); return; }
+      EDITS.status = "ok"; if (EDITS.saved) return; // a save answers with the whole list, newer than this one
+      EDITS.list = data.edits || []; applyEdits(); paint(); show();
     } catch (e) { EDITS.status = "offline"; }
   }
   const edTag = (c, k) => { const e = c.edited && c.edited[k]; return e ? ` <span class="ktag ed" title="${esc([e.note, e.time, e.user].filter(Boolean).join(" · "))}">${esc(t("✎ corrected"))}</span>` : ""; };
@@ -82,14 +85,17 @@ function ownersHtml(c) {
     if (!EDITS.can) return `<p class="note">${esc(t("Spotted a wrong figure? Log in on the Cellar page and you can correct it here."))}</p>`;
     if (EDITS.status === "redeploy") return `<p class="note">${esc(t("Corrections need the updated Apps Script: redeploy Code.gs (see README)."))}</p>`;
     if (EDITS.open !== c.id) return `<p><button type="button" class="btn" id="edOpen">${esc(t("✎ Correct the holdings"))}</button></p>`;
-    const pre = EDITS.pre || {};
+    // the panel redraws when late data comes (corrections, weather, owners): what's typed in this same form stays
+    const f0 = $("edForm"), keep = f0 && EDITS.shown && EDITS.shown.c === c.id && EDITS.shown.pre === EDITS.pre;
+    const pre = keep ? { p: $("edP").value, ha: $("edHa").value, k: $("edK").value, s: $("edS").value, n: $("edN").value } : EDITS.pre || {};
+    EDITS.shown = { c: c.id, pre: EDITS.pre };
     if (!$("allProducers")) document.body.insertAdjacentHTML("beforeend", `<datalist id="allProducers">${Object.values(st.pack.producers).sort().map(n => `<option value="${esc(n)}">`).join("")}</datalist>`);
     return `<form class="edform" id="edForm"><h3>${esc(t("Correct a holding"))}</h3>
       <label>${esc(t("Producer"))}<input id="edP" list="allProducers" value="${esc(pre.p || "")}" required></label>
       <div class="edrow"><label>${esc(t("Hectares"))}<input id="edHa" type="number" step="0.01" min="0" max="200" value="${pre.ha ?? ""}" placeholder="${esc(t("unknown"))}"></label>
         <label>${esc(t("Kind"))}<select id="edK"><option value="">${esc(t("owned"))}</option><option value="f"${pre.k === "f" ? " selected" : ""}>${esc(t("leased"))}</option><option value="s"${pre.k === "s" ? " selected" : ""}>${esc(t("buys grapes"))}</option></select></label>
         <label>${esc(t("Since"))}<input id="edS" type="number" min="1000" max="2200" value="${esc(pre.s || "")}" placeholder="${esc(t("vintage"))}"></label></div>
-      <label>${esc(t("Source / note"))}<input id="edN" placeholder="${esc(t("e.g. domaine website, 2024 tech sheet"))}" required></label>
+      <label>${esc(t("Source / note"))}<input id="edN" value="${esc(pre.n || "")}" placeholder="${esc(t("e.g. domaine website, 2024 tech sheet"))}" required></label>
       <div class="edrow"><button class="btn primary" type="submit">${esc(t("Save"))}</button><button class="btn" type="button" id="edRemove">${esc(t("Remove this producer"))}</button><button class="btn quiet" type="button" id="edCancel">${esc(t("Cancel"))}</button></div>
       <p class="note" id="edMsg">${esc(t("Corrections are shared with everyone who opens the atlas and logged with your name."))}</p></form>`;
   }
@@ -102,7 +108,7 @@ function ownersHtml(c) {
     try { const data = await (await fetch(apiUrl(), { method: "POST", redirect: "follow", body: JSON.stringify({ user: localStorage.getItem("vinUser") || "", token: localStorage.getItem("vinToken") || "", action: "atlasedit", edit }) })).json();
       if (!data.ok) { $("edMsg").textContent = data.error === "bad-action" ? t("The Apps Script needs redeploying first (see README).") : data.error === "bad-token" ? t("Your session expired: log in on the Cellar page again.")
         : data.error === "not-an-atlas-editor" ? t("Your account isn't on the atlas editors list.") : t("Couldn't save: {0}", data.error); return; }
-      EDITS.list = data.edits || []; EDITS.open = null; EDITS.pre = null; applyEdits(); renderSide(); paint();
+      EDITS.saved = true; EDITS.list = data.edits || []; EDITS.open = null; EDITS.pre = null; applyEdits(); renderSide(); paint();
     } catch (e) { $("edMsg").textContent = t("Couldn't reach the cellar API."); }
   }
   function wire(side, c) {

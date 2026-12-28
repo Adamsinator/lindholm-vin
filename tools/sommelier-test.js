@@ -357,6 +357,61 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
   check("storage: the examples offer the room question only with Storage", /room for 6 bottles/.test(ex(ctx("en", st))) && !/room for 6/.test(ex(ctx("en"))) && /plads til 6 flasker/.test(ex(ctx("da", st))), ex(ctx("en", st)));
 }
 
+// ── a bottle from your own cellar, not an encyclopaedia article ──
+{ const W = (row, producer, name, commune, region, country, style, grape, vintage, left, price, classification) => ({ row, producer, name, commune, region, country, style, grape, vintage, qty: left, drunk: 0, left, price, classification, location: "" });
+  const own = { wines: [W(2, "Armand Rousseau", "Clos St-Jacques", "Gevrey-Chambertin", "Bourgogne", "Frankrig", "Rød", "Pinot Noir", 2020, 3, 4500, "1er Cru"), W(3, "Leflaive", "Les Pucelles", "Puligny-Montrachet", "Bourgogne", "Frankrig", "Hvid", "Chardonnay", 2009, 2, 1900, "1er Cru"),
+    W(4, "Mugnier", "Chambolle-Musigny", "Chambolle-Musigny", "Bourgogne", "Frankrig", "Rød", "Pinot Noir", 2008, 2, 1100, "Village"), W(5, "Jadot", "Bourgogne Rouge", "", "Bourgogne", "Frankrig", "Rød", "Pinot Noir", 2010, 4, 160, ""),
+    W(6, "Château Lynch-Bages", "", "Pauillac", "Bordeaux", "Frankrig", "Rød", "Cabernet Sauvignon", 2005, 6, 1200, ""), W(7, "Krug", "Grande Cuvée", "", "Champagne", "Frankrig", "Bobler", "", "NV", 1, 1650, "")] };
+  const T = (n, l, q, re) => t("your cellar: " + n, l, q, re, own);
+  T("the question from the screenshot", "da", "Vil gerne have en af mine gode flasker bourgogne", /^Jeg ville åbne denne: Leflaive.*Også gode: Mugnier Chambolle-Musigny 2008.*Jadot/);
+  T("…in English", "en", "I'd like one of my good bottles of burgundy", /^I'd open this one: Leflaive Les Pucelles 2009/);
+  T("…in French", "fr", "je voudrais une de mes bonnes bouteilles de bourgogne", /^J'ouvrirais celle-ci : Leflaive/);
+  T("…in German", "de", "ich möchte eine meiner guten Flaschen Burgunder", /^Ich würde diese öffnen: Leflaive/);
+  T("a colour and a place to sit", "da", "noget hvidt fra min kælder", /^Jeg ville åbne denne: Leflaive Les Pucelles 2009/);
+  T("the best there is, ready or not", "da", "hvad er min bedste flaske", /^Din fineste: Armand Rousseau.*for ung/);
+  T("an everyday bottle is the simple one, not the grand one", "da", "en billig hverdagsvin fra kælderen", /^Jeg ville åbne denne: Jadot Bourgogne Rouge/);
+  T("a budget", "en", "something under 200 kr from my cellar", /^I'd open this one: Jadot(?!.*Lynch)/);
+  T("New Year's Eve: bubbles, then dinner", "da", "hvad skal jeg drikke nytårsaften", /Bobler til midnat: Krug.*Og til maden: Leflaive/);
+  T("…asked in German", "de", "Welchen Wein zu Silvester trinken?", /Mitternacht: Krug/);
+  T("is mine ready", "da", "kan jeg drikke min rousseau nu", /^Armand Rousseau Clos St-Jacques 2020.*for ung/);
+  T("what to leave", "da", "hvilke vine skal jeg vente med", /^Lad disse ligge lidt endnu: Armand Rousseau(?!.*Krug)/);
+  T("nothing of the kind: said, with the nearest", "da", "jeg vil gerne have en rioja", /^Det kan jeg ikke finde i din kælder.*Krug|Leflaive/);
+  T("asking what Burgundy is still tells you", "da", "hvad er bourgogne", /^Bourgogne er et vinområde i Frankrig/);
+  T("'I want to know about' is a question, not a wish", "en", "I want to know about Barolo", /Barolo is an appellation/);
+  T("pork tenderloin isn't beef", "da", "rødvin til svinemørbrad", /^Til svinemørbrad: Pinot Noir/);
+  T("a compound dish", "da", "vin til oksehaleragout", /^Til oksehaleragout: Cabernet/);
+  T("marzipan wants it sweet", "da", "vin til kransekage", /demi-sec champagne/);
+  T("a dessert never gets a dry Bordeaux", "da", "vin til chokoladekage eller dessert", /^Til dessert og chokolade:(?!.*Lynch)/);
+  T("'is' in English isn't Danish ice cream", "en", "what is Brunello", /Brunello di Montalcino/);
+  // the chat: the dish from before is remembered, as the page passes it on
+  const say = (l, qs) => { let m = {}, r; qs.forEach((q, i) => { r = S.chat(q, ctx(l, { ...own, ...m, turn: i + 1 })); m = { prev: r.asked || q, picked: !!r.picked, hist: [] }; }); return text(r.html); };
+  const c1 = say("da", ["Rødvin til nytår med mørbrad?", "Vil gerne have en af mine gode flasker bourgogne"]); check("your cellar: the screenshot's two questions in a row: a red Burgundy, for the tenderloin", /^Til mørbrad ville jeg åbne denne: Mugnier/.test(c1) && !/Pucelles/.test(c1), c1.slice(0, 200));
+  const c2 = say("da", ["hvad passer til svinemørbrad", "og hvis det skal være bourgogne?", "hvad med en hvid?"]); check("your cellar: 'hvad med en hvid?' keeps the dish", /^Til svinemørbrad ville jeg åbne denne: Leflaive/.test(c2), c2.slice(0, 200));
+  const c3 = say("da", ["en god bourgogne fra min kælder", "hvad med en hvid?"]); check("your cellar: …and the place", /^Jeg ville åbne denne: Leflaive/.test(c3) && !/Krug/.test(c3), c3.slice(0, 200));
+}
+
+// ── drinking windows (app.js): estimated from the commune and the name too, not only the region ──
+{ const src = require("fs").readFileSync(path.join(__dirname, "..", "app.js"), "utf8"), a = src.indexOf("const KEEPS"), b = src.indexOf("// The window in effect");
+  const win = new Function("PRODUCER_NOTES", src.match(/const normName = .*\n/)[0] + src.slice(a, b) + "return defaultWindow")({});
+  const w = (name, commune, region, style, vintage, grape = "", classification = "", producer = "X") => { const d = win({ producer, name, commune, region, style, vintage, grape, classification }); return d ? [d.from - vintage, d.to - vintage] : null; };
+  const at = (n, got, lo, hi) => check("window: " + n, got && got[0] >= lo[0] && got[0] <= lo[1] && got[1] >= hi[0] && got[1] <= hi[1], JSON.stringify(got));
+  at("Pauillac, known only from its commune", w("", "Pauillac", "Bordeaux", "Rød", 2005), [5, 10], [28, 32]);
+  at("Sauternes isn't a dry white", w("", "Sauternes", "Bordeaux", "Hvid", 2009), [5, 10], [40, 60]);
+  at("Vouvray isn't a generic white", w("Le Mont Sec", "Vouvray", "Loire", "Hvid", 2018), [2, 5], [20, 30]);
+  at("Hermitage by its commune", w("Hermitage", "Hermitage", "Rhône", "Rød", 2011), [5, 10], [25, 32]);
+  at("…Crozes-Hermitage is not Hermitage", w("Crozes-Hermitage", "", "Rhône", "Rød", 2018), [2, 5], [8, 16]);
+  at("Ventoux is drunk young", w("Ventoux", "", "Rhône", "Rød", 2016), [0, 3], [4, 10]);
+  at("Dolcetto isn't Barolo", w("Dolcetto d'Alba", "", "Piemonte", "Rød", 2022), [0, 2], [3, 7]);
+  at("…Barolo is", w("Barolo Francia", "", "Piemonte", "Rød", 2010), [5, 10], [28, 35]);
+  at("a plain Bourgogne isn't a village wine", w("Bourgogne Rouge", "", "Bourgogne", "Rød", 2020), [1, 3], [6, 11]);
+  at("…Meursault with 'Bourgogne' as region still is", w("Meursault", "Meursault", "Bourgogne", "Hvid", 2015), [1, 4], [10, 16]);
+  at("a grand cru keeps its own", w("Clos de la Roche", "Morey-Saint-Denis", "Bourgogne", "Rød", 2014, "", "Grand Cru"), [7, 9], [35, 45]);
+  at("Kabinett in the name", w("Scharzhofberger Kabinett", "Wiltingen", "Mosel", "Hvid", 2019, "Riesling"), [1, 3], [14, 20]);
+  at("a Spätburgunder isn't a Riesling", w("Spätburgunder", "", "Pfalz", "Rød", 2018, "Pinot Noir"), [1, 4], [8, 15]);
+  at("Prosecco isn't vintage Champagne", w("Prosecco", "", "Veneto", "Bobler", 2023), [0, 1], [2, 4]);
+  at("…vintage Champagne is", w("La Grande Année", "", "Champagne", "Bobler", 2014), [3, 6], [25, 40]);
+}
+
 const n = results.filter(Boolean).length;
 console.log(`\n${n}/${results.length} passed`);
 process.exit(n === results.length ? 0 : 1);

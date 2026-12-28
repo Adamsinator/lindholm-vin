@@ -21,7 +21,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-title" content="AllWine">
 <meta name="theme-color" content="#7C2D3E">
-<meta name="i18n-extra" content="i18n-cellar-da.js?v=11 i18n-cellar-fr.js?v=11 i18n-cellar-de.js?v=11">
+<meta name="i18n-extra" content="i18n-cellar-da.js?v=12 i18n-cellar-fr.js?v=12 i18n-cellar-de.js?v=12">
 <script src="config.js?v=9"></script>
 <style>
 :root{
@@ -661,7 +661,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 .kpis .kpi{flex:1 1 170px;border-right:1px solid var(--line);padding:10px 18px 12px 0;margin-right:18px;min-width:0}
 .kpis .kpi:last-child{border-right:0}
 .kpis .kpi .val{font-size:24px}
-.kpis .kpi .hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpis .kpi .hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #eKpis .kpi .hint{white-space:normal}
 .cellar-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,26vw,440px);grid-template-areas:"main side";gap:16px;align-items:start}
 .cellar-main{grid-area:main;min-width:0}
 .cellar-side{grid-area:side;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -860,6 +860,9 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
     background:var(--accent);color:var(--accent-ink,#fff);font-size:30px;line-height:1;box-shadow:0 10px 24px rgba(124,45,62,.4);cursor:pointer}
   .pfab[hidden]{display:none}
   .sommbtn{right:auto;left:12px;bottom:calc(86px + env(safe-area-inset-bottom));padding:9px 13px;font-size:13px}
+  /* once you know it, or scroll the list: only the glass, so it covers less of the wines (its words stay for screen readers) */
+  .sommbtn.mini:not([hidden]){width:48px;height:48px;padding:0;display:grid;place-items:center;font-size:19px}
+  .sommbtn.mini span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   /* Storage: the planner's own bottom sheet sits on the tab bar (storage.js reads --stg-bot); the sommelier steps aside there */
   #stHost{--stg-bot:calc(63px + env(safe-area-inset-bottom))}
   body.pgStorage .sommbtn{display:none}
@@ -909,6 +912,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
   /* a phone: the wine on its first line (producer, name, commune), then region, vintage, bottles and price */
   #tbl .ponly{display:inline} #tbl br.ponly{display:block}
   #tbl tr.main > td.c-prod{grid-row:1;grid-column:1/-1;padding-bottom:3px}
+  #rows td.c-reg .ocm{display:none} /* the commune is in the line above */
   #tbl tr.main > td.c-reg{grid-row:2;grid-column:1;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #tbl tr.main > td.c-vint{grid-row:2;grid-column:2}
   #tbl tr.main > td.c-qty{grid-row:2;grid-column:3}
@@ -1645,7 +1649,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
     <label for="eaProducer" data-i18n>Producer *</label><input id="eaProducer" list="jProducers" required>
     <div class="row2">
       <div><label for="eaWine" data-i18n>Wine / cuvée</label><input id="eaWine" list="jWines" autocomplete="off"></div>
-      <div><label for="eaVintage" data-i18n>Vintage</label><input id="eaVintage" placeholder="2019 or NV"></div>
+      <div><label for="eaVintage" data-i18n>Vintage</label><input id="eaVintage" placeholder="2019 or NV" data-i18n-ph></div>
     </div>
     <div class="row2">
       <div><label for="eaType" data-i18n>Type</label>
@@ -1711,7 +1715,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
     <label for="iProducer" data-i18n>Producer *</label><input id="iProducer" list="jProducers" required>
     <div class="row2">
       <div><label for="iName" data-i18n>Wine / cuvée</label><input id="iName"></div>
-      <div><label for="iVintage" data-i18n>Vintage</label><input id="iVintage" placeholder="2019 or NV"></div>
+      <div><label for="iVintage" data-i18n>Vintage</label><input id="iVintage" placeholder="2019 or NV" data-i18n-ph></div>
     </div>
     <div class="row2">
       <div><label for="iCommune" data-i18n>Commune</label><input id="iCommune" list="communesList"></div>
@@ -1755,7 +1759,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
     <label for="wProducer" data-i18n>Producer *</label><input id="wProducer" list="jProducers" required>
     <div class="row2">
       <div><label for="wWine" data-i18n>Wine / cuvée</label><input id="wWine"></div>
-      <div><label for="wVintage" data-i18n>Vintage</label><input id="wVintage" placeholder="2019 or NV"></div>
+      <div><label for="wVintage" data-i18n>Vintage</label><input id="wVintage" placeholder="2019 or NV" data-i18n-ph></div>
     </div>
     <div class="row2">
       <div><label for="wRegion" data-i18n>Region</label><input id="wRegion" list="regionsList"></div>
@@ -1782,7 +1786,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
     <label for="shProducer" data-i18n>Producer</label><input id="shProducer" list="jProducers">
     <div class="row2">
       <div><label for="shWine" data-i18n>Wine / cuvée</label><input id="shWine"></div>
-      <div><label for="shVintage" data-i18n>Vintage</label><input id="shVintage" placeholder="2019 or NV"></div>
+      <div><label for="shVintage" data-i18n>Vintage</label><input id="shVintage" placeholder="2019 or NV" data-i18n-ph></div>
     </div>
     <div class="row2">
       <div><label for="shRegion" data-i18n>Region</label><input id="shRegion" list="regionsList"></div>
@@ -1816,7 +1820,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
     <datalist id="jProducers"></datalist>
     <div class="row2">
       <div><label for="jWine" data-i18n>Wine / cuvée</label><input id="jWine" list="jWines" autocomplete="off"><datalist id="jWines"></datalist></div>
-      <div><label for="jVintage" data-i18n>Vintage</label><input id="jVintage" placeholder="2019 or NV"></div>
+      <div><label for="jVintage" data-i18n>Vintage</label><input id="jVintage" placeholder="2019 or NV" data-i18n-ph></div>
     </div>
     <div class="row2">
       <div><label for="jCountry" data-i18n>Country</label><input id="jCountry" list="countries"><div class="qpick" data-for="jCountry" data-kind="country"></div></div>
@@ -1907,7 +1911,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
      sit invisible behind a stale app.js for ten minutes. Bump v on every deploy. -->
 <script src="i18n.js?v=104"></script>
 <script src="site-info.js?v=2"></script>
-<script src="site-foot.js?v=4"></script>
+<script src="site-foot.js?v=5"></script>
 <script src="notes.js?v=5"></script>
 <script src="notes-i18n.js?v=2"></script>
 <script src="burgundy-data.js?v=15"></script>
@@ -1921,6 +1925,6 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 <script src="wine-kb.js?v=2"></script>
 <script src="piemonte-mga.js?v=1"></script>
 <script src="share-crypto.js?v=2"></script>
-<script src="app.js?v=161"></script>
+<script src="app.js?v=162"></script>
 </body>
 </html>

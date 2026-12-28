@@ -106,6 +106,40 @@ const todayStr = () => ymdLocal(new Date());
 // A rough drink window estimated from the wine's type, origin and vintage.
 // Deliberately generic (grape/region/cru level → an ageing span) — a starting
 // point you can override per wine. Returns {from,to} or null.
+// What a place says about keeping, as [where, red from–to, white from–to] in years after the vintage; the first that
+// fits wins, looked for in the commune, the wine's name, the region and the classification ("Pauillac" is often only the
+// commune, "Barbera" only the name). Kept in step with the ageing table the sommelier answers from (sommelier-data.js).
+const KEEPS = [
+  // sweet, whatever is on the label besides
+  [/\b(sauternes|barsac)\b/, , [8,50]], [/\b(aszu|eszencia|essencia|szamorodni|quarts? de chaume|bonnezeaux|coteaux du layon|grains nobles|vin de paille|passito|recioto|vin santo)\b/, [8,40], [8,40]],
+  [/\b(vendanges? tardives?|moelleux)\b/, , [5,35]], [/\b(banyuls|maury|rivesaltes)\b/, [5,40], [3,20]], [/\b(chateau chalon|vin jaune)\b/, , [10,60]], [/\b(moscato d asti|brachetto)\b/, [0,2], [0,2]],
+  // Bordeaux (a classed growth by its classification comes first, below)
+  [/\b(pauillac|saint julien|st julien|saint estephe|st estephe|margaux|pessac leognan)\b/, [7,30], [3,18]], [/\b(pomerol|(saint|st) emilion)\b/, [6,25]],
+  [/\b(haut medoc|medoc|moulis|listrac|graves|fronsac|canon fronsac)\b/, [4,16], [1,7]], [/\b(blaye|bourg|castillon|francs|bordeaux superieur|entre deux mers|cotes de bordeaux)\b/, [2,10], [1,4]],
+  // Beaujolais
+  [/\b(morgon|moulin a vent|chenas|julienas|cote de brouilly)\b/, [2,12]], [/\b(fleurie|brouilly|regnie|chiroubles)\b/, [1,8]],
+  // Burgundy below the villages
+  [/\b(petit chablis|aligote|bouzeron)\b/, , [1,6]], [/\b(macon|saint veran|vire clesse|montagny)\b/, [1,6], [1,6]], [/\bhautes cotes\b/, [2,12], [2,8]], [/(^|\| )(bourgogne|coteaux bourguignons)( (rouge|blanc|pinot noir|chardonnay|cote d or))? \|/, [2,10], [2,8], "commune"],
+  // Rhône
+  [/\b(crozes hermitage|saint joseph|st joseph)\b/, [3,14], [1,8]], [/\b(hermitage|cornas|cote rotie)\b/, [7,30], [4,25]], [/\b(condrieu|saint peray)\b/, , [1,7]], [/\bchateauneuf\b/, [4,22], [2,14]],
+  [/\b(gigondas|vacqueyras|rasteau|cairanne|vinsobres|lirac)\b/, [3,14], [1,6]], [/\b(ventoux|luberon|costieres|cotes du rhone|tavel)\b/, [1,8], [1,4]],
+  // Loire, the south, Jura
+  [/\b(vouvray|montlouis|savennieres|jasnieres)\b/, , [3,25]], [/\b(sancerre|pouilly fume|menetou salon|quincy|reuilly)\b/, [2,10], [1,8]], [/\bmuscadet\b/, , [1,6]], [/\b(chinon|bourgueil|saumur|anjou)\b/, [3,15], [2,12]],
+  [/\bbandol\b/, [6,25], [1,6]], [/\b(cahors|madiran|irouleguy)\b/, [5,20]], [/\bjurancon\b/, , [2,15]],
+  [/\b(pic saint loup|faugeres|saint chinian|minervois|corbieres|fitou|terrasses du larzac|collioure|roussillon|languedoc)\b/, [2,12], [1,6]], [/\b(jura|arbois|etoile)\b/, [2,12], [3,20]],
+  // Italy
+  [/\b(gavi|arneis|favorita)\b/, , [1,5]], [/\btimorasso\b/, , [2,12]], [/\bdolcetto\b/, [1,5]], [/\b(barbera|freisa|grignolino)\b/, [2,10]], [/\b(langhe nebbiolo|nebbiolo d alba|roero)\b/, [2,12], [1,5]],
+  [/\brosso di montalcino\b/, [2,9]], [/\b(brunello|montalcino)\b/, [7,28]], [/\b(gran selezione|chianti classico riserva)\b/, [5,20]], [/\b(chianti classico|vino nobile|carmignano)\b/, [3,14]], [/\bchianti\b/, [1,6]],
+  [/\b(bolgheri|sassicaia|ornellaia|tignanello|solaia|masseto)\b/, [6,26], [1,6]], [/\bamarone\b/, [6,26]], [/\bripasso\b/, [3,10]], [/\bvalpolicella\b/, [1,6]], [/\b(taurasi|aglianico|sagrantino|gattinara|ghemme|carema|valtellina)\b/, [5,22]], [/\betna\b/, [3,15], [2,10]],
+  // Spain, Portugal, California
+  [/\bgran reserva\b/, [8,30], [6,25]], [/\breserva\b/, [5,20], [4,16]], [/\bcrianza\b/, [3,10]], [/\brioja\b/, [3,15], [1,8]], [/\bvega sicilia\b/, [7,30]], [/\b(ribera del duero|toro|priorat)\b/, [4,20], [1,8]], [/\b(rias baixas|rueda|vinho verde)\b/, [1,5], [1,5]],
+  [/\b(douro|dao|bairrada)\b/, [4,18], [2,10]], [/\bnapa\b/, [5,25], [2,10]],
+];
+function keepsFor(w){
+  const n = [w.commune, w.name, w.region, w.classification, w.producer].map(x => normName(x || "")), t = n.slice(0, 4).join(" | ") + " |", i = w.style === "Hvid" ? 2 : 1;
+  const k = KEEPS.find(([re, , , how]) => how === "commune" ? !n[0] && re.test(n[1] + " |") || n[0] === "bourgogne" && re.test(n[0] + " |") : re.test(t) || re.source.includes("vega") && re.test(n[4]));
+  return k && k[i] || null;
+}
 function baseWindow(w){
   const style=w.style, reg=normName(w.region), grape=normName(w.grape), cls=normName(w.classification);
   const v = typeof w.vintage==="number" ? w.vintage : null;
@@ -113,8 +147,14 @@ function baseWindow(w){
   const grand = cls.includes("grand"), premier = cls.includes("1") && cls.includes("cru");
   const span=(lo,hi)=>({from:v+lo, to:v+hi});
   // fortified: a vintage port (or a vintage madeira) ages for decades; the rest are ready when bottled
-  if(style==="Hedvin") return v!=null ? span(10,50) : null;
-  // sparkling / champagne
+  if(style==="Hedvin") return v!=null ? (/\b(lbv|late bottled)\b/.test(normName(w.name)) ? span(2,15) : span(10,50)) : null;
+  // sparkling from elsewhere: drunk younger than champagne (and with no year, too little is known to say)
+  if(style==="Bobler" && reg && !has(reg,["champagne"])){
+    if(v==null) return null;
+    const t = [w.commune, w.name, w.region].map(x=>normName(x||"")).join(" ");
+    return /prosecco|asti|lambrusco/.test(t) ? span(0,3) : /franciacorta|trento|corpinnat/.test(t) ? span(3,15) : span(1,10);
+  }
+  // champagne
   if(style==="Bobler" || has(reg,["champagne"])){
     if(v==null){ // NV: no vintage to age from, so estimate from the purchase year
       const ay=/^\d{4}/.test(String(w.acquired))?Number(String(w.acquired).slice(0,4)):null;
@@ -129,6 +169,8 @@ function baseWindow(w){
   }
   if(style==="Rosé") return v!=null ? span(0,2) : null;   // drink young
   if(v==null) return null;                                // still wines need a vintage
+  const classed = cls.includes("classe") || (grand && has(reg,["bordeaux"]));
+  const keep = !(classed && style!=="Hvid") && keepsFor(w); if(keep) return span(keep[0], keep[1]);
   // Beaujolais — cru gamay ages a decade, generic drinks young
   if(has(reg,["beaujolais"]))
     return (grand||premier||cls.includes("cru")) ? span(2,12) : span(1,5);
@@ -139,29 +181,28 @@ function baseWindow(w){
     return grand?span(8,40):premier?span(5,30):span(3,22);
   }
   // Piemonte / Nebbiolo — Barolo & Barbaresco are decades-long agers
+  if(has(reg,["piemonte"]) && style==="Hvid") return span(1,6);
   if(has(reg,["piemonte","barolo","barbaresco","langhe"]) || grape.includes("nebbiolo"))
-    return has(reg,["barbaresco"]) ? span(5,28) : span(6,32);
-  if(has(reg,["bordeaux","medoc","pomerol","saint","pauillac","margaux","graves","pessac"]) || has(grape,["cabernet","merlot"]))
+    return has(reg+" "+normName(w.commune)+" "+normName(w.name),["barbaresco"]) ? span(5,28) : span(6,32);
+  if(has(reg,["bordeaux"]) && style==="Hvid") return classed ? span(3,20) : span(1,6);
+  if(style!=="Hvid" && (has(reg,["bordeaux","medoc","pomerol","saint","pauillac","margaux","graves","pessac"]) || has(grape,["cabernet","merlot"])))
     return (grand||cls.includes("classe"))?span(6,32):span(4,18);
   if(has(reg,["rhone","rhône","cornas","hermitage","cote rotie","côte rôtie","gigondas","chateauneuf","châteauneuf"]) || grape.includes("syrah"))
-    return has(reg,["hermitage","cornas","cote rotie","côte rôtie"]) ? span(5,28) : span(4,20);
-  // German and Austrian ripeness levels (and the Wachau's three), whatever the grape
-  if(has(cls,["trockenbeerenauslese","beerenauslese","eiswein","tba"]) || /\bba\b/.test(cls)) return span(8,50);
-  if(cls.includes("auslese")) return span(5,30);
-  if(cls.includes("spatlese")) return span(3,25);
-  if(cls.includes("kabinett")) return span(2,15);
-  if(cls.includes("smaragd")) return span(3,20);
-  if(cls.includes("federspiel")) return span(1,8);
-  if(cls.includes("steinfeder")) return span(0,4);
-  // Riesling — Mosel/Saar & German/Alsace whites age superbly, often 20–40 yrs
-  if(grape.includes("riesling") || has(reg,["mosel","saar","ruwer","rheingau","nahe","pfalz","rheinhessen","alsace"])){
-    if(has(cls,["beerenauslese","eiswein","tba"]) || /\bba\b/.test(cls)) return span(8,50);
-    if(cls.includes("auslese")) return span(5,30);
-    if(cls.includes("spatlese")) return span(3,25);
-    if(cls.includes("kabinett")) return span(2,15);
-    if(has(cls,["grosses gewachs","gg","grosse lage"])) return span(3,20);
-    return grand?span(3,35):span(3,25);
-  }
+    return style==="Hvid" ? span(1,6) : span(4,18);
+  // German and Austrian ripeness levels (and the Wachau's three), whatever the grape; often only in the wine's name
+  const lv = cls + " " + normName(w.name);
+  if(has(lv,["beerenauslese","eiswein"]) || /\b(tba|ba)\b/.test(lv)) return span(8,50);
+  if(lv.includes("auslese")) return span(5,30);
+  if(lv.includes("spatlese")) return span(3,25);
+  if(lv.includes("kabinett")) return span(2,18);
+  if(lv.includes("smaragd")) return span(3,20);
+  if(lv.includes("federspiel")) return span(1,8);
+  if(lv.includes("steinfeder")) return span(0,4);
+  // Riesling ages superbly, often 20 years and more; a Spätburgunder and the other whites from the same places less
+  const german = has(reg,["mosel","saar","ruwer","rheingau","nahe","pfalz","rheinhessen","alsace"]), gg = has(lv,["grosses gewachs","grosse lage"]) || /\bgg\b/.test(lv);
+  if(german && style!=="Hvid") return gg ? span(4,20) : span(2,12);
+  if(grape.includes("riesling") || (german && !grape)) return gg ? span(3,25) : grand ? span(3,30) : span(2,20);
+  if(german) return gg || grand ? span(3,18) : /gewurz|gris|grauburgunder/.test(grape) ? span(1,12) : span(1,7);
   return style==="Hvid" ? span(1,6) : span(2,10);         // generic white / red
 }
 
@@ -1528,7 +1569,7 @@ function moreRow(total, shown, cols, tbl){
 // grape data): fetched the first time a wine's details open or the panel comes into view, not with the page
 let STYLE_LOAD = null;
 function styleReady(){
-  return STYLE_LOAD = STYLE_LOAD || [!window.WINE_KB && "wine-kb.js?v=2", !window.SOMM_DATA && "sommelier-data.js?v=6", !window.STYLE && "style.js?v=3"]
+  return STYLE_LOAD = STYLE_LOAD || [!window.WINE_KB && "wine-kb.js?v=2", !window.SOMM_DATA && "sommelier-data.js?v=7", !window.STYLE && "style.js?v=3"]
     .filter(Boolean).reduce((p, src)=>p.then(()=>loadJS(src)), Promise.resolve()).catch(e=>{ STYLE_LOAD = null; throw e; });
 }
 let TASTE_SEEN = false;
@@ -2239,7 +2280,7 @@ $("addForm").addEventListener("submit", addWine);
 
 /* ---------- import (import.js reads the file here in the browser; the wines go in through 'addmany') ---------- */
 // the dialog itself is import-ui.js, loaded with the tools: these wait for it
-const withTools = f => async () => { try{ await needTools(); }catch(e){ toast(tr("Couldn't load the importer. Check your connection and try again.")); return; } f(); };
+const withTools = f => async () => { try{ await needTools(); }catch(e){ toast(tr("Couldn't load this tool. Check your connection and try again.")); return; } f(); };
 $("impBtn").addEventListener("click", withTools(()=>{ impReset(); $("impModal").classList.add("open"); }));
 $("gridOpen").addEventListener("click", withTools(()=>gridOpen()));
 $("addMany").addEventListener("click", withTools(()=>{ $("addModal").classList.remove("open"); gridOpen(); }));
@@ -2248,92 +2289,38 @@ $("addMany").addEventListener("click", withTools(()=>{ $("addModal").classList.r
 const SOMM = {ready:null};
 // the import, export and tidy-up tools (tidy.js, import.js, export.js): not needed to show the cellar, so fetched once
 // it's on screen; whatever uses them waits for them first
-const TOOLS_JS = ["tidy.js?v=3", "tidy-ui.js?v=2", "import.js?v=9", "import-ui.js?v=1", "export.js?v=3"]; let TOOLS_LOAD = null;
-function needTools(){ return window.TIDY && window.TIDY_UI && window.IMPORT && window.IMPORT_UI && window.EXPORT ? Promise.resolve() : TOOLS_LOAD || (TOOLS_LOAD = Promise.all(TOOLS_JS.map(loadJS)).catch(e => { TOOLS_LOAD = null; throw e; })); }
+const TOOLS_JS = ["tidy.js?v=3", "tidy-ui.js?v=2", "import.js?v=9", "import-ui.js?v=2", "export.js?v=3", "share-ui.js?v=1"]; let TOOLS_LOAD = null;
+function needTools(){ return window.TIDY && window.TIDY_UI && window.IMPORT && window.IMPORT_UI && window.EXPORT && window.SHARE_UI ? Promise.resolve() : TOOLS_LOAD || (TOOLS_LOAD = Promise.all(TOOLS_JS.map(loadJS)).catch(e => { TOOLS_LOAD = null; throw e; })); }
 // each file once: a second call while the first is still on its way gets the same promise, so a script that wraps a
 // function (cellar-qol.js wraps renderOverview) can't run twice; a failed load is forgotten so it can be tried again
 const JS_LOADS = new Map();
 function loadJS(src){ if(JS_LOADS.has(src)) return JS_LOADS.get(src);
   const pr = new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { JS_LOADS.delete(src); s.remove(); no(new Error("load " + src)); }; document.head.appendChild(s); });
   JS_LOADS.set(src, pr); return pr; }
-// only what isn't there yet (the atlas texts follow the language picker)
-function sommLoad(){
-  const lang = (window.I18N && I18N.lang) || "en";
-  if(SOMM.ready && SOMM.lang === lang) return SOMM.ready;
-  const need = [];
-  if(!window.WINE_KB) need.push("wine-kb.js?v=2");
-  if(!window.SOMM_DATA) need.push("sommelier-data.js?v=6");
-  if(!window.SOMM_WORLD) need.push("sommelier-world.js?v=3");
-  if(!window.SOMMELIER) need.push("sommelier.js?v=13");
-  if(!window.BURG_VINTAGES) need.push("burgundy-vintages.js?v=6");
-  if(["da","fr","de"].includes(lang) && !(window.BURG_I18N && BURG_I18N[lang])) need.push(`burgundy-i18n-${lang}.js?v=${lang==="de"?2:7}`);
-  SOMM.lang = lang;
-  return SOMM.ready = need.reduce((pr, src) => pr.then(() => loadJS(src)), Promise.resolve()).catch(e => { SOMM.ready = null; throw e; });
-}
-function sommCtx(){
-  const lang = (window.I18N && I18N.lang) || "en";
-  const sp = STG_TXT ? stgInfo() : null;
-  const wines = sp && sp.at.size ? WINES.map(w => { const t = w.left > 0 && stgWhere(w.row, 4, true); return t ? {...w, location: t + (w.location && w.location !== t ? " · " + w.location : "")} : w; }) : WINES;
-  return {lang, wines, storage: sp ? { zones: sp.zones, out: sp.out.map(o => ({ w: o.w, n: o.n })), placed: sp.placed, at: row => stgWhere(row, 4) } : null, burg:window.BURG, vint:window.BURG_VINTAGES, burgI18n:(window.BURG_I18N||{})[lang] || null,
-    readiness, window:drinkWindow, prev:SOMM.prev || "", hist:SOMM.hist || [], offer:SOMM.offer || "", lastLead:SOMM.lastLead || "",
-    journal:JENTRIES || [], notes:Object.fromEntries(Object.entries(window.PRODUCER_NOTES||{}).map(([k,v])=>[k,[v[0],noteText(v[1])]]))};
-}
-function sommSay(html, who){
-  const d = document.createElement("div"); d.className = who === "q" ? "sm-q" : "sm-a";
-  if(who === "q") d.textContent = html; else d.innerHTML = html; // the answer is built escaped by sommelier.js
-  $("sommLog").appendChild(d); sommShow(d);
-  return d;
-}
-// bring a message into view: a long one from its top (read from its first line, not scrolled past), a short one whole
-function sommShow(el){
-  const log = $("sommLog"), top = el.offsetTop - 10;
-  log.scrollTop = el.offsetHeight > log.clientHeight - 20 ? top : Math.max(log.scrollTop, el.offsetTop + el.offsetHeight - log.clientHeight + 10);
-}
-function sommChips(list){
-  $("sommChips").innerHTML = (list || []).map(c => `<button type="button">${esc(c)}</button>`).join("");
-}
-// The sommelier takes a moment, as a person would: "Thinking…" for about two seconds (a little longer for a long
-// answer), then the answer, shown from the question down. One question at a time.
-const SOMM_THINK = [1500, 2300];
-async function sommAsk(q){
-  q = String(q || "").trim(); if(!q || SOMM.busy) return;
-  SOMM.busy = true; const asked = sommSay(q, "q"); $("sommQ").value = ""; hit("sommelier");
-  const think = document.createElement("div"); think.className = "sm-a sm-think";
-  think.innerHTML = `<span>${esc(tr("Thinking"))}</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>`;
-  $("sommLog").appendChild(think); sommShow(think);
-  const t0 = Date.now();
-  try{
-    await sommLoad();
-    SOMM.turn = (SOMM.turn || 0) + 1;
-    const r = SOMMELIER.chat ? SOMMELIER.chat(q, Object.assign(sommCtx(), {turn:SOMM.turn})) : SOMMELIER.answer(q, sommCtx());
-    const wait = Math.min(SOMM_THINK[1], SOMM_THINK[0] + r.html.length / 4) - (Date.now() - t0);
-    if(wait > 0) await new Promise(res => setTimeout(res, wait));
-    // what the chat remembers: the last few questions and what they were about, and an offer "yes" can take up
-    SOMM.prev = r.asked || q; SOMM.offer = r.offer || ""; SOMM.lastLead = r.lead || "";
-    SOMM.hist = (SOMM.hist || []).concat({asked:r.asked || q, subject:r.subject || ""}).slice(-6);
-    think.remove();
-    const ans = sommSay(r.html); sommChips([]); // once you're talking, no suggestions under the answers
-    // question and answer together if they fit; otherwise from the question down
-    const log = $("sommLog"), span = ans.offsetTop + ans.offsetHeight - asked.offsetTop;
-    log.scrollTop = span > log.clientHeight - 20 ? asked.offsetTop - 10 : ans.offsetTop + ans.offsetHeight - log.clientHeight + 12;
-  }catch(err){ think.remove(); sommSay(esc(tr("The sommelier couldn't load ({0}). Check your connection and try again.", errText(err)))); }
-  finally{ SOMM.busy = false; }
-}
+// its chat panel is sommelier-ui.js, fetched the first time it opens
+const sommUi = () => loadJS("sommelier-ui.js?v=1");
 async function sommOpen(){
   $("sommPanel").hidden = false; $("sommBtn").hidden = true;
-  if(!$("sommLog").children.length){
-    // a status line while its notes come, not an answer: gone before the greeting
-    const w = document.createElement("p"); w.className = "sm-wait"; w.setAttribute("role", "status"); w.innerHTML = pourMark() + `<span>${esc(tr("Getting the sommelier's notes…"))}</span>`; $("sommLog").appendChild(w);
-    try{ await sommLoad(); w.remove(); const r = SOMMELIER.answer("", sommCtx()); sommSay(r.html); sommChips(r.chips); }
-    catch(err){ w.remove(); sommSay(esc(tr("The sommelier couldn't load ({0}). Check your connection and try again.", errText(err)))); }
+  const log = $("sommLog");
+  if(!log.children.length){
+    const w = document.createElement("p"); w.className = "sm-wait"; w.setAttribute("role", "status"); w.innerHTML = pourMark() + `<span>${esc(tr("Getting the sommelier's notes…"))}</span>`; log.appendChild(w);
+    sommUi().then(() => sommGreet(w)).catch(err => sommFail(err, w));
   }
   setTimeout(() => $("sommQ").focus(), 30);
 }
+function sommFail(err, w){ w.className = "sm-a"; w.textContent = tr("The sommelier couldn't load ({0}). Check your connection and try again.", errText(err)); if(!w.isConnected) $("sommLog").appendChild(w); }
+// a question typed before the chat's code is here waits for it, and stays in the box if it can't come
+const sommSend = q => sommUi().then(() => sommAsk(q)).catch(err => sommFail(err, document.createElement("p")));
 function sommClose(){ $("sommPanel").hidden = true; $("sommBtn").hidden = $("app").hidden; $("sommBtn").focus(); }
 $("sommBtn").addEventListener("click", sommOpen);
+// on a phone its words fold away once it has been opened on this device, or the list is scrolled (index.html, .sommbtn.mini)
+let SOMM_USED = false; try{ SOMM_USED = localStorage.getItem("vinSommUsed") === "1"; }catch(e){}
+const sommMini = () => $("sommBtn").classList.toggle("mini", SOMM_USED || scrollY > 60);
+addEventListener("scroll", sommMini, {passive:true}); sommMini();
+$("sommBtn").addEventListener("click", () => { SOMM_USED = true; try{ localStorage.setItem("vinSommUsed", "1"); }catch(e){} sommMini(); });
 $("sommClose").addEventListener("click", sommClose);
-$("sommForm").addEventListener("submit", e => { e.preventDefault(); sommAsk($("sommQ").value); });
-$("sommChips").addEventListener("click", e => { const b = e.target.closest("button"); if(b) sommAsk(b.textContent); });
+$("sommForm").addEventListener("submit", e => { e.preventDefault(); sommSend($("sommQ").value); });
+$("sommChips").addEventListener("click", e => { const b = e.target.closest("button"); if(b) sommSend(b.textContent); });
 $("sommPanel").addEventListener("keydown", e => { if(e.key === "Escape"){ e.stopPropagation(); sommClose(); } });
 // the button shows with the cellar, not on the login screen
 new MutationObserver(() => { const on = !$("app").hidden; $("sommBtn").hidden = !on || !$("sommPanel").hidden; if(!on) $("sommPanel").hidden = true; })
@@ -2341,7 +2328,7 @@ new MutationObserver(() => { const on = !$("app").hidden; $("sommBtn").hidden = 
 
 /* ---------- tidy up the cellar (tidy.js): one spelling per thing, one row per wine ---------- */
 // the dialog itself is tidy-ui.js, loaded with the tools
-$("tidyBtn").addEventListener("click", async ()=>{ try{ await needTools(); }catch(e){ toast(tr("Couldn't load the importer. Check your connection and try again.")); return; } TIDIER = null; TIDY_STATE.gapOff = new Set(); TIDY_STATE.off = new Set(); TIDY_STATE.groupsOff = new Set(); $("tidyErr").textContent = "";
+$("tidyBtn").addEventListener("click", async ()=>{ try{ await needTools(); }catch(e){ toast(tr("Couldn't load this tool. Check your connection and try again.")); return; } TIDIER = null; TIDY_STATE.gapOff = new Set(); TIDY_STATE.off = new Set(); TIDY_STATE.groupsOff = new Set(); $("tidyErr").textContent = "";
   // a big cellar is seconds of looking: the dialog opens saying so, then fills
   const pg = progressIn($("tidyProg")); if(WINES.length > 2000){ $("tidyIntro").textContent = ""; $("tidyGo").hidden = true; $("tidyModal").classList.add("open"); pg.set(tr("Looking through {0} wines…", fmt(WINES.length))); await paintNow(); }
   tidyRender(); pg.end(); $("tidyModal").classList.add("open"); });
@@ -2420,69 +2407,8 @@ function startTour(){ $("tourNote").hidden = true; (window.TOUR ? Promise.resolv
 ["tipsTour","tourGo","tourBtn"].forEach(id=>$(id).addEventListener("click", startTour));
 $("tourNo").addEventListener("click", ()=>{ try{ localStorage.setItem(TOUR_KEY(), "1"); }catch(e){} $("tourNote").hidden = true; });
 
-/* ---------- share a list (share-crypto.js seals it here; share.html opens it with the key in the link) ---------- */
-const LS_KEY = () => "vinShares:" + String(cfg.user||"").toLowerCase();
-const lsMine = () => { try{ return JSON.parse(localStorage.getItem(LS_KEY())||"[]"); }catch(e){ return []; } };
-const lsSave = a => { try{ localStorage.setItem(LS_KEY(), JSON.stringify(a)); }catch(e){} };
-const lsUrl = s => new URL("share.html#" + s.id + "." + s.key, location.href).href;
-const lsWines = () => ($("lsScope").value==="all" ? WINES : SHOWN).filter(w=>w.left>0);
-function lsCount(){ const w = lsWines(); $("lsCount").textContent = nWines(w.length) + ", " + nBottles(w.reduce((s,x)=>s+x.left,0)); $("lsGo").disabled = !w.length; }
-// the lists this browser made carry their key, so their link can be copied again; one made on another device, or
-// before logging out (which forgets the keys), can only be withdrawn. server: the live ones, as sharelist gives them
-function lsRender(server){
-  const now = Date.now(); let mine = lsMine().filter(s=>s.expires > now);
-  if(server) mine = mine.filter(s=>server.some(x=>x.id===s.id)); // withdrawn elsewhere, or gone with a pruning
-  lsSave(mine);
-  const rows = mine.concat((server||[]).filter(x=>!mine.some(s=>s.id===x.id)).map(x=>({id:x.id, created:x.created, expires:x.expires, count:x.wines})));
-  $("lsListH").hidden = !rows.length;
-  $("lsList").innerHTML = rows.sort((a,b)=>b.created-a.created).map(s=>`<li><span>${esc(window.BIZ && BIZ.cardShare() && BIZ.cardShare().id===s.id ? tr("The wine card online (its QR code)") : s.key ? (s.title||tr("A shared wine list")) : tr("A list shared from another device"))}<small>${esc(nWines(s.count))} · ${esc(tr("open until {0}", new Date(s.expires).toLocaleDateString()))}</small></span>`
-    +`<span class="btns">${s.key ? `<button type="button" class="btn quiet" data-copy="${esc(s.id)}">${esc(tr("Copy link"))}</button>` : ""}<button type="button" class="btn quiet" data-del="${esc(s.id)}">${esc(tr("Withdraw"))}</button></span></li>`).join("");
-}
-async function lsCopy(text){
-  try{ await navigator.clipboard.writeText(text); toast(tr("Link copied")); }
-  catch(e){ $("lsLink").select(); toast(tr("Select the link and copy it")); }
-}
-$("lsBtn").addEventListener("click", async ()=>{
-  $("lsErr").textContent = ""; $("lsOut").hidden = true;
-  if(!$("lsName").value || $("lsName").dataset.u !== cfg.user){ $("lsName").value = tr("Wines from {0}'s cellar", cfg.user||""); $("lsName").dataset.u = cfg.user; }
-  lsCount(); lsRender(); $("lsModal").classList.add("open"); $("lsName").focus();
-  try{ const r = await api({action:"sharelist"}); lsRender(r.shares||[]); }catch(e){}
-});
-$("lsScope").addEventListener("change", lsCount);
-$("lsForm").addEventListener("submit", async e=>{
-  e.preventDefault(); const btn = $("lsGo"); btn.disabled = true; $("lsErr").textContent = "";
-  try{
-    if(!window.SHARE_CRYPTO || !window.crypto || !crypto.subtle) throw new Error("old-browser");
-    const notes = $("lsNotes").checked, prices = $("lsPrices").checked, title = $("lsName").value.trim().slice(0,80);
-    const list = lsWines().map(w=>{ const r = [w.producer, w.name, w.vintage, w.commune, w.region, w.country, w.classification, w.style, w.left, w.drinkFrom, w.drinkTo];
-      if(notes || prices) r.push(notes ? w.note : ""); if(prices) r.push(w.price); return r; });
-    const sealed = await SHARE_CRYPTO.seal({v:1, t:title, by:cfg.user||"", at:Date.now(), w:list});
-    const r = await api({action:"shareput", blob:sealed.blob, days:Number($("lsDays").value), wines:list.length});
-    const s = {id:r.id, key:sealed.key, title, created:r.created, expires:r.expires, count:list.length};
-    lsSave([...lsMine(), s]); lsRender(r.shares||[]);
-    $("lsLink").value = lsUrl(s); $("lsOut").hidden = false; $("lsSend").hidden = !navigator.share; $("lsLink").select();
-    hit("share");
-  }catch(err){
-    const m = String(err && err.message || err);
-    $("lsErr").textContent = m==="too-many-shares" ? tr("You have 20 shared lists open: withdraw one first.")
-      : m==="share-too-big" ? tr("The list is too big to share: share fewer wines.")
-      : m==="old-browser" ? tr("This browser can't encrypt a shared list.")
-      : m==="bad-action" ? tr("Sharing needs the updated Apps Script (version 44): redeploy Code.gs.") : tr("Could not share: {0}", m);
-    if(AUTH_ERRORS.has(m)) showGate(authMsg(m));
-  }
-  btn.disabled = false;
-});
-$("lsCopy").addEventListener("click", ()=>lsCopy($("lsLink").value));
-$("lsSend").addEventListener("click", ()=>{ navigator.share({title:$("lsName").value, url:$("lsLink").value}).catch(()=>{}); });
-$("lsList").addEventListener("click", async e=>{
-  const c = e.target.closest("[data-copy]"), d = e.target.closest("[data-del]");
-  if(c){ const s = lsMine().find(x=>x.id===c.dataset.copy); if(s) lsCopy(lsUrl(s)); }
-  if(d){ d.disabled = true;
-    try{ const r = await api({action:"sharedel", id:d.dataset.del}); lsSave(lsMine().filter(x=>x.id!==d.dataset.del)); lsRender(r.shares||[]); toast(tr("Withdrawn: the link no longer opens the list")); }
-    catch(err){ d.disabled = false; $("lsErr").textContent = tr("Could not withdraw: {0}", String(err && err.message || err)); } }
-});
-$("lsCancel").addEventListener("click", ()=>$("lsModal").classList.remove("open"));
-$("lsModal").addEventListener("click", e=>{ if(e.target===$("lsModal")) $("lsModal").classList.remove("open"); });
+/* ---------- share a list: the dialog is share-ui.js, loaded with the tools ---------- */
+$("lsBtn").addEventListener("click", withTools(()=>lsOpen()));
 
 /* ---------- phones: the pages as tabs at the bottom, ＋ adds to the page you're on, and two menus for the rest: ⋯ for the
    cellar's tools, your initial for the account, language and help. Each item presses the same button as on a wide screen. ---------- */
