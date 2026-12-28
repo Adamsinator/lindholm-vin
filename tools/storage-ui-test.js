@@ -253,7 +253,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("the cellar's list shows where a wine is in Storage, as a pin", pin && /fridge/i.test(pin.t), JSON.stringify(pin));
     await p.locator("#tbl td.c-wine .wstg").first().click(); await p.waitForTimeout(700);
     check("…and the pin opens Storage with that wine's bottles selected", /#storage$/.test(p.url()) && await inPlanner(p, ".sl.sel") > 0, p.url());
-    const ctxS = await p.evaluate(() => { const c = sommCtx(); return c.storage && { zones: c.storage.zones.length, loc: (c.wines.find(w => w.producer === "Krug") || {}).location }; });
+    const ctxS = await p.evaluate(async () => { await sommUi(); const c = sommCtx(); return c.storage && { zones: c.storage.zones.length, loc: (c.wines.find(w => w.producer === "Krug") || {}).location }; });
     check("the sommelier knows Storage: its sections and where each wine is, to the shelf and number", ctxS && ctxS.zones > 0 && /fridge.*: shelf \d+, no\. \d+/i.test(ctxS.loc || ""), JSON.stringify(ctxS));
     await p.evaluate(() => forgetAuth()); await p.waitForTimeout(150);
     check("logging out forgets the places", await p.evaluate(() => STG_TXT === null));

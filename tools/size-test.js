@@ -19,6 +19,8 @@ const KB = n => Math.round(n / 1024);
 // files compress a little worse than one
 // index.html 282 → 260 KB (21 November 2026): 257 with the import, export and tidy-up tools (tidy.js, import.js,
 // export.js, 25 KB) fetched once the cellar is on screen instead of before it. What's left is mostly app.js (105)
+// 28 December 2026, still 260: drinking windows by commune and name took it to 263; the sommelier's chat panel
+// (sommelier-ui.js) and the share dialog (share-ui.js) now load on their own
 const PAGES = { "index.html": 260, "atlas.html": 88, "burgundy.html": 5, "domaine.html": 320, "privacy.html": 30, "help.html": 30, "share.html": 28, "404.html": 5 };
 // atlas.html raised 90 → 95 KB (5 November 2026): the shared dictionaries grew with the style card, the cellar map and the business words; the atlas itself did not
 // atlas.html 95 → 97 and privacy.html 50 → 52 KB (6 November 2026): again the shared dictionary (i18n-da.js, 36 KB of the
