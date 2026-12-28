@@ -685,6 +685,7 @@ Object.assign(window.I18N_DICT.fr = window.I18N_DICT.fr || {}, {
   "A shared feed: bottles friends have bought or drunk. Share your own, or send one to a specific person.": "Un fil partagé : les bouteilles achetées ou bues par vos amis. Partagez les vôtres ou envoyez-en une à quelqu'un.",
   "Fetching the feed…": "Chargement du fil…",
   "Producer *": "Producteur *",
+  "2019 or NV": "2019 ou NV",
   "Vintage (year or NV)": "Millésime (année ou NV)",
   "Bottle · 75 cl": "Bouteille · 75 cl",
   "Price per bottle (kr.)": "Prix par bouteille (kr.)",

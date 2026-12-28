@@ -10,7 +10,7 @@ Object.assign(window.I18N_DICT.da, {
   "Viñedos singulares © MAPA (BOE) · parcels © FEGA (SIGPAC), CC BY 4.0": "Viñedos singulares © MAPA (BOE) · parceller © FEGA (SIGPAC), CC BY 4.0",
   "relief © IGN": "relief © IGN",
   "Every region here is drawn from its official map: INAO's for France, the Weinbergsrolle for Germany, the Länder's Rieden for Austria, the Ministry's viñedos singulares and the DOs' municipalities for Spain, Piedmont's vineyard register for Italy, DGT's land-use map for Portugal, Landbrugsstyrelsen's field map for Denmark. Pick one.": "Hver region her er tegnet efter sit officielle kort: INAO's for Frankrig, Weinbergsrolle for Tyskland, delstaternes rieder for Østrig, ministeriets viñedos singulares og DO'ernes kommuner for Spanien, Piemontes vinregister for Italien, DGT's arealanvendelseskort for Portugal, Landbrugsstyrelsens markkort for Danmark. Vælg en.",
-  "{0} region": "{0} region",
+  "{0} region": "{0} område",
   "One region, drawn from its official map.": "Én region, tegnet efter sit officielle kort.",
   "The DOCa's zones": "DOCa'ens zoner",
   "The zones are drawn as the whole municipalities the DOCa's rules list, not only their vineyards.": "Zonerne er tegnet som hele de kommuner, DOCa'ens regler nævner, ikke kun deres vinmarker.",

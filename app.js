@@ -106,6 +106,40 @@ const todayStr = () => ymdLocal(new Date());
 // A rough drink window estimated from the wine's type, origin and vintage.
 // Deliberately generic (grape/region/cru level → an ageing span) — a starting
 // point you can override per wine. Returns {from,to} or null.
+// What a place says about keeping, as [where, red from–to, white from–to] in years after the vintage; the first that
+// fits wins, looked for in the commune, the wine's name, the region and the classification ("Pauillac" is often only the
+// commune, "Barbera" only the name). Kept in step with the ageing table the sommelier answers from (sommelier-data.js).
+const KEEPS = [
+  // sweet, whatever is on the label besides
+  [/\b(sauternes|barsac)\b/, , [8,50]], [/\b(aszu|eszencia|essencia|szamorodni|quarts? de chaume|bonnezeaux|coteaux du layon|grains nobles|vin de paille|passito|recioto|vin santo)\b/, [8,40], [8,40]],
+  [/\b(vendanges? tardives?|moelleux)\b/, , [5,35]], [/\b(banyuls|maury|rivesaltes)\b/, [5,40], [3,20]], [/\b(chateau chalon|vin jaune)\b/, , [10,60]], [/\b(moscato d asti|brachetto)\b/, [0,2], [0,2]],
+  // Bordeaux (a classed growth by its classification comes first, below)
+  [/\b(pauillac|saint julien|st julien|saint estephe|st estephe|margaux|pessac leognan)\b/, [7,30], [3,18]], [/\b(pomerol|(saint|st) emilion)\b/, [6,25]],
+  [/\b(haut medoc|medoc|moulis|listrac|graves|fronsac|canon fronsac)\b/, [4,16], [1,7]], [/\b(blaye|bourg|castillon|francs|bordeaux superieur|entre deux mers|cotes de bordeaux)\b/, [2,10], [1,4]],
+  // Beaujolais
+  [/\b(morgon|moulin a vent|chenas|julienas|cote de brouilly)\b/, [2,12]], [/\b(fleurie|brouilly|regnie|chiroubles)\b/, [1,8]],
+  // Burgundy below the villages
+  [/\b(petit chablis|aligote|bouzeron)\b/, , [1,6]], [/\b(macon|saint veran|vire clesse|montagny)\b/, [1,6], [1,6]], [/\bhautes cotes\b/, [2,12], [2,8]], [/(^|\| )(bourgogne|coteaux bourguignons)( (rouge|blanc|pinot noir|chardonnay|cote d or))? \|/, [2,10], [2,8], "commune"],
+  // Rhône
+  [/\b(crozes hermitage|saint joseph|st joseph)\b/, [3,14], [1,8]], [/\b(hermitage|cornas|cote rotie)\b/, [7,30], [4,25]], [/\b(condrieu|saint peray)\b/, , [1,7]], [/\bchateauneuf\b/, [4,22], [2,14]],
+  [/\b(gigondas|vacqueyras|rasteau|cairanne|vinsobres|lirac)\b/, [3,14], [1,6]], [/\b(ventoux|luberon|costieres|cotes du rhone|tavel)\b/, [1,8], [1,4]],
+  // Loire, the south, Jura
+  [/\b(vouvray|montlouis|savennieres|jasnieres)\b/, , [3,25]], [/\b(sancerre|pouilly fume|menetou salon|quincy|reuilly)\b/, [2,10], [1,8]], [/\bmuscadet\b/, , [1,6]], [/\b(chinon|bourgueil|saumur|anjou)\b/, [3,15], [2,12]],
+  [/\bbandol\b/, [6,25], [1,6]], [/\b(cahors|madiran|irouleguy)\b/, [5,20]], [/\bjurancon\b/, , [2,15]],
+  [/\b(pic saint loup|faugeres|saint chinian|minervois|corbieres|fitou|terrasses du larzac|collioure|roussillon|languedoc)\b/, [2,12], [1,6]], [/\b(jura|arbois|etoile)\b/, [2,12], [3,20]],
+  // Italy
+  [/\b(gavi|arneis|favorita)\b/, , [1,5]], [/\btimorasso\b/, , [2,12]], [/\bdolcetto\b/, [1,5]], [/\b(barbera|freisa|grignolino)\b/, [2,10]], [/\b(langhe nebbiolo|nebbiolo d alba|roero)\b/, [2,12], [1,5]],
+  [/\brosso di montalcino\b/, [2,9]], [/\b(brunello|montalcino)\b/, [7,28]], [/\b(gran selezione|chianti classico riserva)\b/, [5,20]], [/\b(chianti classico|vino nobile|carmignano)\b/, [3,14]], [/\bchianti\b/, [1,6]],
+  [/\b(bolgheri|sassicaia|ornellaia|tignanello|solaia|masseto)\b/, [6,26], [1,6]], [/\bamarone\b/, [6,26]], [/\bripasso\b/, [3,10]], [/\bvalpolicella\b/, [1,6]], [/\b(taurasi|aglianico|sagrantino|gattinara|ghemme|carema|valtellina)\b/, [5,22]], [/\betna\b/, [3,15], [2,10]],
+  // Spain, Portugal, California
+  [/\bgran reserva\b/, [8,30], [6,25]], [/\breserva\b/, [5,20], [4,16]], [/\bcrianza\b/, [3,10]], [/\brioja\b/, [3,15], [1,8]], [/\bvega sicilia\b/, [7,30]], [/\b(ribera del duero|toro|priorat)\b/, [4,20], [1,8]], [/\b(rias baixas|rueda|vinho verde)\b/, [1,5], [1,5]],
+  [/\b(douro|dao|bairrada)\b/, [4,18], [2,10]], [/\bnapa\b/, [5,25], [2,10]],
+];
+function keepsFor(w){
+  const n = [w.commune, w.name, w.region, w.classification, w.producer].map(x => normName(x || "")), t = n.slice(0, 4).join(" | ") + " |", i = w.style === "Hvid" ? 2 : 1;
+  const k = KEEPS.find(([re, , , how]) => how === "commune" ? !n[0] && re.test(n[1] + " |") || n[0] === "bourgogne" && re.test(n[0] + " |") : re.test(t) || re.source.includes("vega") && re.test(n[4]));
+  return k && k[i] || null;
+}
 function baseWindow(w){
   const style=w.style, reg=normName(w.region), grape=normName(w.grape), cls=normName(w.classification);
   const v = typeof w.vintage==="number" ? w.vintage : null;
@@ -113,8 +147,14 @@ function baseWindow(w){
   const grand = cls.includes("grand"), premier = cls.includes("1") && cls.includes("cru");
   const span=(lo,hi)=>({from:v+lo, to:v+hi});
   // fortified: a vintage port (or a vintage madeira) ages for decades; the rest are ready when bottled
-  if(style==="Hedvin") return v!=null ? span(10,50) : null;
-  // sparkling / champagne
+  if(style==="Hedvin") return v!=null ? (/\b(lbv|late bottled)\b/.test(normName(w.name)) ? span(2,15) : span(10,50)) : null;
+  // sparkling from elsewhere: drunk younger than champagne (and with no year, too little is known to say)
+  if(style==="Bobler" && reg && !has(reg,["champagne"])){
+    if(v==null) return null;
+    const t = [w.commune, w.name, w.region].map(x=>normName(x||"")).join(" ");
+    return /prosecco|asti|lambrusco/.test(t) ? span(0,3) : /franciacorta|trento|corpinnat/.test(t) ? span(3,15) : span(1,10);
+  }
+  // champagne
   if(style==="Bobler" || has(reg,["champagne"])){
     if(v==null){ // NV: no vintage to age from, so estimate from the purchase year
       const ay=/^\d{4}/.test(String(w.acquired))?Number(String(w.acquired).slice(0,4)):null;
@@ -129,6 +169,8 @@ function baseWindow(w){
   }
   if(style==="Rosé") return v!=null ? span(0,2) : null;   // drink young
   if(v==null) return null;                                // still wines need a vintage
+  const classed = cls.includes("classe") || (grand && has(reg,["bordeaux"]));
+  const keep = !(classed && style!=="Hvid") && keepsFor(w); if(keep) return span(keep[0], keep[1]);
   // Beaujolais — cru gamay ages a decade, generic drinks young
   if(has(reg,["beaujolais"]))
     return (grand||premier||cls.includes("cru")) ? span(2,12) : span(1,5);
@@ -139,29 +181,28 @@ function baseWindow(w){
     return grand?span(8,40):premier?span(5,30):span(3,22);
   }
   // Piemonte / Nebbiolo — Barolo & Barbaresco are decades-long agers
+  if(has(reg,["piemonte"]) && style==="Hvid") return span(1,6);
   if(has(reg,["piemonte","barolo","barbaresco","langhe"]) || grape.includes("nebbiolo"))
-    return has(reg,["barbaresco"]) ? span(5,28) : span(6,32);
-  if(has(reg,["bordeaux","medoc","pomerol","saint","pauillac","margaux","graves","pessac"]) || has(grape,["cabernet","merlot"]))
+    return has(reg+" "+normName(w.commune)+" "+normName(w.name),["barbaresco"]) ? span(5,28) : span(6,32);
+  if(has(reg,["bordeaux"]) && style==="Hvid") return classed ? span(3,20) : span(1,6);
+  if(style!=="Hvid" && (has(reg,["bordeaux","medoc","pomerol","saint","pauillac","margaux","graves","pessac"]) || has(grape,["cabernet","merlot"])))
     return (grand||cls.includes("classe"))?span(6,32):span(4,18);
   if(has(reg,["rhone","rhône","cornas","hermitage","cote rotie","côte rôtie","gigondas","chateauneuf","châteauneuf"]) || grape.includes("syrah"))
-    return has(reg,["hermitage","cornas","cote rotie","côte rôtie"]) ? span(5,28) : span(4,20);
-  // German and Austrian ripeness levels (and the Wachau's three), whatever the grape
-  if(has(cls,["trockenbeerenauslese","beerenauslese","eiswein","tba"]) || /\bba\b/.test(cls)) return span(8,50);
-  if(cls.includes("auslese")) return span(5,30);
-  if(cls.includes("spatlese")) return span(3,25);
-  if(cls.includes("kabinett")) return span(2,15);
-  if(cls.includes("smaragd")) return span(3,20);
-  if(cls.includes("federspiel")) return span(1,8);
-  if(cls.includes("steinfeder")) return span(0,4);
-  // Riesling — Mosel/Saar & German/Alsace whites age superbly, often 20–40 yrs
-  if(grape.includes("riesling") || has(reg,["mosel","saar","ruwer","rheingau","nahe","pfalz","rheinhessen","alsace"])){
-    if(has(cls,["beerenauslese","eiswein","tba"]) || /\bba\b/.test(cls)) return span(8,50);
-    if(cls.includes("auslese")) return span(5,30);
-    if(cls.includes("spatlese")) return span(3,25);
-    if(cls.includes("kabinett")) return span(2,15);
-    if(has(cls,["grosses gewachs","gg","grosse lage"])) return span(3,20);
-    return grand?span(3,35):span(3,25);
-  }
+    return style==="Hvid" ? span(1,6) : span(4,18);
+  // German and Austrian ripeness levels (and the Wachau's three), whatever the grape; often only in the wine's name
+  const lv = cls + " " + normName(w.name);
+  if(has(lv,["beerenauslese","eiswein"]) || /\b(tba|ba)\b/.test(lv)) return span(8,50);
+  if(lv.includes("auslese")) return span(5,30);
+  if(lv.includes("spatlese")) return span(3,25);
+  if(lv.includes("kabinett")) return span(2,18);
+  if(lv.includes("smaragd")) return span(3,20);
+  if(lv.includes("federspiel")) return span(1,8);
+  if(lv.includes("steinfeder")) return span(0,4);
+  // Riesling ages superbly, often 20 years and more; a Spätburgunder and the other whites from the same places less
+  const german = has(reg,["mosel","saar","ruwer","rheingau","nahe","pfalz","rheinhessen","alsace"]), gg = has(lv,["grosses gewachs","grosse lage"]) || /\bgg\b/.test(lv);
+  if(german && style!=="Hvid") return gg ? span(4,20) : span(2,12);
+  if(grape.includes("riesling") || (german && !grape)) return gg ? span(3,25) : grand ? span(3,30) : span(2,20);
+  if(german) return gg || grand ? span(3,18) : /gewurz|gris|grauburgunder/.test(grape) ? span(1,12) : span(1,7);
   return style==="Hvid" ? span(1,6) : span(2,10);         // generic white / red
 }
 
@@ -1528,7 +1569,7 @@ function moreRow(total, shown, cols, tbl){
 // grape data): fetched the first time a wine's details open or the panel comes into view, not with the page
 let STYLE_LOAD = null;
 function styleReady(){
-  return STYLE_LOAD = STYLE_LOAD || [!window.WINE_KB && "wine-kb.js?v=2", !window.SOMM_DATA && "sommelier-data.js?v=6", !window.STYLE && "style.js?v=3"]
+  return STYLE_LOAD = STYLE_LOAD || [!window.WINE_KB && "wine-kb.js?v=2", !window.SOMM_DATA && "sommelier-data.js?v=7", !window.STYLE && "style.js?v=3"]
     .filter(Boolean).reduce((p, src)=>p.then(()=>loadJS(src)), Promise.resolve()).catch(e=>{ STYLE_LOAD = null; throw e; });
 }
 let TASTE_SEEN = false;
@@ -2262,9 +2303,9 @@ function sommLoad(){
   if(SOMM.ready && SOMM.lang === lang) return SOMM.ready;
   const need = [];
   if(!window.WINE_KB) need.push("wine-kb.js?v=2");
-  if(!window.SOMM_DATA) need.push("sommelier-data.js?v=6");
+  if(!window.SOMM_DATA) need.push("sommelier-data.js?v=7");
   if(!window.SOMM_WORLD) need.push("sommelier-world.js?v=3");
-  if(!window.SOMMELIER) need.push("sommelier.js?v=13");
+  if(!window.SOMMELIER) need.push("sommelier.js?v=14");
   if(!window.BURG_VINTAGES) need.push("burgundy-vintages.js?v=6");
   if(["da","fr","de"].includes(lang) && !(window.BURG_I18N && BURG_I18N[lang])) need.push(`burgundy-i18n-${lang}.js?v=${lang==="de"?2:7}`);
   SOMM.lang = lang;
@@ -2275,7 +2316,7 @@ function sommCtx(){
   const sp = STG_TXT ? stgInfo() : null;
   const wines = sp && sp.at.size ? WINES.map(w => { const t = w.left > 0 && stgWhere(w.row, 4, true); return t ? {...w, location: t + (w.location && w.location !== t ? " · " + w.location : "")} : w; }) : WINES;
   return {lang, wines, storage: sp ? { zones: sp.zones, out: sp.out.map(o => ({ w: o.w, n: o.n })), placed: sp.placed, at: row => stgWhere(row, 4) } : null, burg:window.BURG, vint:window.BURG_VINTAGES, burgI18n:(window.BURG_I18N||{})[lang] || null,
-    readiness, window:drinkWindow, prev:SOMM.prev || "", hist:SOMM.hist || [], offer:SOMM.offer || "", lastLead:SOMM.lastLead || "",
+    readiness, window:drinkWindow, prev:SOMM.prev || "", hist:SOMM.hist || [], offer:SOMM.offer || "", picked:!!SOMM.picked, lastLead:SOMM.lastLead || "",
     journal:JENTRIES || [], notes:Object.fromEntries(Object.entries(window.PRODUCER_NOTES||{}).map(([k,v])=>[k,[v[0],noteText(v[1])]]))};
 }
 function sommSay(html, who){
@@ -2309,7 +2350,7 @@ async function sommAsk(q){
     const wait = Math.min(SOMM_THINK[1], SOMM_THINK[0] + r.html.length / 4) - (Date.now() - t0);
     if(wait > 0) await new Promise(res => setTimeout(res, wait));
     // what the chat remembers: the last few questions and what they were about, and an offer "yes" can take up
-    SOMM.prev = r.asked || q; SOMM.offer = r.offer || ""; SOMM.lastLead = r.lead || "";
+    SOMM.prev = r.asked || q; SOMM.offer = r.offer || ""; SOMM.picked = !!r.picked; SOMM.lastLead = r.lead || "";
     SOMM.hist = (SOMM.hist || []).concat({asked:r.asked || q, subject:r.subject || ""}).slice(-6);
     think.remove();
     const ans = sommSay(r.html); sommChips([]); // once you're talking, no suggestions under the answers
@@ -2331,6 +2372,11 @@ async function sommOpen(){
 }
 function sommClose(){ $("sommPanel").hidden = true; $("sommBtn").hidden = $("app").hidden; $("sommBtn").focus(); }
 $("sommBtn").addEventListener("click", sommOpen);
+// on a phone its words fold away once it has been opened on this device, or the list is scrolled (index.html, .sommbtn.mini)
+let SOMM_USED = false; try{ SOMM_USED = localStorage.getItem("vinSommUsed") === "1"; }catch(e){}
+const sommMini = () => $("sommBtn").classList.toggle("mini", SOMM_USED || scrollY > 60);
+addEventListener("scroll", sommMini, {passive:true}); sommMini();
+$("sommBtn").addEventListener("click", () => { SOMM_USED = true; try{ localStorage.setItem("vinSommUsed", "1"); }catch(e){} sommMini(); });
 $("sommClose").addEventListener("click", sommClose);
 $("sommForm").addEventListener("submit", e => { e.preventDefault(); sommAsk($("sommQ").value); });
 $("sommChips").addEventListener("click", e => { const b = e.target.closest("button"); if(b) sommAsk(b.textContent); });

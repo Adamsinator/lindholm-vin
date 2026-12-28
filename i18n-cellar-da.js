@@ -685,6 +685,7 @@ Object.assign(window.I18N_DICT.da = window.I18N_DICT.da || {}, {
   "A shared feed: bottles friends have bought or drunk. Share your own, or send one to a specific person.": "Et fælles feed: flasker, venner har købt eller drukket. Del dine egne, eller send én til en bestemt person.",
   "Fetching the feed…": "Henter feedet…",
   "Producer *": "Producent *",
+  "2019 or NV": "2019 eller NV",
   "Vintage (year or NV)": "Årgang (år eller NV)",
   "Bottle · 75 cl": "Flaske · 75 cl",
   "Price per bottle (kr.)": "Pris pr. flaske (kr.)",

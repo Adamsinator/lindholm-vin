@@ -860,7 +860,7 @@ const AGE_OF = { chablis: "Chablis", champagne: "Champagne", alsace: "Alsace", b
   rhone: "Côte-Rôtie", rhonesud: "Châteauneuf-du-Pape", centreloire: "Sancerre", touraine: "Vouvray", anjou: "Savennières", jura: "Arbois", provence: "Bandol" };
 let WINES_LOAD = null;
 const winesData = () => window.SOMM_DATA && window.WINE_KB ? Promise.resolve()
-  : (WINES_LOAD = WINES_LOAD || Promise.all([window.WINE_KB ? 0 : loadScript("wine-kb.js?v=2"), window.SOMM_DATA ? 0 : loadScript("sommelier-data.js?v=6")]).catch(e => { WINES_LOAD = null; throw e; }));
+  : (WINES_LOAD = WINES_LOAD || Promise.all([window.WINE_KB ? 0 : loadScript("wine-kb.js?v=2"), window.SOMM_DATA ? 0 : loadScript("sommelier-data.js?v=7")]).catch(e => { WINES_LOAD = null; throw e; }));
 function regionGrapes(P, R) {
   const KB = window.WINE_KB, D = window.SOMM_DATA, n = {};
   const add = a => a && a.wines.forEach(w => w.grapes.forEach(g => { n[g] = (n[g] || 0) + 1; }));
@@ -1053,7 +1053,7 @@ function goTo(id) {
 const ISO = { France: "FR", Spain: "ES", Portugal: "PT", Italy: "IT", Germany: "DE", Austria: "AT", Switzerland: "CH", Denmark: "DK", "United Kingdom": "GB", Ireland: "IE",
   Netherlands: "NL", Belgium: "BE", Luxembourg: "LU", Norway: "NO", Sweden: "SE", Poland: "PL", Czechia: "CZ", Slovakia: "SK", Hungary: "HU", Slovenia: "SI", Croatia: "HR",
   Greece: "GR", Romania: "RO", Bulgaria: "BG", Serbia: "RS", Bosnia: "BA" };
-const NAME_LL = { FR: [2.6, 46.9], DE: [10.3, 51.2], AT: [14.3, 47.55], IT: [12.6, 42.6], ES: [-3.6, 40.2], PT: [-8, 39.7], GB: [-1.6, 52.6], NO: [9, 61], SE: [15, 61.5], PL: [19.3, 52.1],
+const NAME_LL = { FR: [2.6, 46.9], DE: [10.3, 51.2], AT: [14.3, 47.55], IT: [12.6, 42.6], ES: [-1.9, 40], PT: [-8.2, 39.2], GB: [-1.6, 52.6], NO: [9, 61], SE: [15, 61.5], PL: [19.3, 52.1],
   CZ: [15.4, 49.8], HU: [19.4, 47.2], CH: [8.2, 46.85], NL: [5.6, 52.3], BE: [4.6, 50.6], DK: [9.2, 56.1], HR: [16, 45.3], SI: [14.8, 46.1], IE: [-8, 53.2], SK: [19.6, 48.7],
   RO: [24.8, 45.9], RS: [20.8, 44.1], GR: [22, 39.4], BG: [25.2, 42.7], LU: [6.1, 49.75] };
 // small countries whose names go when the map is small (a phone)
@@ -1070,7 +1070,7 @@ function homeFit([x0, y0, x1, y1], pad) {
 }
 const hbox = pts => [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
 // Europe from Ireland to Romania; a country framed on its regions (Germany's are all in the west), never under 4° across
-const homeFrame = c => { if (!c) return homeFit(hbox((svg.getBoundingClientRect().width < 600 ? [[-6, 40], [17.5, 54]] : [[-10, 36.5], [21, 58]]).map(hxy)), 0);
+const homeFrame = c => { if (!c) return homeFit(hbox((svg.getBoundingClientRect().width < 600 ? [[-11.8, 40], [18, 54]] : [[-10, 36.5], [21, 58]]).map(hxy)), 0);
   const pts = EU.regs.filter(r => r.r.country === c && (!EU.g || EU.g.ids.includes(r.r.id))).flatMap(r => r.pts), [x0, y0, x1, y1] = hbox(pts), m = 4 * HC * HK;
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(x1 - x0, m), h = Math.max(y1 - y0, m * .6); return homeFit([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], .3); };
 function showHome(c) {

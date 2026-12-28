@@ -149,6 +149,17 @@ const SAY = {
   stHow: ["To put one there: in Storage, tap a free place and type the wine's name.", "Sådan lægger du den der: tryk på en ledig plads på Lager, og skriv vinens navn.", "Pour l'y mettre : dans Rangement, touchez une place libre et tapez le nom du vin.", "So legen Sie sie dorthin: Tippen Sie unter Lager auf einen freien Platz und geben Sie den Namen des Weins ein."],
   noLoc: ["no location set", "ingen placering", "pas d'emplacement", "kein Lagerort"],
   haveYes: ["Yes, {0}:", "Ja, {0}:", "Oui, {0} :", "Ja, {0}:"],
+  pkTop: ["I'd open this one:", "Jeg ville åbne denne:", "J'ouvrirais celle-ci :", "Ich würde diese öffnen:"],
+  pkFor: ["With {0}, I'd open this one:", "Til {0} ville jeg åbne denne:", "Avec {0}, j'ouvrirais celle-ci :", "Zu {0} würde ich diese öffnen:"],
+  pkBest: ["Your finest:", "Din fineste:", "Votre plus belle bouteille :", "Ihre feinste Flasche:"],
+  pkAlso: ["Also good:", "Også gode:", "Également :", "Ebenfalls gut:"],
+  pkYoung: ["None of them is quite ready yet. The nearest:", "Ingen af dem er helt klar endnu. Tættest på:", "Aucune n'est tout à fait prête. Les plus proches :", "Noch ist keine ganz so weit. Am nächsten dran:"],
+  pkNone: ["I can't find that in your cellar. Ready now, and closest to it:", "Det kan jeg ikke finde i din kælder. Klar nu og tættest på:", "Je ne trouve pas cela dans votre cave. Prêt à boire, et le plus proche :", "Das finde ich in Ihrem Keller nicht. Trinkreif und am nächsten dran:"],
+  pkNy: ["For New Year's Eve. Bubbles for midnight:", "Til nytårsaften. Bobler til midnat:", "Pour la Saint-Sylvestre. Des bulles pour minuit :", "Für Silvester. Schaumwein für Mitternacht:"],
+  pkNyDin: ["And with dinner:", "Og til maden:", "Et à table :", "Und zum Essen:"],
+  pkReady: ["ready now", "klar nu", "prête à boire", "jetzt trinkreif"], pkYoungW: ["too young", "for ung", "trop jeune", "zu jung"],
+  pkWait: ["Leave these for now:", "Lad disse ligge lidt endnu:", "À laisser dormir encore :", "Diese noch liegen lassen:"],
+  pkWaitNo: ["Nothing you have needs to wait: it can all be opened.", "Du har intet, der skal vente: det hele kan åbnes.", "Rien n'a besoin d'attendre : tout peut s'ouvrir.", "Nichts muss warten: Alles kann geöffnet werden."],
   haveNo: ["No, I can't find {0} in your cellar.", "Nej, jeg kan ikke finde {0} i din kælder.", "Non, je ne trouve pas {0} dans votre cave.", "Nein, {0} finde ich in Ihrem Keller nicht."],
   noCellar: ["Log in to your cellar and I can answer about your own bottles.", "Log ind i din kælder, så kan jeg svare om dine egne flasker.", "Connectez-vous à votre cave et je pourrai parler de vos bouteilles.", "Melden Sie sich in Ihrem Keller an, dann kann ich über Ihre Flaschen sprechen."],
   emptyCellar: ["Your cellar is empty so far.", "Din kælder er tom indtil videre.", "Votre cave est vide pour l'instant.", "Ihr Keller ist noch leer."],
@@ -216,11 +227,21 @@ const W = {
   pricey: ["most expensive", "priciest", "dyreste", "plus cher", "plus chers", "plus chere", "teuerste", "teuersten"],
   oldest: ["oldest", "aeldste", "plus vieux", "plus vieille", "alteste", "altesten"],
   worth: ["worth", "value of my", "vaerdi", "vaerd", "valeur", "wert", "what is my cellar"],
+  // "I'd like one of…", "find me…", "open something nice": a bottle is wanted
+  wish: ["i d like", "i would like", "i want", "i fancy", "in the mood for", "feel like", "give me", "find me", "find a", "find an", "pick", "choose", "open something", "open a", "something nice", "something special", "something good",
+    "vil gerne have", "vil gerne drikke", "vil gerne abne", "kunne taenke mig", "lyst til", "giv mig", "find en", "find noget", "find mig", "vaelg", "abn", "abne noget", "abne en",
+    "je voudrais", "j aimerais", "envie de", "envie d un", "donne moi", "trouve moi", "choisis", "ouvrir un", "ouvrir une", "ich mochte", "ich hatte gern", "lust auf", "gib mir", "such mir", "wahle", "einen aufmachen"],
+  fine: ["good", "nice", "fine", "finer", "great", "special", "best", "better", "finest", "god", "gode", "godt", "fin", "fine", "fint", "flot", "flotte", "laekker", "laekre", "laekkert", "saerlig", "saerligt", "speciel", "specielt", "bedste", "fineste",
+    "bon", "bons", "bonne", "bonnes", "beau", "belle", "belles", "grand", "grande", "special", "speciale", "meilleur", "meilleure", "meilleurs", "meilleures", "gut", "gute", "guten", "guter", "gutes", "besonderes", "besondere", "beste", "besten", "bester", "feine", "feinen", "feinste", "feinsten"],
+  finest: ["best", "finest", "bedste", "fineste", "flotteste", "meilleur", "meilleure", "meilleurs", "meilleures", "beste", "besten", "bester", "feinste", "feinsten"],
+  plain: ["cheap", "everyday", "weekday", "weeknight", "simple", "inexpensive", "billig", "billigt", "billige", "hverdag", "hverdagsvin", "hverdagsrod", "hverdags", "til hverdag", "enkel", "simpel", "pas cher", "pas chere", "tous les jours", "quotidien", "simple", "einfach", "einfachen", "einfacher", "gunstig", "gunstigen", "alltag", "alltagswein"],
+  newYear: ["new year", "new years", "new year s", "new year s eve", "midnight", "nytar", "nytarsaften", "nytarsmiddag", "midnat", "nouvel an", "reveillon", "saint sylvestre", "minuit", "silvester", "neujahr", "mitternacht"],
+  wait: ["vente med", "gemme lidt", "lade ligge", "skal ligge", "for unge", "for ung", "too young", "wait", "waiting", "hold on to", "keep longer", "not ready", "ikke klar", "attendre", "trop jeune", "trop jeunes", "laisser vieillir", "warten", "zu jung", "liegen lassen", "nicht reif"],
   help: ["help", "hjaelp", "aide", "hilfe", "hello", "hi", "hej", "bonjour", "hallo", "what can you", "hvad kan du", "que sais tu", "que peux tu", "was kannst du"],
   my: ["my", "mine", "min", "mit", "mine", "mon", "ma", "mes", "mein", "meine", "meinen", "i have", "jeg har", "j ai", "ich habe", "cellar", "kaelder", "cave", "keller"],
-  red: ["red", "reds", "rod", "rode", "rodvin", "rouge", "rouges", "rot", "rote", "roten", "rotwein", "rosso", "tinto"],
-  white: ["white", "whites", "hvid", "hvide", "hvidvin", "blanc", "blancs", "weiss", "weisse", "weissen", "weisswein", "bianco", "blanco"],
-  sparkling: ["sparkling", "bubbles", "mousserende", "bobler", "effervescent", "petillant", "schaumwein", "sekt", "champagne"],
+  red: ["red", "reds", "rod", "rode", "rodvin", "rodvine", "rodt", "rouge", "rouges", "rot", "rote", "roten", "rotwein", "rosso", "tinto"],
+  white: ["white", "whites", "hvid", "hvide", "hvidvin", "hvidvine", "hvidt", "blanc", "blancs", "weiss", "weisse", "weissen", "weisswein", "bianco", "blanco"],
+  sparkling: ["sparkling", "bubbles", "mousserende", "bobler", "effervescent", "petillant", "schaumwein", "sekt", "champagne", "boblevand"],
   rose: ["rose", "rosé", "rosevin"],
   sweet: ["sweet", "dessert wine", "sod", "sode", "dessertvin", "liquoreux", "moelleux", "suss", "susswein"],
   oldW: ["old", "aged", "mature", "gammel", "gamle", "moden", "vieux", "vieille", "alt", "alte", "gereift"],
@@ -271,6 +292,8 @@ function buildIndex(burg, notes) {
   const entries = [];
   const add = (name, type, ref, opts) => { const k = norm(name); if (!k || k.length < 3) return; entries.push({ k, n: k.split(" ").length, type, ref, fuzzy: !(opts && opts.exact) && !NOMATCH.has(k) && k.length >= 6 }); };
   KB.apps.forEach(a => add(a.n, "app", a));
+  // "bourgogner", "Burgunder": the wines, for the place
+  { const r = KB.regions.find(x => x.n === "Bourgogne"); if (r) ["burgunder", "burgundere", "burgundies", "bourgogner", "bourgognes", "burgunderwein"].forEach(x => add(x, "region", r, { exact: true })); }
   // everyday short names for appellations: "Brunello", "Amarone", "Vino Nobile"
   [["brunello", "Brunello di Montalcino"], ["amarone", "Amarone della Valpolicella"], ["vino nobile", "Vino Nobile di Montepulciano"], ["chateauneuf", "Châteauneuf-du-Pape"]]
     .forEach(([al, n]) => { const a = KB.apps.find(x => x.n === n); if (a) add(al, "app", a, { exact: true }); });
@@ -535,7 +558,11 @@ function answer(q, ctx) {
   const lang = L.includes(ctx.lang) ? ctx.lang : "en";
   const text = norm(q).replace(/\b(st|ste)\b/g, "saint");
   ensureIdx(ctx);
-  const ents = findEntities(text, IDX);
+  // "aus meinem Keller" is the cellar, not the grower Keller
+  const ents = findEntities(text, IDX).filter(e => !(e.n === 1 && / (meinem|meinen|mein|unserem|im|dem|den) keller /.test(" " + text + " ") && text.split(" ")[e.at] === "keller"));
+  // "Bourgogne" on its own is the whole region, not only its regional appellation
+  const bourg = KB.regions.find(r => r.n === "Bourgogne");
+  if (bourg && !/ (rouge|blanc|appellation|aoc|regional\w*) /.test(" " + text + " ")) ents.forEach(e => { if (e.type === "app" && e.ref.n === "Bourgogne") { e.type = "region"; e.ref = bourg; } });
   ents.forEach(e => { if (e.type === "app" && ctx.burg) { e.__vid = appVillage(ctx.burg, e.ref.n); e.__cote = e.__vid && villageCote(ctx.burg, e.__vid); }
     if (e.type === "climat" && ctx.burg) e.__cote = villageCote(ctx.burg, e.ref.v); if (e.type === "village" && ctx.burg) e.__cote = villageCote(ctx.burg, e.ref.id); });
   const years = yearsOf(q);
@@ -554,7 +581,9 @@ function answer(q, ctx) {
   const named = ents.filter(e => ["climat", "app", "producer", "wproducer", "nproducer", "grape", "region", "term", "village", "country"].includes(e.type));
   // a dish named with the question (and no budget): the pairing, with your bottles that suit it — before "tonight" or "recommend"
   const food0 = foodOf(text);
-  if (food0 && !budgetOf(q) && !hasW(text, "decant") && !(hasW(text, "temp") && !hasW(text, "pair"))) return res(pairing(lang, food0, ctx), "food");
+  // one of your own bottles: "Vil gerne have en af mine gode flasker Bourgogne", "something white from my cellar"
+  const own = wines && pickOwn(lang, text, ents, years, q, ctx, food0); if (own) return Object.assign(res(own, "cellar"), { noLead: true, picked: true });
+  if (food0 && !budgetOf(q) && !hasW(text, "decant") && !(hasW(text, "temp") && !hasW(text, "pair"))) return res(pairing(lang, food0, ctx, ents, text, q), "food");
   // "a good-value Burgundy", "billig Bordeaux"
   if (hasW(text, "value") && !hasW(text, "worth") && !/\b(my|min|mine|mon|ma|mes|mein|meine)\b/.test(text)) { const v = valueAnswer(lang, ents, text, ctx); if (v) return res(v, "recommend"); }
   // "what is the Bordeaux 1855 classification": the term, not the place
@@ -566,8 +595,7 @@ function answer(q, ctx) {
     const m = maturity(lang, [...ents].sort((x, y) => (y.exact ? 1 : 0) - (x.exact ? 1 : 0)), text, years[0], ctx); if (m) return res(m, "age"); }
 
   // "I'm drinking a Barolo tonight", "vi åbner en Chablis": how to serve it and what to eat with it, not the cellar
-  const opening = /\b(i m|im|i am|we re|were|we are|jeg|vi|je|j|nous|on|ich|wir)\b.*\b(drinking|opening|having|drink|open|drikker|abner|bois|ouvre|ouvrons|buvons|trinke|trinken|offne|offnen|aufmachen)\b/.test(text)
-    && !/\b(should|what|which|skal|hvad|hvilken|dois|quel|que|soll|was|welch)\b/.test(text);
+  const opening = OPENING(text);
   if (opening && named.length) { const e = named[0], sv = serve(lang, [e], text), fd = ["app", "grape", "region", "climat", "village"].includes(e.type) ? foodsFor(lang, e, ctx) : "";
     if (sv || fd) return Object.assign(res(p(esc(say(lang, "tonight"))) + (sv || "") + (fd || ""), "serve"), { noLead: true }); }
   // "difference between Pinot Noir and Merlot", "Barolo vs Barbaresco": each in short, side by side
@@ -677,6 +705,72 @@ function answer(q, ctx) {
   if (hasW(text, "help")) return res(help(lang, ctx), "help");
   const uk = SAY.unknown[Math.max(0, L.indexOf(lang))], pick2 = hash(text) % uk.length;
   return res(p(esc(uk[pick2])) + p(say(lang, "tryAsk")) + ul(rotate(examples(lang, ctx), (ctx.turn || 0) + pick2).slice(0, 2).map(esc)), "unknown");
+}
+
+// ── a bottle from your own cellar ──
+const OPENING = text => /\b(i m|im|i am|we re|were|we are|jeg|vi|je|j|nous|on|ich|wir)\b.*\b(drinking|opening|having|drink|open|drikker|abner|bois|ouvre|ouvrons|buvons|trinke|trinken|offne|offnen|aufmachen)\b/.test(text) && !/\b(should|what|which|skal|hvad|hvilken|dois|quel|que|soll|was|welch)\b/.test(text);
+const MINE = / (my|mine|min|mit|mon|ma|mes|mein|meine|meinen|meiner|meines|meinem|vores|our|notre|nos|unser\w*) | kaelder\w* | cellar | cave | (im|dem|den|unserem|meinem) keller /;
+// not a wish for a bottle, but a question with an answer of its own further down
+const OTHER = ["howMany", "where", "pricey", "oldest", "valuable", "mostOf", "stFree", "stOut", "temp", "decant", "storage", "opened", "age", "compare", "soil", "classif", "urgent", "best"];
+const BUY = /\b(buy|buying|kobe|kob|kobt|acheter|achat|kaufen|shop|butik)\b/, LEARN = /\b(know|learn|tell me|explain|vide|fortael|forklar|savoir|parle|explique|wissen|erzahl\w*|erklar\w*)\b/;
+const RATHER = /\b(rather|instead|prefer|hellere|istedet|i stedet|skal vaere|det skal|plutot|prefere|lieber|stattdessen)\b/;
+const notesTier = (ctx, w) => { const n = ctx.notes && ctx.notes[w.producer]; return n ? { legend: 1.2, top: .8, solid: .3 }[n[0]] || 0 : 0; };
+// how fine a bottle is: what it cost or is worth, its cru, its producer's name
+const fineness = (ctx, w) => Math.log((w.value || w.price || 150) + 1) + notesTier(ctx, w) + (/grand/i.test(w.classification || "") ? .5 : /1er|premier/i.test(w.classification || "") ? .25 : 0);
+const state = (ctx, w) => { const r = ctx.readiness ? ctx.readiness(w) : null; return r ? r.k : "now"; };
+const isSoon = (ctx, w) => { const r = ctx.readiness ? ctx.readiness(w) : null; return !!(r && (r.soon && r.k === "now")); };
+function pickLine(lang, ctx, w) {
+  const k = state(ctx, w), win = ctx.window && ctx.window(w), tag = k === "young" ? say(lang, "pkYoungW") : k === "past" ? say(lang, "pastPeak") : isSoon(ctx, w) ? say(lang, "soon") : say(lang, "pkReady");
+  return wineLine(lang, w) + ` <span class="${k === "past" ? "sm-warn" : "sm-m"}">· ${esc(tag)}${win && win.from && win.to ? ` (${win.from}–${win.to})` : ""}</span>`;
+}
+const ownStyle = text => hasW(text, "red") && hasW(text, "white") ? null : hasW(text, "sparkling") ? "Bobler" : hasW(text, "red") ? "Rød" : hasW(text, "white") ? "Hvid" : hasW(text, "rose") ? "Rosé" : /\b(port|portvin|porto|portwein|sherry|madeira|hedvin)\b/.test(text) ? "Hedvin" : null;
+const PLACES = ["app", "region", "country", "climat", "village", "grape", "producer", "wproducer", "nproducer"];
+function pickOwn(lang, text, ents, years, q, ctx, food) {
+  const t = " " + text + " ", mine = MINE.test(t), wish = hasW(text, "wish"), fine = hasW(text, "fine"), plain = hasW(text, "plain"), ny = hasW(text, "newYear") && !food, now = hasW(text, "drinkNow");
+  const named = ents.filter(e => PLACES.includes(e.type)), style = ownStyle(text), budget = budgetOf(q), scoped = named.length > 0 || !!style, one = /\b(bottle|wine|flaske|flasker|vin|vine|bouteilles?|flaschen?|wein|\w+vin|\w+wein)\b/.test(text);
+  const cellar = ctx.wines.filter(w => left(w) > 0); if (!cellar.length || BUY.test(text)) return null;
+  if (OPENING(text) && !wish) return null; // "I'm drinking a Barolo tonight" is answered further down
+  // "hvilke vine skal jeg vente med"
+  if (hasW(text, "wait") && !food && !named.length && (mine || one || /\b(jeg|i|je|ich)\b/.test(text))) {
+    const y = cellar.filter(w => state(ctx, w) === "young").sort((a, b) => fineness(ctx, b) - fineness(ctx, a)).slice(0, 8);
+    return y.length ? p(say(lang, "pkWait")) + ul(y.map(w => pickLine(lang, ctx, w))) : p(say(lang, "pkWaitNo")); }
+  if (OTHER.some(k => hasW(text, k)) || (hasW(text, "worth") && !fine) || (LEARN.test(text) && !mine) || (years.length && !mine && !wish)) return null;
+  // "can I drink my Rousseau now?": what is in the cellar by that name, and whether it's ready
+  const can = mine && /\b(can|kan|er|is|are|peut|puis|est|kann|ist|sind|should|skal|dois|soll)\b/.test(text) && (now || /\b(drink|drikke|drikkes|open|opened|abne|abnes|klar|moden|ready|boire|ouvrir|prete?|trinken|offnen|reif)\b/.test(text));
+  if (can && !scoped && !fine && !plain) { const words = text.split(" "), at = words.findIndex(w => /^(my|mine|min|mit|mon|ma|mes|mein\w*)$/.test(w));
+    const rest = words.slice(at + 1).filter(w => w.length > 2 && !hasW(w, "drinkNow") && !/^(now|nu|yet|endnu|allerede|already|tonight|aften|nok|enough|ready|drikke|drikkes|abne|open|drink|wine|wines|vin|vine|bottle|bottles|flaske|flasker|cellar|kaelder\w*|cave|keller|maintenant|jetzt|schon|trinken|offnen|boire|ouvrir|weine?|vins?)$/.test(w));
+    const hay = w => norm([w.producer, w.name, w.commune].join(" ")).split(" "), hits = rest.length ? cellar.filter(w => rest.every(x => hay(w).some(h => h === x || (x.length > 4 && h.startsWith(x)) || (x.length > 5 && osa(h, x, 1) <= 1)))) : [];
+    if (hits.length) return ul(hits.slice(0, 8).map(w => pickLine(lang, ctx, w)));
+    return null; }
+  const prev = ctx.prev && norm(ctx.prev), rather = RATHER.test(text) || ctx.again;
+  const want = ny && (now || scoped || one || wish || mine || /\b(drikke|drink|open|abne|boire|ouvrir|trinken|offnen)\b/.test(text))
+    || (wish && !food && (mine || scoped || fine || plain || budget)) || (mine && !food && (fine || plain || budget || (scoped && (now || !hasW(text, "have"))))) || (now && !food && (scoped || fine || plain))
+    || (rather && scoped && !food && prev && !hasW(text, "vintage")) || (food && (mine || wish) && scoped) || (fine && one && !food && !named.length && /\b(til mig|for me|pour moi|fur mich|i aften|tonight)\b/.test(text));
+  if (!want) return null;
+  if (hasW(text, "recommend") && !mine && !now && !ny) return null;
+  if (hasW(text, "prefer") && named.length >= 2) return null;
+  // the dish: named now, or in the question just before ("Rødvin til mørbrad?" … "hellere en Bourgogne")
+  const dish = food || (prev && !ny && !ctx.noDish ? foodOf(prev) : null), sf = dish && !style ? { R: "Rød", W: "Hvid", S: "Bobler", P: "Rosé" }[dish.match.s] : null;
+  let list = cellar;
+  if (named.length) list = selectWines(named.map(e => norm(e.ref.n)).join(" "), named, years, list, lang).list;
+  else if (years.length) list = list.filter(w => w.vintage === years[0]);
+  if (style) list = list.filter(w => w.style === style);
+  if (budget) list = list.filter(w => (w.value || w.price) && (w.value || w.price) <= budget * EUR_DKK * 1.02);
+  const ok = l => { if (!sf) return l; const m = l.filter(w => w.style === sf); return m.length ? m : l; };
+  const best = (a, b) => fineness(ctx, b) - fineness(ctx, a), rank = plain ? (a, b) => -best(a, b) : fine || ny ? best : (a, b) => (isSoon(ctx, b) ? 1 : 0) - (isSoon(ctx, a) ? 1 : 0) || best(a, b);
+  const ready = l => { const n = l.filter(w => state(ctx, w) === "now"); return (n.length ? n : l.filter(w => state(ctx, w) === "past")).sort(rank); };
+  const show = (l, head) => p(say(lang, ...head)) + ul([pickLine(lang, ctx, l[0])]) + (l.length > 1 ? p(say(lang, "pkAlso")) + ul(l.slice(1, 4).map(w => pickLine(lang, ctx, w))) : "");
+  const head = dish ? ["pkFor", esc(dishLabel(lang, dish, food ? q : ctx.prev))] : ["pkTop"];
+  if (ny && !scoped && !budget) { const f = ready(list.filter(w => w.style === "Bobler")).slice(0, 2), d = ready(list.filter(w => w.style === "Rød" || w.style === "Hvid")).slice(0, 3);
+    if (f.length || d.length) return (f.length ? p(say(lang, "pkNy")) + ul(f.map(w => pickLine(lang, ctx, w))) : "") + (d.length ? p(say(lang, f.length ? "pkNyDin" : "pkTop")) + ul(d.map(w => pickLine(lang, ctx, w))) : ""); }
+  if (!list.length) { if (!mine && !wish && !rather && !now) return null;
+    const near = ready(ok(cellar.filter(w => (!style || w.style === style) && (!budget || (w.value || w.price || 1e9) <= budget * EUR_DKK * 1.02)))).slice(0, 3); 
+    return near.length ? p(say(lang, "pkNone")) + ul(near.map(w => pickLine(lang, ctx, w))) : p(say(lang, "haveNo", esc(named.map(e => regionName(lang, e.ref.n)).concat(style ? styleWord(lang, style) : []).join(" ") || "…"))); }
+  // "my best bottle" is the finest there is, ready or not (it says which)
+  if (hasW(text, "finest") && !dish && !now) return show(list.slice().sort(best), ["pkBest"]);
+  const r = ready(ok(list)); if (r.length) return show(r, head);
+  const from = w => ((ctx.window && ctx.window(w)) || {}).from || 9999;
+  return p(say(lang, "pkYoung")) + ul(ok(list).slice().sort((a, b) => from(a) - from(b) || best(a, b)).slice(0, 3).map(w => pickLine(lang, ctx, w)));
 }
 
 // ── the way it talks: a short opening for the kind of answer, and now and then a hint at what to ask next. Which
@@ -893,6 +987,12 @@ function answerWithFollowUp(q, ctx, noChips) {
   // "yes" to "Want me to suggest what to open tonight?"
   if (ctx.offer && TALK_RE.yes.test(t)) { const r = answer(ctx.offer, ctx); r.asked = ctx.offer; return done(r); }
   ensureIdx(ctx);
+  // after a dish or a pick: "og hvis det skal være Bourgogne?", "hvad med en hvid?" is the same question, narrowed
+  if (prev && t && ctx.wines && t.split(" ").length <= 9 && (FOLLOW.test(t) || RATHER.test(t)) && !yearsOf(q).length) {
+    const pt = norm(prev), dish = foodOf(pt), was = dish || ctx.picked, ne = findEntities(t, IDX).filter(e => PLACES.includes(e.type)), col = ownStyle(t);
+    if (was && !foodOf(t) && (ne.length || col)) { // a colour alone keeps the place from before
+      const keep = !ne.length && !dish ? findEntities(pt, IDX).filter(e => PLACES.includes(e.type)).map(e => e.ref.n).join(" ") : "", q2 = q.replace(/\s*[?!.]+\s*$/, "") + (keep ? " " + keep : "");
+      const r = answer(q2, { ...ctx, again: true }); if (r.picked) { r.asked = q2 + (dish ? " · " + dishLabel(lang, dish, prev) : ""); return done(r); } } }
   const words = t ? t.split(" ").length : 0, named = () => findEntities(t, IDX).some(e => e.type !== "term");
   if (prev && t && words <= 6 && (FOLLOW.test(t) || words <= 2)) {
     const merged = followUp(prev, q, ctx);
@@ -902,7 +1002,7 @@ function answerWithFollowUp(q, ctx, noChips) {
   const subj = lastSubject(ctx);
   if (subj && t && words <= 10 && PRON.test(t) && !named()) { const q2 = q.replace(/\s*[?!.]+\s*$/, "") + " " + subj, r = answer(q2, ctx);
     if (r.kind !== "unknown") { r.asked = q2; return done(r); } }
-  const r = answer(q, ctx); r.asked = q;
+  const r = answer(q, ctx); r.asked = q; if (r.picked && prev && !foodOf(t) && foodOf(norm(prev))) r.asked = q + " · " + dishLabel(lang, foodOf(norm(prev)), prev);
   // a short question that means nothing alone ("and the soil?", "best vintages?") may mean the last subject
   if (r.kind === "unknown" && subj && words <= 6 && !named()) { const q2 = q.replace(/\s*[?!.]+\s*$/, "") + " " + subj, r2 = answer(q2, ctx);
     // only when the question added something: gibberish plus "Barolo" is just Barolo, and still gibberish
@@ -1267,13 +1367,17 @@ function decant(lang, ents, text, years) {
   if (!old && !isPort && !names.length) out.push(say(lang, "decantPinot"), say(lang, "decantOld"));
   return out.map(p).join("");
 }
+const COMPOUND = [[/ (okse|rinder|rinds)\w{3,} /, "beef"], [/ (kalve|kalbs)\w{3,} /, "veal"], [/ (svine|schweine|gris)\w{3,} /, "pork"], [/ (lamme|lamm)\w{3,} /, "lamb"], [/ (kyllinge|huhner|hahnchen)\w{3,} /, "chicken"],
+  [/ (lakse|lachs)\w{3,} /, "salmon"], [/ (fiske|torske|fisch)\w{3,} /, "fish"], [/ (ande(bryst|lar|steg|confit|ragout)|enten(brust|keule|braten))\w* /, "duck"], [/ (rejer?|hummer|muslinge)\w{3,} /, "shellfish"], [/ (vildt|wild)(gryde|ragout|gulasch|braten)\w* /, "game"]];
 function foodOf(text) {
   const t = " " + text + " ";
   let best = null, at = 1e9;
   D.food.forEach(f => f.keys.forEach(k => { const kk = norm(k); if (!kk) return; const i = t.indexOf(" " + kk + " "); if (i >= 0 && (i < at || (best && kk.length > 6 && i === at))) { best = f; at = i; } }));
+  // "oksehaleragout", "svinekæber", "Rinderfilet": a dish by how its word begins
+  if (!best) { const c = COMPOUND.find(([re]) => re.test(t)); if (c) best = D.food.find(f => f.keys.includes(c[1])); }
   // blue cheese before cheese, Christmas before duck/pork when both are named
   if (best && /bla ?skimmel|blue cheese|roquefort|stilton|gorgonzola|bleu|blauschimmel/.test(text)) best = D.food.find(f => f.keys.includes("roquefort"));
-  if (/jul|christmas|noel|weihnacht/.test(text)) best = D.food.find(f => f.keys.includes("christmas"));
+  if (/\bjul(e\w*|en)?\b|christmas|\bnoel\b|weihnacht/.test(text)) best = D.food.find(f => f.keys.includes("christmas"));
   return best;
 }
 // the other way round: the dishes that suit a grape, an appellation or a region
@@ -1284,19 +1388,32 @@ function foodsFor(lang, e, ctx) {
   else if (e.type === "region") regions = [e.ref.n];
   else return null;
   const G = new Set(grapes.map(norm)), sweet = cols.includes("d");
-  const scored = D.food.map(f => ({ f, s: (f.match.g || []).filter(g => G.has(norm(g))).length * 2 + ((f.match.r || []).some(r => regions.includes(r)) ? 1 : 0) }))
+  const scored = D.food.filter(f => !f.match.alone).map(f => ({ f, s: (f.match.g || []).filter(g => G.has(norm(g))).length * 2 + ((f.match.r || []).some(r => regions.includes(r)) ? 1 : 0) }))
     .filter(x => x.s > 0 && (x.f.match.s !== "D" || sweet || x.s >= 2)).sort((a, b) => b.s - a.s).slice(0, 4);
   if (!scored.length) return null;
   return p(say(lang, "foodsFor", `<b>${esc(e.ref.n)}</b>`, esc(listJoin(lang, scored.map(x => x.f.label[lang]))))) + p(`<span class="sm-m">${esc(say(lang, "foodsTell"))}</span>`);
 }
-function pairing(lang, f, ctx) {
+// "Til svinemørbrad:", not "Til flæskesteg:": the dish as it was written, where that's a plain name for it
+const DISH_WORD = ["pork", "fish", "chicken", "beef", "veal", "lamb", "tenderloin"];
+function dishLabel(lang, f, q) {
+  if (q && f.keys.some(k => DISH_WORD.includes(k))) { const w = (String(q).match(/[\p{L}]+/gu) || []).find(x => { const k = norm(x); return k.length >= 5 && !norm(f.label[lang]).includes(k) && (f.keys.some(y => norm(y) === k) || COMPOUND.some(([re, key]) => f.keys.includes(key) && re.test(" " + k + " "))); });
+    if (w) return lang === "de" ? w : w.toLowerCase(); }
+  return f.label[lang];
+}
+function pairing(lang, f, ctx, ents, text, q) {
   if (!f) return p(say(lang, "pairWhich"));
-  let html = p(say(lang, "pairFor", esc(f.label[lang]), esc(f.wines[lang])));
+  let html = p(say(lang, "pairFor", esc(dishLabel(lang, f, q)), esc(f.wines[lang])));
   const ws = (ctx.wines || []).filter(w => left(w) > 0);
   if (ws.length) {
     const m = f.match, gr = w => String(w.grape || "").split(/,\s*/).map(norm);
-    const fits = ws.filter(w => (m.g || []).some(g => gr(w).includes(norm(g))) || (m.r || []).includes(w.region) && (!m.s || styleOk(m.s, w)));
-    const ready = fits.filter(w => { const r = ctx.readiness && ctx.readiness(w); return !r || r.k === "now" || r.k === "past"; });
+    // a dish that wants something sweet gets that, never a dry Bordeaux because Sauternes is in Bordeaux
+    const sweet = w => w.style === "Hedvin" || /\b(sauternes|barsac|tokaj\w*|aszu|auslese|beerenauslese|trockenbeerenauslese|eiswein|spatlese|moelleux|doux|demi sec|vendanges? tardives?|grains nobles|layon|quarts de chaume|bonnezeaux|banyuls|maury|rivesaltes|moscato|recioto|vin santo|passito|jurancon)\b/.test(norm([w.commune, w.name, w.classification, w.region].join(" ")));
+    const fits = m.s === "D" ? ws.filter(sweet) : ws.filter(w => (m.g || []).some(g => gr(w).includes(norm(g))) || (m.r || []).includes(w.region) && (!m.s || styleOk(m.s, w)));
+    // the colour asked for ("rødvin til laks"), then in their window first, those closing soon at the top, then the finest
+    const st = text && ownStyle(text), col = st ? fits.filter(w => w.style === st) : fits, k = w => state(ctx, w) === "past" ? 2 : isSoon(ctx, w) ? 0 : 1;
+    if (col.length) fits.splice(0, fits.length, ...col);
+    fits.sort((a, b) => k(a) - k(b) || fineness(ctx, b) - fineness(ctx, a));
+    const ready = fits.filter(w => state(ctx, w) !== "young");
     const pickList = (ready.length ? ready : fits).slice(0, 5);
     if (pickList.length) html += p(say(lang, ready.length ? "pairCellar" : "pairCellarAny", "")) + ul(pickList.map(w => wineLine(lang, w)));
   }

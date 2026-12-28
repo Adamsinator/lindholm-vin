@@ -31,6 +31,9 @@ const shown = sel => [...document.querySelectorAll(sel)].filter(t => t.style.dis
   await ready(ph, "#r=cotedor");
   const cut = await ph.evaluate(s => { const m = document.getElementById("map").getBoundingClientRect(); return eval(s)("#map .lb").map(t => [t.textContent, t.getBoundingClientRect()]).filter(([, r]) => r.width && r.bottom > m.top + 60 && r.top < m.bottom - 80)
     .filter(([, r]) => r.left < m.left - 1 || r.right > m.right + 1).map(([n]) => n); }, String(shown));
+  { const e = await page({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await e.goto(BASE + "atlas.html").catch(() => {}); await e.waitForSelector("svg .cn.on", { timeout: 20000 }); await e.waitForTimeout(1200);
+    const off = await e.evaluate(() => [...document.querySelectorAll("svg .cn.on")].filter(n => { const b = n.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth; }).map(n => n.textContent));
+    const n = await e.evaluate(() => document.querySelectorAll("svg .cn.on").length); check("a phone's Europe shows every mapped country's name whole, Portugal too", n >= 7 && !off.length, n + " " + off.join(", ")); }
   check("a phone's first view of the Côte d'Or: no name cut off at the screen's edge", !cut.length, cut.join(", "));
   await ready(p, "#r=holbaek");
   const dots = await p.evaluate(() => [...document.querySelectorAll("#map .vd")].map(c => [c.dataset.id, +c.getAttribute("r") / (st.view[2] / document.getElementById("map").clientWidth)]));
