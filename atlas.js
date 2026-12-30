@@ -860,7 +860,7 @@ const AGE_OF = { chablis: "Chablis", champagne: "Champagne", alsace: "Alsace", b
   rhone: "Côte-Rôtie", rhonesud: "Châteauneuf-du-Pape", centreloire: "Sancerre", touraine: "Vouvray", anjou: "Savennières", jura: "Arbois", provence: "Bandol" };
 let WINES_LOAD = null;
 const winesData = () => window.SOMM_DATA && window.WINE_KB ? Promise.resolve()
-  : (WINES_LOAD = WINES_LOAD || Promise.all([window.WINE_KB ? 0 : loadScript("wine-kb.js?v=2"), window.SOMM_DATA ? 0 : loadScript("sommelier-data.js?v=8")]).catch(e => { WINES_LOAD = null; throw e; }));
+  : (WINES_LOAD = WINES_LOAD || Promise.all([window.WINE_KB ? 0 : loadScript("wine-kb.js?v=2"), window.SOMM_DATA ? 0 : loadScript("sommelier-data.js?v=9")]).catch(e => { WINES_LOAD = null; throw e; }));
 function regionGrapes(P, R) {
   const KB = window.WINE_KB, D = window.SOMM_DATA, n = {};
   const add = a => a && a.wines.forEach(w => w.grapes.forEach(g => { n[g] = (n[g] || 0) + 1; }));

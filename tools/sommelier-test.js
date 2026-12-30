@@ -373,7 +373,7 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
   T("a budget", "en", "something under 200 kr from my cellar", /^I'd open this one: Jadot(?!.*Lynch)/);
   T("New Year's Eve: bubbles, then dinner", "da", "hvad skal jeg drikke nytårsaften", /Bobler til midnat: Krug.*Og til maden: Leflaive/);
   T("…asked in German", "de", "Welchen Wein zu Silvester trinken?", /Mitternacht: Krug/);
-  T("is mine ready", "da", "kan jeg drikke min rousseau nu", /^Armand Rousseau Clos St-Jacques 2020.*for ung/);
+  T("is mine ready", "da", "kan jeg drikke min rousseau nu", /^Jeg ville vente med Armand Rousseau Clos St-Jacques 2020.*stadig ung/);
   T("what to leave", "da", "hvilke vine skal jeg vente med", /^Lad disse ligge lidt endnu: Armand Rousseau(?!.*Krug)/);
   T("nothing of the kind: said, with the nearest", "da", "jeg vil gerne have en rioja", /^Det kan jeg ikke finde i din kælder.*Krug|Leflaive/);
   T("asking what Burgundy is still tells you", "da", "hvad er bourgogne", /^Bourgogne er et vinområde i Frankrig/);
@@ -482,7 +482,43 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
     F("the bag in Danish", "da", ["hvad skal jeg tage med til nytår? vi er 8", "jeg tager en Cholet Côte d'Or med og måske moselen til 137 kr. hvad med rød? og ruinart eller den gamle champagne?", "hvad med min Busin?"], /Busin.*er allerede i tasken.*Dessert: Fritz Haag.*I reserve/);
     F("the bag in French", "fr", ["quel vin blanc, rouge et champagne apporter ? nous sommes 8", "je prends le Tribaut", "et mon Busin ?"], /^Bonne idée : prenez Jacques Busin.*Dans le sac/);
     F("the bag in German", "de", ["welchen Weißwein, Rotwein und Champagner soll ich mitbringen? wir sind 8", "ich nehme den Tribaut", "was ist mit meinem Busin?"], /^Gute Idee: Jacques Busin.*In der Tasche/);
+    check("'un blanc' is a white wine, not Ugni Blanc", ["un blanc", "vin blanc", "du blanc"].every(w => !S.findEntities(w, window.BURG).length) && S.findEntities("ugni blanc", window.BURG).length === 1);
     check("everyday words aren't places", ["prices", "i morgen", "market", "grill"].every(w => !S.findEntities(w, window.BURG).length));
+    // which bottle, for whom, tonight (sommelier-evening.js): the table, the price, the risk, the food, and the next message
+    const E = (n, l, qs, re) => { const h = conv(l, qs); check("evening: " + n, re.test(h), qs[qs.length - 1] + "  →  " + h.slice(0, 900)); };
+    big.push({ ...W(50, "Domaine Leflaive", "Puligny-Montrachet", "Puligny-Montrachet", "Bourgogne", "Hvid", "Chardonnay", 2012, 1), price: 900 }, { ...W(51, "Baron X", "Rouge", "", "Languedoc-Roussillon", "Rød", "Syrah", 2024, 2), price: 60 }, { ...W(52, "Moillard", "Aligoté", "", "Bourgogne", "Hvid", "Aligoté", 2024, 3), price: 120, rating: 3, source: "Gave fra Mortensen" });
+    E("white for five: many of it, liked, sensibly priced", "en", ["white for friday, 5 of us"], /^I'd open Florence Cholet Bourgogne Côte d'Or 2023.*you gave it 8\/10.*Going by: white · 5 people/);
+    E("…nicer", "en", ["white for friday, 5 of us", "something nicer, they know wine"], /^I'd open (?!Florence Cholet Bourgogne).*from 294 kr\. up/);
+    E("…and back to the first", "en", ["white for friday, 5 of us", "something nicer, they know wine", "ok too much, back to the first"], /^Back to the first one, then\. I'd open Florence Cholet Bourgogne Côte d'Or 2023/);
+    E("not that one", "en", ["white for friday, 5 of us", "not that one"], /^I'd open (?!Florence Cholet Bourgogne)/);
+    E("written as on a phone, in Danish", "da", ["hva sku vi åbne af hvid i aften, vi er 5 pers, ikk for dyrt"], /^Jeg ville åbne Florence Cholet/);
+    E("…in French", "fr", ["un blanc pour ce soir, nous sommes 5"], /^J'ouvrirais Florence Cholet.*votre note : 8\/10/);
+    E("…in German", "de", ["Weißwein für heute Abend, wir sind 5"], /^Ich würde Florence Cholet.*öffnen/);
+    E("midnight for ten: the fresh NV, two of them, never the old one", "da", ["bobler til midnat vi er 10"], /^Jeg ville åbne Ruinart.*(?!Tribaut)/);
+    E("the pot gets the cheapest sound red", "en", ["something for the sauce"], /^For the pot: Baron X.*Taste it first/);
+    E("a gift isn't a gamble, and keeps to the price", "en", ["a gift for my boss, red, max 600"], /^As a gift: Bouchard Pere et Fils.*550 kr/);
+    E("an old white Burgundy comes with a spare", "en", ["what about the leflaive, still ok?"], /Domaine Leflaive.*It may be tired, so keep/);
+    E("too young, with enough to try one", "en", ["can i drink the bouchard now or wait"], /^I'd wait with Bouchard.*still young.*With 5 left you can open one/);
+    E("one precious bottle isn't for six", "en", ["what about the egon", "for 6 people?"], /^I'd keep Egon Muller.*for a smaller table.*13 cl each.*I'd open Fritz Haag/);
+    E("…but is for two", "en", ["what about the egon", "for 6 people?", "nah just us two then"], /^Then Egon Muller.*is a good choice/);
+    E("oysters and one of your producers", "da", ["hvilken cholet til østers"], /^Jeg ville åbne Florence Cholet/);
+    E("spicy food gets the off-dry Riesling, the cheaper first", "da", ["thai takeaway hvad passer"], /klar nu ?: Fritz Haag Juffer Spätlese/);
+    E("what's getting old", "da", ["hva er ved at blive for gammelt"], /^Drik disse nu.*Tribaut/);
+    E("a wine you marked 3 isn't for guests, whatever it costs", "en", ["cheap white for 5 people"], /^(?!.*Moillard)/);
+    E("the person it came from doesn't get it back", "da", ["en hvid til mortensen, vi er 3"], /^Jeg har udeladt det, der kom fra Mortensen/);
+    E("someone who doesn't drink white", "en", ["chicken for 4 people tonight", "my mum doesn't drink white"], /^I'd open (Domaine des Comtes|Conterno|Bouchard)/);
+    E("where it is, after a pick", "en", ["white for friday, 5 of us", "where is it?"], /^Florence Cholet Bourgogne Côte d'Or 2023/);
+    E("eight at the table keeps the trio", "da", ["skal have rød hvid og bobler med til nytår", "vi er 8 og prisen tæller lidt lol"], /^8 personer får cirka 9 cl.*Bobler.*Hvid.*Rød/);
+    E("…and something for the cake goes in the bag", "da", ["skal have rød hvid og bobler med til nytår", "vi er 8 og prisen tæller lidt lol", "ok og noget til kagen"], /^Jeg ville åbne (Torelli Brachetto|Fritz Haag Juffer Sonnenuhr Auslese).*I tasken.*Bobler ?: Jacques Busin.*Hvid.*Dessert ?: (Torelli|Fritz Haag).*I reserve.*Ruinart/);
+    // what isn't an evening stays with the answers it had
+    for (const [l, q, re] of [["en", "what is a dry white wine?", /^I'd open/], ["en", "is 2005 a good year for red burgundy?", /^I'd open/], ["en", "best vintages for red burgundy", /^I'd open/], ["en", "how cold should a white be?", /^I'd open/], ["da", "hvad er en billig rødvin i supermarkedet?", /^Jeg ville åbne/], ["en", "how many bottles do I need for 10 people?", /^I'd open/]])
+      { const h = conv(l, [l === "da" ? "hvid til fredag, vi er 5" : "white for friday, 5 of us", q]); check("evening: not taken for one: " + q, !re.test(h), h.slice(0, 200)); }
+    // entries: a colour, a date and a village that a real cellar had wrong (or right)
+    const o = (x) => T.odd({ producer: "X", commune: "", classification: "", vintage: 2020, ...x }, BM) || {};
+    check("odd: a white grape on a red wine", o({ name: "Hautes-Côtes de Nuits Blanc", region: "Bourgogne", style: "Rød", grape: "Chardonnay" }).color === "Hvid");
+    check("odd: …but Côte-Rôtie may have Viognier", !o({ name: "Côte-Rôtie", region: "Rhône", style: "Rød", grape: "Viognier" }).color);
+    check("odd: bought before it was made", o({ name: "Sancerre", region: "Loire", style: "Hvid", grape: "Sauvignon Blanc", vintage: 2022, acquired: "2018-06-01" }).bought === 2018 && !o({ name: "Sancerre", region: "Loire", style: "Hvid", grape: "Sauvignon Blanc", vintage: 2022, acquired: "2023-06-01" }).bought);
+    check("odd: a village misspelt isn't its vineyard", !o({ name: "Nuit-Saint-Georges", commune: "Nuits-Saint-Georges", region: "Bourgogne", style: "Rød", grape: "Pinot Noir", classification: "AOC" }).cls);
     const bad = []; for (const a of require("../wine-kb.js").apps) for (const g of a.wines) for (const c of g.cols) if ({ r: 1, w: 1 }[c]) for (const gr of g.grapes) if (T.odd({ name: a.n, commune: "", region: a.region, style: c === "r" ? "Rød" : "Hvid", grape: gr, classification: "" }, BM)) bad.push(a.n + " " + gr);
     check("years: no appellation's own grape is called odd", !bad.length, bad.join(", ")); }
   N("places in general aren't bottles", "en", ["difference between Barolo and Barbaresco"], /Barolo is an appellation.*Barbaresco is an appellation/);
