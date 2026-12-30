@@ -151,6 +151,21 @@ const SAY = {
   haveYes: ["Yes, {0}:", "Ja, {0}:", "Oui, {0} :", "Ja, {0}:"],
   pkTop: ["I'd open this one:", "Jeg ville åbne denne:", "J'ouvrirais celle-ci :", "Ich würde diese öffnen:"],
   pkFor: ["With {0}, I'd open this one:", "Til {0} ville jeg åbne denne:", "Avec {0}, j'ouvrirais celle-ci :", "Zu {0} würde ich diese öffnen:"],
+  cmFor: ["With {1} I'd open {0}.", "Til {1} ville jeg åbne {0}.", "Avec {1}, j'ouvrirais {0}.", "Zu {1} würde ich {0} öffnen."],
+  cmTop: ["I'd open {0}.", "Jeg ville åbne {0}.", "J'ouvrirais {0}.", "Ich würde {0} öffnen."],
+  cmMid: ["in the middle of its window ({0}).", "midt i sit vindue ({0}).", "au milieu de sa fenêtre ({0}).", "mitten im Trinkfenster ({0})."],
+  cmEarly: ["only just coming into its window ({0}): good now, better with a few more years.", "lige på vej ind i sit vindue ({0}): god nu, bedre om nogle år.", "à peine dans sa fenêtre ({0}) : bon maintenant, meilleur dans quelques années.", "gerade erst im Trinkfenster ({0}): jetzt gut, in ein paar Jahren besser."],
+  cmLate: ["near the end of its window ({0}): the one that shouldn't wait.", "sidst i sit vindue ({0}): den, der ikke skal vente.", "en fin de fenêtre ({0}) : celui qui ne doit pas attendre.", "am Ende des Trinkfensters ({0}): Der sollte nicht warten."],
+  cmYoung: ["too young still ({0}).", "stadig for ung ({0}).", "encore trop jeune ({0}).", "noch zu jung ({0})."],
+  cmPast: ["past its window ({0}).", "forbi sit vindue ({0}).", "sa fenêtre est passée ({0}).", "über das Trinkfenster hinaus ({0})."],
+  cmFit: ["A classic match for the dish.", "Et klassisk match til retten.", "Un accord classique avec le plat.", "Ein klassischer Begleiter zum Gericht."],
+  cmOk: ["Goes well with the dish.", "Går fint til retten.", "S'accorde bien avec le plat.", "Passt gut zum Gericht."],
+  cmNoFit: ["Not what the dish asks for.", "Ikke det, retten kalder på.", "Pas ce que le plat demande.", "Nicht das, was das Gericht verlangt."],
+  cmSauce0: ["Its acidity cuts through the butter sauce.", "Syren skærer igennem smørsaucen.", "Son acidité tranche avec la sauce au beurre.", "Die Säure schneidet durch die Buttersauce."],
+  cmSauce1: ["Its earthy side suits the sauce.", "Dens jordede side klæder saucen.", "Son côté terreux convient à la sauce.", "Seine erdige Seite passt zur Sauce."],
+  cmSauce2: ["Its own spice suits the pepper.", "Dens eget krydderi klæder peberet.", "Ses épices s'accordent au poivre.", "Seine Würze passt zum Pfeffer."],
+  cmBoth: ["You could also open both and compare them side by side.", "Du kan også åbne begge og smage dem ved siden af hinanden.", "Vous pouvez aussi ouvrir les deux et les comparer.", "Sie können auch beide öffnen und nebeneinander probieren."],
+  cmAllYoung: ["None of them is ready yet: give it an hour or two in a decanter.", "Ingen af dem er klar endnu: giv den en time eller to i karaffel.", "Aucun n'est encore prêt : une heure ou deux en carafe.", "Noch ist keiner reif: ein bis zwei Stunden in die Karaffe."],
   pkMany: ["You have more than one of these:", "Dem her har du flere af:", "Vous en avez plusieurs de ceux-ci :", "Davon haben Sie mehrere:"],
   pkManyNo: ["You don't have that many of the same. These come closest:", "Så mange har du ikke af den samme. Tættest på:", "Vous n'en avez pas autant de la même. Au plus proche :", "So viele haben Sie von keinem davon. Am nächsten dran:"],
   pkOther: ["Then one of these:", "Så en af disse:", "Alors l'un de ceux-ci :", "Dann einen von diesen:"],
@@ -831,6 +846,61 @@ function refine(lang, text, ents, years, q, ctx) {
   return { html: p(say(lang, ...head)) + (flat ? ul(show.map(line)) : ul([line(show[0])]) + p(say(lang, "pkAlso")) + ul(show.slice(1).map(line))), crit: keep(show) };
 }
 
+// ── "which of these for the chateaubriand?": the wines named in the question weighed against each other ──
+// Each is found in the cellar, or, if it isn't there, made up from its name and year; then scored on how ready it is and
+// how it suits the dish, and the answer says why.
+const GENERIC = new Set("domaine chateau maison pere fils et cie de la le les du des d l di del della vigna vin wine vino rouge blanc red white rod hvid weingut tenuta cantina the of af min mine my mon ma mein meine and og und or eller ou oder saint clos cru grand premier 1er".split(" "));
+const SAUCE = [[/\b(bearnaise|hollandaise|choron|smorsauce|beurre blanc|butter sauce)\b/, ["Barbera", "Nebbiolo", "Sangiovese", "Cabernet Franc", "Chardonnay"], 0],
+  [/\b(truffle|trufles?|truffel\w*|troffel\w*|truffe\w*|mushroom\w*|svampe\w*|champignons?|pilz\w*|rodvinssauce|red wine sauce|sauce au vin|rotweinsauce)\b/, ["Pinot Noir", "Nebbiolo", "Sangiovese"], 1],
+  [/\b(pepper\w*|peber\w*|poivre|pfeffer\w*)\b/, ["Syrah", "Grenache", "Cabernet Sauvignon", "Mourvèdre"], 2]];
+const CHOOSE = / (or|eller|ou|oder|vs|versus|which|what|hvilken|hvad|quel|quelle|que|welche\w*|was|should|skal|dois|soll|i have|jeg har|j ai|ich habe) /;
+const wordsOf = x => norm(x).split(" ").filter(w => w.length > 2 && !GENERIC.has(w) && !/^\d+$/.test(w));
+const alike = (a, b) => a === b || (a.length > 5 && b.length > 4 && osa(a, b, 1) <= 1);
+function namedBottles(q, ctx) {
+  // the parts of the question, cut at commas and "and/or" ("Père et Fils" kept whole), and before each new year
+  const s = String(q).replace(/\b(p[eè]re|m[eè]re)\s*(et|&|and|og)\s*(fils|filles?)\b/gi, "$1 $3").replace(/\bet cie\b/gi, "cie");
+  const parts = s.split(/[?!;,:\n]+|\.\s|\s(?:and|og|or|eller|et|ou|und|oder|vs\.?|versus|samt|mod|\+|&)\s/i).flatMap(x => { const ys = x.match(/\b(19|20)\d\d\b/g) || []; if (ys.length < 2) return [x];
+    return /^\D{0,14}(\d{1,3}\D{0,12})?(19|20)\d\d\b/.test(x) ? x.split(/(?=(?:\b\d{1,3}\s+(?:x\s+|of\s+|af\s+|stk\.?\s+|de\s+|von\s+)?)?\b(?:19|20)\d\d\b)/) : x.split(/(?<=\b(?:19|20)\d\d\b)/); });
+  const out = [], cellar = (ctx.wines || []).filter(w => left(w) > 0);
+  for (const part of parts) { const t = norm(part).replace(/\b(st|ste)\b/g, "saint"), y = (t.match(/\b(19[4-9]\d|20[0-3]\d)\b/) || [])[1], ws = wordsOf(t); if (!ws.length) continue;
+    // in the cellar: the row that shares most words, its producer's or its name's among them; a year given has to agree
+    let best = null, top = 0;
+    for (const w of cellar) { if (y && String(w.vintage) !== y) continue; const pr = wordsOf(w.producer), nm = wordsOf([w.name, w.commune].join(" ")), hit = l => [...new Set(l)].filter(h => ws.some(x => alike(x, h))).length, a = hit(pr), b = hit(nm), n = a * 1.5 + b, last = pr[pr.length - 1] || "", sur = last.length > 4 && ws.some(x => alike(x, last));
+      if ((a && (b || y || a === pr.length || sur)) || (b > 1) || (b && y)) if (n > top) { top = n; best = w; } }
+    if (best) { if (!out.includes(best)) out.push(best); continue; }
+    if (!y) continue; // not there, and no year to go by
+    const es = findEntities(t, IDX), app = es.find(e => e.type === "app" && e.ref.wines) || null, vil = es.find(e => e.type === "village" || e.type === "climat"), gr = es.find(e => e.type === "grape"), rg = es.find(e => e.type === "region"), vw = vil && !app ? KB.apps.find(a => norm(a.n) === norm(vil.ref.n)) : null, a = app ? app.ref : vw;
+    if (!a && !gr && !rg && !vil) continue;
+    const ask = ownStyle(t), COL = { r: "Rød", w: "Hvid", s: "Bobler", p: "Rosé", d: "Hvid", f: "Hedvin" }, kind = a && (a.wines.find(x => ask && x.cols.some(c => COL[c] === ask)) || a.wines[0]);
+    const notes = Object.keys(ctx.notes || {}), producer = notes.find(k => { const kw = wordsOf(k); return kw.length && kw.every(h => ws.some(x => alike(x, h))); }) || "";
+    const label = part.replace(/^.*\b(i have|i've got|jeg har|j'ai|ich habe|min|my|mine|mon|ma|mein|meine|meinen)\b/i, "").replace(/\b(19|20)\d\d\b/g, " ").replace(/^\s*\d{1,3}\s*(x|stk\.?|flasker|bottles|bouteilles|flaschen)?\s*(of|af|de|von)?\s+/i, "").replace(/^\s*(of|af|de|von)\s+/i, "").replace(/\s(til|with|for|to|zum?|zur|mit|avec|pour)\s.*$/i, "").replace(/\s+/g, " ").trim().replace(/(^|\s)\p{Ll}(?=\p{L}{3})/gu, c => c.toUpperCase());
+    const n = Number((part.match(/(?:^|\s)(\d{1,3})\s*(?:x|stk\.?|flasker|bottles|bouteilles|flaschen)?\s*(?:of|af|de|von)?\s+(?=(?:19|20)\d\d\b)/i) || [])[1]) || 0;
+    out.push({ row: null, named: true, producer, label, name: label, commune: a && KB.regions.some(r => r.n === a.n) ? "" : a ? a.n : vil ? vil.ref.n : "", region: a ? a.region : rg ? rg.ref.n : "Bourgogne", country: "", classification: "", vintage: Number(y),
+      style: kind ? COL[kind.cols[0]] : ask || "Rød", grape: gr ? gr.ref.n : kind ? kind.grapes.join(", ") : "", qty: n, drunk: 0, left: n }); }
+  return out;
+}
+function weigh(ctx, w, dish, sauce) {
+  const Y = new Date().getFullYear(), win = ctx.window && ctx.window(w), k = state(ctx, w), pos = win && win.from != null && win.to > win.from ? (Y - win.from) / (win.to - win.from) : null;
+  const when = k === "young" ? "Young" : k === "past" ? "Past" : pos == null ? "" : pos < .18 ? "Early" : pos > .85 ? "Late" : "Mid";
+  const m = dish && dish.match, g = String(w.grape || "").split(/,\s*/).map(norm), has = l => l.some(x => g.slice(0, 2).includes(norm(x)));
+  const fit = !m ? 0 : m.s === "D" ? (sweet(w) ? 2 : -3) : (m.s && !styleOk(m.s, w) ? -2.5 : 1) + (has(m.g || []) ? 1 : 0) + ((m.r || []).includes(w.region) ? .5 : 0), sc = sauce && has(sauce[1]) ? 1 : 0;
+  return { w, win, when, fit, sc, score: ({ Young: win ? 1.4 - Math.min(2.5, Math.max(0, win.from - Y) * .4) : 0, Early: 2.1, Mid: 3.2, Late: 3.4, Past: -.5 }[when] ?? 2) + fit + sc * .9 };
+}
+function between(lang, cands, dish, label, sauceText, ctx) {
+  const sauce = SAUCE.find(([re]) => re.test(sauceText || "")) || null, r = cands.map(w => weigh(ctx, w, dish, sauce)).sort((a, b) => b.score - a.score || fineness(ctx, b.w) - fineness(ctx, a.w)), a = r[0], b = r[1];
+  const nm = w => w.named ? `<b>${esc(w.label)}</b> ${w.vintage}` : `<b>${esc(w.producer)}</b> ${esc([w.name, w.vintage].filter(Boolean).join(" "))}`;
+  const why = x => [x.when && say(lang, "cm" + x.when, x.win && x.win.from ? `${x.win.from}–${x.win.to}` : ""), x.sc && say(lang, "cmSauce" + sauce[2]), dish && !x.sc && say(lang, x.fit >= 1.5 ? "cmFit" : x.fit < 0 ? "cmNoFit" : "cmOk")].filter(Boolean).map(esc).join(" ");
+  const both = r.length === 2 && b.when !== "Young" && b.when !== "Past" && b.fit >= 0 && a.when !== "Young";
+  return { html: p(say(lang, label ? "cmFor" : "cmTop", nm(a.w), esc(label || ""))) + ul(r.map(x => `${nm(x.w)}<span class="sm-m">: ${why(x)}</span>`)) + (a.when === "Young" ? p(say(lang, "cmAllYoung")) : both ? p(say(lang, "cmBoth")) : ""),
+    crit: { dish, label: label || "", style: null, places: [], budget: null, many: 0, shown: r.map(x => x.w), top: a.w, between: cands } };
+}
+function chooseNamed(lang, q, t, ctx) {
+  if (!ctx.wines || BUY.test(t) || !CHOOSE.test(" " + t + " ") || ["howMany", "where", "stFree", "stOut", "compare", "valuable", "oldest", "pricey", "temp", "storage", "soil", "classif"].some(k => hasW(t, k))) return null;
+  const food = foodOf(t), c0 = ctx.crit; if (!food && !(hasW(t, "drinkNow") || hasW(t, "newYear") || (c0 && c0.dish) || / (drink|open|drikke|abne|boire|ouvrir|trinken|offnen|pour|skaenke) /.test(" " + t + " "))) return null;
+  const c = namedBottles(q, ctx); if (c.length < 2) return null;
+  const dish = food || (c0 && c0.dish) || null; return between(lang, c.slice(0, 5), dish, dish ? food ? dishLabel(lang, food, q) : c0.label : "", t, ctx);
+}
+
 // ── the way it talks: a short opening for the kind of answer, and now and then a hint at what to ask next. Which
 // one is picked follows the question (and how many answers came before), so the same chat reads the same way. ──
 // a short, plain opening now and then (not every time: that read as put-on); never the same twice in a row
@@ -1045,6 +1115,10 @@ function answerWithFollowUp(q, ctx, noChips) {
   // "yes" to "Want me to suggest what to open tonight?"
   if (ctx.offer && TALK_RE.yes.test(t)) { const r = answer(ctx.offer, ctx); r.asked = ctx.offer; return done(r); }
   ensureIdx(ctx);
+  // the bottles named in the question, weighed; and "with béarnaise" after that weighs them again
+  const pick2 = a => done({ html: a.html, kind: "cellar", noLead: true, picked: true, crit: a.crit, asked: q, subject: a.crit.top.commune || a.crit.top.region || "", year: null });
+  if (t) { const tt = t.replace(/\b(st|ste)\b/g, "saint"), a = chooseNamed(lang, q, tt, ctx); if (a) return pick2(a);
+    const c = ctx.crit; if (c && c.between && t.split(" ").length <= 9 && (SAUCE.some(([re]) => re.test(tt)) || foodOf(tt)) && !LEARN.test(tt) && !ownStyle(tt)) { const s = SAUCE.some(([re]) => re.test(tt)), f = s && c.dish ? null : foodOf(tt); return pick2(between(lang, c.between, f || c.dish, f ? dishLabel(lang, f, q) : c.label, tt, ctx)); } }
   // "how cold should it be?", "should I decant it?", "how long will it keep?": the bottle just picked
   const tw = ctx.crit && ctx.crit.top;
   if (tw && t.split(" ").length <= 10 && !foodOf(t) && !yearsOf(q).length && !findEntities(t, IDX).some(e => e.type !== "term") && !ownStyle(t)) {

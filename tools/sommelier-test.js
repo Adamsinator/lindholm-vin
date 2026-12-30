@@ -410,6 +410,29 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
   T("without anything before it", "da", "rødvine jeg har flere af", /^Dem her har du flere af: .*Lynch/);
 }
 
+// ── bottles named in the question, weighed against each other, with the page's own drinking windows ──
+{ const src = require("fs").readFileSync(path.join(__dirname, "..", "app.js"), "utf8"), a = src.indexOf("const KEEPS"), b = src.indexOf("// The window in effect");
+  const win = new Function("PRODUCER_NOTES", src.match(/const normName = .*\n/)[0] + src.slice(a, b) + "return defaultWindow")({}), Y = 2026, RealDate = Date;
+  const at26 = f => { global.Date = class extends RealDate { constructor(...x) { super(...(x.length ? x : ["2026-12-30T12:00:00Z"])); } }; try { return f(); } finally { global.Date = RealDate; } }; // the answer depends on the year: fixed
+  const ready = w => { const d = win(w); return !d ? null : { k: Y < d.from ? "young" : Y > d.to ? "past" : "now", soon: d.to - Y <= 1 }; };
+  const W = (row, producer, name, commune, region, style, grape, vintage, left) => ({ row, producer, name, commune, region, country: "", style, grape, vintage, qty: left, drunk: 0, left, price: 400, classification: "", location: "" });
+  const mine = [W(2, "Bouchard Père & Fils", "Vosne-Romanée", "Vosne-Romanée", "Bourgogne", "Rød", "Pinot Noir", 2022, 5), W(3, "Conterno", "Barbera d'Alba Vigna Cerretta", "", "Piemonte", "Rød", "Barbera", 2018, 5), W(4, "Leflaive", "Chablis", "Chablis", "Bourgogne", "Hvid", "Chardonnay", 2021, 2), W(5, "Château Lynch-Bages", "", "Pauillac", "Bordeaux", "Rød", "Cabernet Sauvignon", 2005, 6)];
+  const talk = (l, qs, wines) => at26(() => { let m = {}, r; qs.forEach((q, i) => { r = S.chat(q, ctx(l, { wines, readiness: ready, window: win, ...m, turn: i + 1 })); m = { prev: r.asked || q, picked: !!r.picked, crit: r.crit || null, hist: [] }; }); return text(r.html); });
+  const N = (n, l, qs, re, wines = mine) => { const h = talk(l, qs, wines); check("choose: " + n, re.test(h), qs.join(" / ") + "  →  " + h.slice(0, 260)); };
+  const asked = "What would you drink as red for new year chateau Briand?\nI have 5 of 2022 vosne romanee Bouchard Pere et fils and 5 2018 conterno Barbera d Alba vigna ceretta";
+  N("the question as it was asked, the bottles in the cellar", "en", [asked], /^With beef tenderloin I'd open Conterno Barbera d'Alba Vigna Cerretta 2018 ?\..*middle of its window.*Bouchard.*2022.*only just coming into its window.*open both/);
+  N("…and the same when they aren't in it", "en", [asked], /I'd open Conterno Barbera.*2018 ?\..*Vosne Romanee.*2022.*only just/, [mine[3]]);
+  N("…then the sauce", "en", [asked, "with bearnaise"], /I'd open Conterno Barbera.*acidity cuts through the butter sauce/);
+  N("…then how cold", "en", [asked, "how cold should it be?"], /^Conterno Barbera.*16–18 °C/);
+  N("in Danish", "da", ["Hvad skal jeg drikke til chateaubriand, min Bouchard Vosne eller min Conterno Barbera?"], /^Til chateaubriand ville jeg åbne Conterno/);
+  N("in French", "fr", ["Avec un filet de boeuf, le Bouchard Vosne-Romanée ou le Conterno Barbera ?"], /^Avec le filet de bœuf, j'ouvrirais Conterno/);
+  N("in German", "de", ["Soll ich den Bouchard Vosne oder den Conterno zum Rinderfilet öffnen?"], /würde ich Conterno/);
+  N("the dish can outweigh it: white for the salmon", "da", ["skal jeg åbne Leflaive Chablis eller Lynch-Bages til laks?"], /^Til laks ville jeg åbne Leflaive.*Lynch-Bages.*Ikke det, retten kalder på/);
+  N("with no dish, the one that's readiest", "en", ["should I open the Bouchard 2022 or the Conterno 2018 tonight?"], /^I'd open Conterno/);
+  N("places in general aren't bottles", "en", ["difference between Barolo and Barbaresco"], /Barolo is an appellation.*Barbaresco is an appellation/);
+  N("nor is a question of where they are", "en", ["where is my Bouchard and my Conterno"], /^(?!.*I'd open)/);
+}
+
 // ── drinking windows (app.js): estimated from the commune and the name too, not only the region ──
 { const src = require("fs").readFileSync(path.join(__dirname, "..", "app.js"), "utf8"), a = src.indexOf("const KEEPS"), b = src.indexOf("// The window in effect");
   const win = new Function("PRODUCER_NOTES", src.match(/const normName = .*\n/)[0] + src.slice(a, b) + "return defaultWindow")({});
