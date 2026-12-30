@@ -986,7 +986,7 @@ function chooseNamed(lang, q, t, ctx) {
 
 // an entry that looks wrong (tidy.js, as "Tidy up" lists them), said beside the bottle
 function oddTxt(lang, ctx, w) { const o = ctx.odd && ctx.odd(w); return !o ? "" : [o.color && say(lang, "odColor", w.grape), o.bought && say(lang, "odBought", o.bought), o.grape && say(lang, "odGrape", w.grape, o.grape), o.cls && (o.up ? say(lang, "odCls0", w.classification, o.cls === "GC" ? "grand cru" : "premier cru") : say(lang, o.cls === "V" ? "odClsV" : "odCls1", w.classification))].filter(Boolean).join(" · "); }
-const ODDQ = / (wrong|mistakes?|errors?|odd|incorrect|fejl|forkert\w*|erreurs?|fautes?|fehler|falsch\w*) /;
+const ODDQ = / (clean up|tidy up|tidy|ryd op|rydde op|nettoyer|ranger|aufraumen|wrong|mistakes?|errors?|odd|incorrect|fejl|forkert\w*|erreurs?|fautes?|fehler|falsch\w*) /;
 // ── what kind of year it was, for one bottle: the Burgundy chart's own note where there is one, else the stars ──
 // { k: "light" (doesn't gain by waiting) | "old" (past its best for most) | "long" (still gaining) | "", txt }
 const NUITS = /\b(marsannay|fixin|brochon|gevrey|morey|chambolle|vougeot|flagey|echezeaux|vosne|nuits|romanee|chambertin|musigny|clos de la roche|clos saint denis|clos de tart|bonnes mares|richebourg)\b/;
@@ -1365,7 +1365,7 @@ function talk(q, ctx) {
   if (TALK_RE.joke.test(t) && !wine) return out(p(esc(pick("joke"))));
   if (TALK_RE.down.test(t) && !wine) return out(p(esc(pick("down"))), { offer: examples(lang, ctx)[OFFER.cellar] });
   if (TALK_RE.party.test(t) && !wine && !/\b(what|which|hvad|hvilken|que|quel|was|welch)\b/.test(t)) return out(p(esc(pick("party"))));
-  if (TALK_RE.wrong.test(t) && !wine) return out(p(esc(pick("wrong"))));
+  if (TALK_RE.wrong.test(t) && !wine && !/\b(cellar|kaelder\w*|cave|keller)\b/.test(t)) return out(p(esc(pick("wrong"))));
   if (TALK_RE.sorry.test(t) && t.split(" ").length <= 4) return out(p(esc(pick("sorry"))));
   if (TALK_RE.laugh.test(t) && t.split(" ").length <= 4) return out(p(esc(pick("laugh"))));
   if (TALK_RE.hmm.test(t)) return out(p(esc(pick("hmm"))));

@@ -452,6 +452,7 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
     K("…and is the one to open", "en", "Lafon Volnay 2007 or Dujac Combottes 2015 with chateaubriand?", /^With chateaubriand I'd open Comtes Lafon.*Dujac.*rewards waiting/, all);
     K("a great year stays at home", "en", one, /Leave these at home.*Dujac Aux Combottes 2015.*rewards waiting/, all);
     K("what looks wrong in the cellar", "da", "er der fejl i min kælder?", /Enseignères 2022.*landsbyniveau.*Zilliken.*Chardonnay, men er normalt Riesling/, all);
+    for (const [l, q] of [["en", "what looks wrong in my cellar?"], ["en", "clean up my cellar"], ["da", "ryd op i min kælder"]]) K("…asked another way", l, q, /Zilliken.*Riesling/, all);
     K("…or nothing", "en", "any mistakes in my cellar?", /^I see nothing odd/, [duj, mine[1]]);
     check("years: a Riesling entered as Chardonnay isn't called past its window", !/Zilliken[^•]*past its window/.test(at26(() => text(S.chat(one, mk("en", all)).html))), "");
     // the follow-ups of a real conversation: two years of one producer, a table of eight, a region, the whole cellar
@@ -519,6 +520,9 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
     check("odd: …but Côte-Rôtie may have Viognier", !o({ name: "Côte-Rôtie", region: "Rhône", style: "Rød", grape: "Viognier" }).color);
     check("odd: bought before it was made", o({ name: "Sancerre", region: "Loire", style: "Hvid", grape: "Sauvignon Blanc", vintage: 2022, acquired: "2018-06-01" }).bought === 2018 && !o({ name: "Sancerre", region: "Loire", style: "Hvid", grape: "Sauvignon Blanc", vintage: 2022, acquired: "2023-06-01" }).bought);
     check("odd: a village misspelt isn't its vineyard", !o({ name: "Nuit-Saint-Georges", commune: "Nuits-Saint-Georges", region: "Bourgogne", style: "Rød", grape: "Pinot Noir", classification: "AOC" }).cls);
+    const cls = (name, commune) => o({ name, commune, region: "Bourgogne", style: "Rød", grape: "Pinot Noir", classification: "AOC" }).cls;
+    for (const [n, c] of [["La Combe d'Orveau", "Chambolle-Musigny"], ["Les Damodes", "Nuits-Saint-Georges"], ["Monts Luisants", "Morey-Saint-Denis"]]) check("odd: AOC may be right where only part is premier cru: " + n, !cls(n, c), String(cls(n, c)));
+    for (const [n, c] of [["Clos des Chênes", "Volnay"], ["Clos des Réas", "Vosne-Romanée"], ["Les Amoureuses", "Chambolle-Musigny"], ["Les Vaucrains", "Nuits-Saint-Georges"]]) check("odd: …but not where all of it is: " + n, cls(n, c) === "1er", String(cls(n, c)));
     const bad = []; for (const a of require("../wine-kb.js").apps) for (const g of a.wines) for (const c of g.cols) if ({ r: 1, w: 1 }[c]) for (const gr of g.grapes) if (T.odd({ name: a.n, commune: "", region: a.region, style: c === "r" ? "Rød" : "Hvid", grape: gr, classification: "" }, BM)) bad.push(a.n + " " + gr);
     check("years: no appellation's own grape is called odd", !bad.length, bad.join(", ")); }
   N("places in general aren't bottles", "en", ["difference between Barolo and Barbaresco"], /Barolo is an appellation.*Barbaresco is an appellation/);
