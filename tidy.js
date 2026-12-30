@@ -258,7 +258,32 @@ function merge(list) {
   return { wines: out, merged };
 }
 
-const api = { create, merge, mergeKey, dist, titleCase, prodKey, prodId };
+// ── entries that look wrong: a grape the place doesn't grow, a class above what the vineyard has. Only asked about, never
+// changed: { grape: the usual one } and/or { cls: the vineyard's own class, site } , or null ──
+const GERMAN = /\b(mosel|saar|ruwer|saarburg|rheingau|nahe|mittelrhein|rheinhessen)\b/, BURGW = ["Chardonnay", "Aligoté", "Pinot Blanc", "Pinot Gris", "Sauvignon Blanc", "Sauvignon Gris", "Melon de Bourgogne"], BURGR = ["Pinot Noir", "Gamay", "César"];
+// village-level vineyards of the Côte d'Or that are often written as premier cru (the atlas's own list covers the rest)
+const VILLAGE = [["puligny", "enseigneres|houlieres|tremblots"], ["chassagne", "encegnieres|houilleres"], ["meursault", "narvaux|tillets|tessons?|chevalieres?|rougeots|luchets|vireuils|casse tetes|limozin|grands charrons|clos de la barre"],
+  ["gevrey", "evocelles|jeunes rois|croix des champs"], ["vosne", "barreaux|aux reas"]].map(([v, re]) => [v, new RegExp("\\b(" + re + ")\\b")]);
+let GR = null;
+function odd(w, match) {
+  if (!GR) { GR = new Map(); KB.grapes.forEach(g => [g.n, ...(g.alt || g.a || g.syn || [])].forEach(x => GR.set(norm(x), g.n))); }
+  const out = {}, col = { "Rød": "r", Hvid: "w" }[w.style], gs = String(w.grape || "").split(/[,/&+]| og | and | und | et /).map(x => GR.get(norm(x))), where = norm([w.name, w.commune, w.region].join(" "));
+  if (col && gs.length && gs.every(Boolean)) {
+    const app = KB.findApp(w.name, w.commune), grp = app && app.region !== app.n && app.wines.find(x => x.cols.includes(col)), usual = grp ? grp.grapes : null;
+    if (GERMAN.test(where)) { if (col === "w" && gs.length === 1 && gs[0] === "Chardonnay" && !/chardonnay/.test(where)) out.grape = "Riesling"; }
+    else if (norm(w.region) === "bourgogne") { const ok = col === "w" ? BURGW : BURGR; if (!gs.some(g => ok.includes(g))) out.grape = ok[0]; }
+    else if (usual && usual.length && usual.length <= 3 && !gs.some(g => usual.some(u => (GR.get(norm(u)) || u) === g)) && !gs.some(g => where.includes(norm(g)))) out.grape = usual.join(", ");
+  }
+  if (match && norm(w.region) === "bourgogne" && w.classification) { const have = match.classKey(w.classification);
+    // "AOC" for a vineyard that is a premier or grand cru, when the atlas knows it by name
+    if (have === "V") { const c = match.classify({ name: w.name, commune: w.commune, region: w.region }), k = c && c.why === "climat" ? match.classKey(c.cls) : "V"; if (k !== "V" && !/\b(village|villages)\b/.test(norm(w.name))) { out.cls = k; out.up = true; out.site = c.climat; } }
+    if (have === "1er" || have === "GC") { const v = have === "1er" && VILLAGE.find(([c, re]) => where.includes(c) && re.test(norm(w.name)));
+      const c = v ? null : match.classify({ name: w.name, commune: w.commune, region: w.region });
+      if (v && !/\b(1er|premier)\b/.test(norm(w.name))) out.cls = "V"; else if (c && c.why === "climat" && match.classKey(c.cls) === "1er" && have === "GC") { out.cls = "1er"; out.site = c.climat; } } }
+  return out.grape || out.cls ? out : null;
+}
+
+const api = { create, odd, merge, mergeKey, dist, titleCase, prodKey, prodId };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 else root.TIDY = api;
 })(typeof window !== "undefined" ? window : globalThis);

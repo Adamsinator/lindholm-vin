@@ -21,7 +21,7 @@ function tidier(){
   const B = window.BURG || {}, prods = new Set();
   WINES.forEach(w => w.producer && prods.add(w.producer));
   Object.values(B.producers || {}).forEach(p => prods.add(p));
-  Object.keys(window.PRODUCER_NOTES || {}).forEach(p => prods.add(p));
+  Object.keys(typeof PRODUCER_NOTES === "undefined" ? {} : PRODUCER_NOTES).forEach(p => prods.add(p));
   return TIDIER = TIDY.create({producers:[...prods], names:(B.climats || []).map(c => c.n),
     communes:(B.villages || []).flatMap(v => String(v.n).split(" · ")).filter(n => n.length > 5)});
 }

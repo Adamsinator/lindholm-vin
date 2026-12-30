@@ -46,8 +46,14 @@ function priceChecks(){
 }
 function tidyLook(){
   const yr = new Date().getFullYear(), live = WINES.filter(w => !w.elsewhere && w.left > 0), pc = priceChecks(), pnote = new Map(pc);
+  // one purchase date on a large share of the wines: usually filled in for all, and a non-vintage champagne's window rests on it
+  const dates = new Map(); live.forEach(w => { const d = String(w.acquired || "").slice(0, 10); if(d.length === 10) (dates.get(d) || dates.set(d, []).get(d)).push(w); });
+  const same = [...dates.values()].sort((a, b) => b.length - a.length)[0] || [], stand = same.length >= 12 && same.length >= live.length * .2 ? same : [];
   return {live, look:[
     ["A price that looks off", pc.map(([w]) => w), w => pnote.get(w)],
+    ["The grape doesn't fit the place", live.filter(w => (TIDY.odd(w, window.BURG_MATCH) || {}).grape), w => tr("{0}; usually {1}", w.grape, TIDY.odd(w, window.BURG_MATCH).grape)],
+    ["The class doesn't match the vineyard", live.filter(w => (TIDY.odd(w, window.BURG_MATCH) || {}).cls), w => tr("{0}; the vineyard is {1}", w.classification, TIDY.odd(w, window.BURG_MATCH).cls === "V" ? tr("village level") : TIDY.odd(w, window.BURG_MATCH).cls === "GC" ? "Grand cru" : "1er cru")],
+    ["Many wines share one purchase date: is it right?", stand, w => fmtDate(w.acquired)],
     ["No vintage", live.filter(w => !w.vintage && w.style !== "Bobler")],
     ["No price", live.filter(w => !(Number(w.price) > 0))],
     ["Past its drinking window", live.filter(w => w.drinkTo && w.drinkTo < yr)],
