@@ -24,7 +24,9 @@ async function page(b, gas, map) {
   return { p, seen, errs };
 }
 const fill = async (p, o) => { for (const [id, v] of Object.entries(o)) await p.fill("#" + id, v); };
-const submit = async p => { await p.click("#gateSubmit"); await p.waitForTimeout(400); return (await p.textContent("#gateErr")).trim(); };
+const submit = async p => { await p.click("#gateSubmit"); await p.waitForTimeout(400);
+  // the keys take as long as the machine needs: while the line still says what it's doing ("Creating your keys…"), wait
+  await p.waitForFunction(() => !/…$/.test(document.querySelector("#gateErr").textContent.trim()), null, { timeout: 15000 }).catch(() => {}); return (await p.textContent("#gateErr")).trim(); };
 const good = { gateUser: "hugo", gateEmail: "hugo@example.dk", gatePass: "a long secret 42", gatePass2: "a long secret 42", gateInvite: "invite" };
 
 (async () => {
