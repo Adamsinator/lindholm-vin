@@ -60,6 +60,7 @@ h4{font:600 16px/1.3 var(--serif);margin:0 0 8px}
 .panel,.find{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.side .panel,.side .find{padding:12px 14px}.side h2{font-size:20px}.side .m{font-size:13px}.side .chips{gap:5px;margin-top:8px}.side .chip{font-size:13px;min-height:30px;padding:3px 9px;gap:5px}.side .chip small{font-size:12px}
 .find label{font:600 18px/1.2 var(--serif);display:block;margin-bottom:6px}
 .qrow{display:flex;gap:8px}
+@media(pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
 input,select{font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line2);border-radius:8px;background:var(--field);color:var(--ink);width:100%}
 input[type=checkbox],input[type=radio]{width:18px;height:18px;padding:0;accent-color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}

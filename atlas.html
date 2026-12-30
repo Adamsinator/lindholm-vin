@@ -293,6 +293,8 @@ html[data-map="dark"] #map .shade{mix-blend-mode:screen;opacity:.16} html[data-m
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} .incel{white-space:nowrap}
 .svgi{width:1.1em;height:1.1em;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .brandmark{width:.95em;height:.95em;vertical-align:-.12em;margin-right:.28em;border-radius:22%}
+/* an iPhone zooms into a focused field with text under 16 px, and stays there */
+@media(pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
 </style>
 </head>
 <body>
@@ -375,6 +377,6 @@ html[data-map="dark"] #map .shade{mix-blend-mode:screen;opacity:.16} html[data-m
 </div>
 <script src="i18n.js?v=104"></script>
 <script src="europe-lands.js?v=3"></script>
-<script src="atlas.js?v=89"></script>
+<script src="atlas.js?v=90"></script>
 </body>
 </html>

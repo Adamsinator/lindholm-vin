@@ -121,6 +121,8 @@ table.own.small td{padding:6px 10px}
 @media print{header.top .hright,.acts,.listbar{display:none!important} body{background:#fff} .dgrid2{grid-template-columns:1fr} .dright{position:static;order:0} .dmap{height:auto;aspect-ratio:1.3;break-inside:avoid}}
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
 .brandmark{width:.95em;height:.95em;vertical-align:-.12em;margin-right:.28em;border-radius:22%}
+/* an iPhone zooms into a focused field with text under 16 px, and stays there */
+@media(pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
 </style>
 </head>
 <body>
