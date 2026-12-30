@@ -170,8 +170,12 @@ const SAY = {
   luOpen: ["I'd open these:", "Jeg ville åbne disse:", "J'ouvrirais ceux-ci :", "Ich würde diese öffnen:"],
   luS: ["Bubbles", "Bobler", "Bulles", "Schaumwein"], luW: ["White", "Hvid", "Blanc", "Weiß"], luP: ["Rosé", "Rosé", "Rosé", "Rosé"], luR: ["Red", "Rød", "Rouge", "Rot"], luF: ["Fortified", "Hedvin", "Vin muté", "Likörwein"],
   luNone: ["nothing ready in your cellar", "intet klart i din kælder", "rien de prêt dans votre cave", "nichts Trinkreifes im Keller"],
+  luRate: ["you gave it {0}/10", "du gav den {0}/10", "votre note : {0}/10", "Ihre Note: {0}/10"],
+  luHouse: ["{0} bottles from this producer", "{0} flasker fra producenten", "{0} bouteilles de ce producteur", "{0} Flaschen von diesem Erzeuger"],
+  luPremox: ["old white Burgundy can be oxidised: have a backup", "ældre hvid Bourgogne kan være oxideret: hav en reserve", "un vieux bourgogne blanc peut être oxydé : prévoyez une réserve", "alter weißer Burgunder kann oxidiert sein: Ersatz bereithalten"],
+  luHome: ["Leave these at home, their best years are ahead:", "Lad disse blive hjemme, de har deres bedste år foran sig:", "Laissez ceux-ci à la maison, leurs plus belles années sont devant eux :", "Diese zu Hause lassen, ihre besten Jahre kommen noch:"],
   luElse: ["Or:", "Ellers:", "Sinon :", "Oder:"],
-  luRisk: ["Past their estimated window. They may still be fine, but open one at home first, or bring a spare:", "Forbi deres anslåede vindue. De kan stadig være gode, men åbn en derhjemme først, eller tag en reserve med:", "Au-delà de leur fenêtre estimée. Peut-être encore bons, mais goûtez-en un chez vous d'abord, ou prenez une réserve :", "Über ihr geschätztes Trinkfenster hinaus. Vielleicht noch gut, aber erst zu Hause probieren oder Ersatz mitnehmen:"],
+  luRisk: ["Open soon at home, with a backup ready (past, or near the end of, their estimated window):", "Åbn snart derhjemme, og hav en reserve klar (forbi eller sidst i deres anslåede vindue):", "À ouvrir bientôt chez vous, avec une réserve (au-delà ou en fin de leur fenêtre estimée) :", "Bald zu Hause öffnen, mit Ersatz (über oder am Ende des geschätzten Trinkfensters):"],
   pkMany: ["You have more than one of these:", "Dem her har du flere af:", "Vous en avez plusieurs de ceux-ci :", "Davon haben Sie mehrere:"],
   pkManyNo: ["You don't have that many of the same. These come closest:", "Så mange har du ikke af den samme. Tættest på:", "Vous n'en avez pas autant de la même. Au plus proche :", "So viele haben Sie von keinem davon. Am nächsten dran:"],
   pkOther: ["Then one of these:", "Så en af disse:", "Alors l'un de ceux-ci :", "Dann einen von diesen:"],
@@ -923,16 +927,21 @@ function lineup(lang, t, ctx) {
   const places = findEntities(t, IDX).filter(e => PLACES.includes(e.type) && e.ref.n !== "Champagne"), cellar = ctx.wines.filter(w => left(w) > 0); if (!cellar.length) return null;
   const all = places.length ? selectWines(places.map(e => norm(e.ref.n)).join(" "), places, [], cellar, lang).list : cellar, Y = new Date().getFullYear(), many = MANY.test(x) || PLENTY.test(x), old = CLOSING.test(x) || hasW(t, "urgent");
   const leftYears = w => { const v = ctx.window && ctx.window(w); return v && v.to != null ? v.to - Y : null; };
-  const score = w => { const y = leftYears(w), u = y == null ? 0 : y <= 1 ? 3 : y <= 3 ? 2 : y <= 6 ? 1 : 0, n = Math.min(2.4, Math.log2(left(w)) * .9); return u * (old ? 1.3 : .6) + n * (many ? 1.3 : .5) + fineness(ctx, w) * (many || old ? .45 : 1); };
-  const rows = [], shown = [], risky = [];
+  // your own score, and how much of the cellar is one producer's, count as well; old white Burgundy may be oxidised
+  const rate = w => Number(w.rating) || 0, house = w => all.filter(x => norm(x.producer) === norm(w.producer) && x.style === w.style).reduce((s, x) => s + left(x), 0), premox = w => w.style === "Hvid" && w.region === "Bourgogne" && Y - w.vintage >= 12;
+  const why = w => [rate(w) && say(lang, "luRate", rate(w)), house(w) >= 6 && house(w) > left(w) && say(lang, "luHouse", house(w)), premox(w) && say(lang, "luPremox")].filter(Boolean).join(" · "), line = w => pickLine(lang, ctx, w) + (why(w) ? ` <span class="sm-m">· ${esc(why(w))}</span>` : "");
+  const early = w => { const v = ctx.window && ctx.window(w); return state(ctx, w) === "young" || v && v.to - v.from >= 10 && (Y - v.from) / (v.to - v.from) < .4; };
+  const score = w => { const y = leftYears(w), u = y == null ? 0 : y <= 1 ? 3 : y <= 3 ? 2 : y <= 6 ? 1 : 0, n = Math.min(2.1, Math.log2(left(w)) * .9); return u * (old ? 1.3 : .6) + n * (many ? 1.3 : .5) + fineness(ctx, w) * (bring || ny ? .8 : many || old ? .45 : 1) + (rate(w) ? (rate(w) - 7) * .8 : 0) + Math.min(1.2, Math.log2(house(w) || 1) * (many ? .25 : .1)) - (premox(w) ? .8 : 0) - (bring && early(w) && left(w) < 4 ? .9 : 0); };
+  const rows = [], shown = [], risky = [], other = [];
   for (const k of kinds) { const l = all.filter(w => w.style === k), ok = l.filter(w => state(ctx, w) === "now").sort((a, b) => score(b) - score(a));
-    risky.push(...l.filter(w => state(ctx, w) === "past"));
     const head = `<b>${esc(say(lang, "lu" + { Bobler: "S", Hvid: "W", "Rosé": "P", "Rød": "R", Hedvin: "F" }[k]))}</b>`;
     if (!ok.length) { rows.push(`${head}: <span class="sm-m">${esc(say(lang, "luNone"))}</span>`); continue; }
-    shown.push(ok[0]); rows.push(`${head}: ${pickLine(lang, ctx, ok[0])}` + (ok[1] ? `<br><span class="sm-m">${esc(say(lang, "luElse"))}</span> ${pickLine(lang, ctx, ok[1])}` : "")); }
-  if (!shown.length && !risky.length) return null;
+    shown.push(ok[0]); if (ok[1]) other.push(ok[1]); rows.push(`${head}: ${line(ok[0])}` + (ok[1] ? `<br><span class="sm-m">${esc(say(lang, "luElse"))}</span> ${line(ok[1])}` : "")); }
+  risky.push(...all.filter(w => kinds.includes(w.style) && !shown.includes(w) && !other.includes(w) && state(ctx, w) !== "young" && (state(ctx, w) === "past" || (leftYears(w) ?? 9) <= 1 || premox(w))));
   risky.sort((a, b) => leftYears(b) - leftYears(a) || left(b) - left(a));
-  return { html: p(say(lang, bring ? "luBring" : "luOpen")) + ul(rows) + (risky.length && (bring || many || old) ? p(say(lang, "luRisk")) + ul(risky.slice(0, 4).map(w => pickLine(lang, ctx, w))) : ""),
+  // the fine ones with their best years ahead stay at home
+  const home = bring ? all.filter(w => kinds.includes(w.style) && !shown.includes(w) && !other.includes(w) && early(w)).sort((a, b) => fineness(ctx, b) - fineness(ctx, a)).slice(0, 3) : [];
+  return { html: p(say(lang, bring ? "luBring" : "luOpen")) + ul(rows) + (risky.length && (bring || many || old) ? p(say(lang, "luRisk")) + ul(risky.slice(0, 6).map(line)) : "") + (home.length ? p(say(lang, "luHome")) + ul(home.map(line)) : ""),
     crit: { dish: null, label: "", style: null, places, budget: null, many: 0, shown, top: shown[0] || null } };
 }
 
