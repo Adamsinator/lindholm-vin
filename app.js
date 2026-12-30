@@ -262,7 +262,7 @@ const qMatch = (q, parts) => { const h = qFold(parts.join(" ")); return qFold(q)
 let WINES = [];          // normalized
 let KEEP_OPEN = null;    // row number of the expanded detail, kept open across re-renders
 let SHOW_PRICES = localStorage.getItem("vinHidePrices") !== "1"; // prices shown by default
-const state = {q:"", country:"", region:"", style:"", status:"cellar", ready:"", loc:"", closes:"", sortK:"price", sortDir:-1};
+const state = {q:"", country:"", region:"", style:"", status:"cellar", ready:"", loc:"", closes:"", acq:"", sortK:"price", sortDir:-1};
 // the list as you left it on this device: its filters and its sort, per user (not the search: a list cut down by a
 // search you've forgotten looks like missing wines)
 const LIST_KEYS = ["country","region","style","status","ready","loc","sortK","sortDir"], LIST_CTL = {country:"fCountry", region:"fRegion", style:"fStyle", status:"fStatus", ready:"fReady", loc:"fLoc"};
@@ -843,7 +843,7 @@ function renderRack(cellar){
   if(RACK_SRC) cellar = RACK_SRC;
   const bottles = cellar.reduce((n,w)=>n+w.left,0);
   wall.hidden = !total; if(!total) return;
-  wall.classList.toggle("filtered", !!RACK_SRC);
+  wall.classList.toggle("filtered", !!RACK_SRC); wall.classList.toggle("all", RACK_ALL);
   const order = {past:0, soon:1, now:2, none:3, young:4};
   const flat = cellar.slice().sort((a,b)=>order[rackKey(a)]-order[rackKey(b)] || (a.drinkTo??drinkWindow(a)?.to??9999)-(b.drinkTo??drinkWindow(b)?.to??9999))
     .flatMap(w=>Array.from({length:w.left}, ()=>w));
@@ -853,7 +853,7 @@ function renderRack(cellar){
   const all = RACK_CASES.map(c=>c[0]);
   const R = $("rack"), width = R.clientWidth || 320, cols = Math.max(4, Math.floor((width - 20 + 6) / (52 + 6)));
   // a few bottles over the rows aren't worth a "more" button: they're shown
-  const rows = matchMedia("(max-width:700px)").matches ? 7 : 5, room = all.length <= cols*(rows+1) ? all.length : cols*rows, cap = RACK_ALL ? all.length : room;
+  const rows = matchMedia("(max-width:700px)").matches ? 3 : 5, room = all.length <= cols*(rows+1) ? all.length : cols*rows, cap = RACK_ALL ? all.length : room;
   // empty places show room left in the rack, only when every bottle is in view
   const shown = all.slice(0, cap), slots = cap < all.length ? cap : Math.max(cols*2, Math.ceil((shown.length + 1) / cols) * cols);
   const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1428,6 +1428,7 @@ function renderTable(){
     if(state.region && w.region!==state.region) return false;
     if(state.closes && !closesIn(w, state.closes)) return false;
     if(state.style && w.style!==state.style) return false;
+    if(state.acq && !ACQF(w)) return false; // when it was bought (list-ui.js)
     if(state.tasteRows && !state.tasteRows.has(w.row)) return false;
     if(window.COLF && !COLF(w)) return false;
     if(state.loc && (state.loc==="-" ? w.location : locPlace(w.location)!==state.loc)) return false;
@@ -1444,7 +1445,7 @@ function renderTable(){
   });
   SHOWN = list;
   // the rack follows the filter (not the In cellar / Enjoyed choice, which is what the rack is about anyway)
-  const filtering = !!(state.q.trim() || state.country || state.region || state.style || state.ready || state.loc || state.closes);
+  const filtering = !!(state.q.trim() || state.country || state.region || state.style || state.ready || state.loc || state.closes || state.acq);
   const was = RACK_SRC; RACK_SRC = filtering ? list.filter(w=>w.left>0) : null;
   if(was || RACK_SRC) renderRack(WINES.filter(w=>w.left>0));
   const k=state.sortK, dir=state.sortDir;
@@ -1466,7 +1467,7 @@ function renderTable(){
   if(state.closes){ const b = closeBuckets(new Date().getFullYear()).find(x=>x.k===state.closes);
     countTxt += " · " + tr("window closes {0}", b ? (/^\d/.test(b.label) ? b.label : b.label.toLowerCase()) : state.closes); }
   $("count").textContent = countTxt;
-  $("clear").classList.toggle("show", !!(q||state.country||state.region||state.style||state.ready||state.loc||state.closes||state.tasteRows||state.status!=="cellar"));
+  $("clear").classList.toggle("show", !!(q||state.country||state.region||state.style||state.ready||state.loc||state.closes||state.acq||state.tasteRows||state.status!=="cellar"));
   document.querySelectorAll("#press .kbar[data-closes]").forEach(el=>el.classList.toggle("active", el.dataset.closes===state.closes));
   drawDrinkTimeline(list);
 
@@ -1498,7 +1499,7 @@ function renderTable(){
       <td class="c-wine"><span class="wname">${dot}${wine}</span>${loc}</td>
       <td class="c-comm">${esc(w.commune && w.commune!==w.name ? w.commune : "")}</td>
       <td class="num c-vint">${esc(w.vintage||"—")}</td>
-      <td class="c-reg">${where}</td>
+      <td class="c-reg">${window.ACQT ? ACQT(w) : ""}${where}</td>
       <td class="num c-qty">${state.status==="drunk"?w.drunk:w.left}</td>
       <td class="num c-price">${SHOW_PRICES ? (w.price?kr(w.price):w.gift?`<span class="ph">${esc(tr("Gift"))}</span>`:"—") + (isBiz() ? BIZ.priceCell(w) : "") : "···"}</td>
     </tr>
@@ -1650,7 +1651,7 @@ async function loadData(quiet){
     if(!$("pageStorage").hidden) openStorage(); // opened at #storage: it waited for the cellar
     else stgPeek(); // where the wines are in Storage, for the list
     if(!VINT_W && VINT_CELLAR.length) drawVintages(VINT_CELLAR); // drawn while hidden (no width yet): again, for the width it has now
-    if(!window.CELLAR_QOL) loadJS("cellar-qol.js?v=19").catch(()=>{}); // the conveniences: swipes, keys, several wines at once
+    if(!window.CELLAR_QOL) loadJS("list-ui.js?v=1").then(()=>loadJS("cellar-qol.js?v=19")).catch(()=>{}); // the conveniences: swipes, keys, several wines at once
     if(/^test/i.test(cfg.user||"") && !window.TESTKIT) loadJS("testkit.js?v=2").then(()=>TESTKIT.mount()).catch(()=>{}); // test data
     loadJournalSilently(); refreshDeleted(); checkOwner(); takePrefill();
     if(location.hash === "#tour"){ history.replaceState(null, "", location.pathname + location.search); startTour(); } // the help page's link // checkOwner asks "me", which says if the feed is on
@@ -1961,7 +1962,7 @@ const authMsg = code => AUTH_MSG[code] ? tr(AUTH_MSG[code]) : tr("Could not sign
 function forgetAuth(){
   dropStorage(); CELLAR_OF = null;
   // the next one to log in here gets their own list as they left it, not this one's
-  LIST_RESTORED = false; Object.assign(state, {q:"", country:"", region:"", style:"", status:"cellar", ready:"", loc:"", closes:"", sortK:"price", sortDir:-1});
+  LIST_RESTORED = false; Object.assign(state, {q:"", country:"", region:"", style:"", status:"cellar", ready:"", loc:"", closes:"", acq:"", sortK:"price", sortDir:-1});
   if(window.VCRYPTO) VCRYPTO.forget(cfg.user); // the session's unlocked key goes with the session
   try{ localStorage.removeItem("vinShares:" + String(cfg.user||"").toLowerCase()); }catch(e){} // and the shared lists' links
   if(window.VAULT) VAULT.stop();
@@ -2302,7 +2303,7 @@ function loadJS(src){ if(JS_LOADS.has(src)) return JS_LOADS.get(src);
   const pr = new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { JS_LOADS.delete(src); s.remove(); no(new Error("load " + src)); }; document.head.appendChild(s); });
   JS_LOADS.set(src, pr); return pr; }
 // its chat panel is sommelier-ui.js, fetched the first time it opens
-const sommUi = () => loadJS("sommelier-ui.js?v=4");
+const sommUi = () => loadJS("sommelier-ui.js?v=5");
 async function sommOpen(){
   $("sommPanel").hidden = false; $("sommBtn").hidden = true;
   const log = $("sommLog");
@@ -2317,11 +2318,6 @@ function sommFail(err, w){ w.className = "sm-a"; w.textContent = tr("The sommeli
 const sommSend = q => sommUi().then(() => sommAsk(q)).catch(err => sommFail(err, document.createElement("p")));
 function sommClose(){ $("sommPanel").hidden = true; $("sommBtn").hidden = $("app").hidden; $("sommBtn").focus(); }
 $("sommBtn").addEventListener("click", sommOpen);
-// on a phone its words fold away once it has been opened on this device, or the list is scrolled (index.html, .sommbtn.mini)
-let SOMM_USED = false; try{ SOMM_USED = localStorage.getItem("vinSommUsed") === "1"; }catch(e){}
-const sommMini = () => $("sommBtn").classList.toggle("mini", SOMM_USED || scrollY > 60);
-addEventListener("scroll", sommMini, {passive:true}); sommMini();
-$("sommBtn").addEventListener("click", () => { SOMM_USED = true; try{ localStorage.setItem("vinSommUsed", "1"); }catch(e){} sommMini(); });
 $("sommClose").addEventListener("click", sommClose);
 $("sommForm").addEventListener("submit", e => { e.preventDefault(); sommSend($("sommQ").value); });
 $("sommChips").addEventListener("click", e => { const b = e.target.closest("button"); if(b) sommSend(b.textContent); });
@@ -2457,7 +2453,7 @@ $("fStyle").addEventListener("change",e=>{ state.style=e.target.value; renderTab
 $("fStatus").addEventListener("change",e=>{ state.status=e.target.value; renderTable(); });
 $("fReady").addEventListener("change",e=>{ state.ready=e.target.value; renderTable(); });
 $("clear").addEventListener("click",()=>{
-  state.q=state.country=state.region=state.style=state.ready=state.loc=state.closes=""; state.status="cellar"; state.tasteRows=null; state.tasteKey="";
+  state.q=state.country=state.region=state.style=state.ready=state.loc=state.closes=state.acq=""; state.status="cellar"; state.tasteRows=null; state.tasteKey="";
   document.querySelectorAll("#tasteMap .tc.on").forEach(x=>x.classList.remove("on"));
   $("q").value=""; $("fCountry").value=""; $("fRegion").value=""; $("fStyle").value=""; $("fStatus").value="cellar"; $("fReady").value=""; $("fLoc").value=""; renderTable(); });
 document.querySelectorAll("th[data-k]").forEach(th=>th.addEventListener("click",()=>{

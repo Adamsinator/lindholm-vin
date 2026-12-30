@@ -93,14 +93,14 @@ t("drink now", "en", "What should I drink now?", /Ready to drink.*Leflaive Les P
 t("…German", "de", "Was soll ich heute Abend öffnen?", /Jetzt trinkreif/);
 t("where is", "en", "where is my rousseau", /Armand Rousseau Clos St-Jacques 2016 · 3 bottles · Kælder, reol 3/);
 t("where, no location", "da", "hvor er min leflaive", /Les Pucelles 2014 · 2 flasker · ingen placering/);
-t("how many red", "da", "hvor mange flasker rødvin har jeg", /Du har 12 flasker \(3 vine\) — rød/);
-t("how many of a region", "en", "how many bottles of burgundy do I have", /5 bottles \(2 wines\) — Burgundy/);
-t("how many in all", "en", "how many bottles do I have", /14 bottles \(4 wines\).*By style: red 12, white 2/);
+t("how many red", "da", "hvor mange flasker rødvin har jeg", /Du har 12 flasker \(3 vine\).*Læst som: rød · i kælderen/);
+t("how many of a region", "en", "how many bottles of burgundy do I have", /5 bottles \(2 wines\).*Read as: Burgundy · in the cellar/);
+t("how many in all", "en", "how many bottles do I have", /You have 14 bottles \(4 wines\), 27,350 kr\./);
 t("do I have, drunk-out ones don't count", "en", "do I have any Krug", /can't find/);
 t("do I have", "fr", "ai-je du Barolo ?", /Oui, 1 vin.*Conterno/);
-t("most expensive", "en", "my most expensive wine", /most expensive.*Armand Rousseau.*4.500 kr./);
+t("most expensive", "en", "my most expensive wine", /^Your dearest: Armand Rousseau.*4,500 kr\./);
 t("oldest", "en", "what's my oldest wine", /oldest vintages.*Lynch-Bages 2005/);
-t("value", "en", "what is my cellar worth", /14 bottles; at what you paid that is 27.350 kr\.$/);
+t("value", "en", "what is my cellar worth", /^27,350 kr\. at what you paid, for 14 bottles\./);
 t("not logged in", "en", "where is my rousseau", /Log in to your cellar/, { wines: null });
 // help, unknown
 t("greeting: a short hello, not the whole menu", "da", "hej", /^(Hej! Hvad skal vi drikke\?|Hej\. Spørg mig om vin, eller om din kælder\.|Godt at se dig\..*)$/);
@@ -198,8 +198,8 @@ t("…with sushi", "en", "what is a good wine with sushi", /With sushi: Riesling
 t("a young vintage of a named wine", "en", "is 2019 Barolo ready", /Barolo 2019 is probably still too young: it should be at its best about 2027–2049.*2019: ★★★★★/);
 t("…a ready one", "en", "is 2005 Barolo ready?", /Barolo 2005 should be in its window now, about 2013–2035/);
 t("…in Danish", "da", "er 2019 Barolo klar?", /Barolo 2019 er nok stadig for ung/);
-t("what you have most of", "en", "which producer do I have most of", /Most of your cellar, by producer: Château Lynch-Bages · 6 bottles/);
-t("…by region, in Danish", "da", "hvilken region har jeg flest af", /Det meste i din kælder, efter område: Bordeaux · 6 flasker/);
+t("what you have most of", "en", "which producer do I have most of", /^Most of, by bottles: Château Lynch-Bages · 6 bottles · 43 %/);
+t("…by region, in Danish", "da", "hvilken region har jeg flest af", /^Flest, efter flasker: Bordeaux · 6 flasker · 43 %/);
 t("the most valuable bottle", "en", "what is my most valuable bottle", /most valuable bottles.*Armand Rousseau Clos St-Jacques 2016.*4\.500 kr/);
 const Y = new Date().getFullYear(), soonWin = w => w.producer === "Château Lynch-Bages" ? { from: 2013, to: Y } : w.producer === "Domaine Leflaive" ? { from: 2018, to: Y - 2 } : { from: 2030, to: 2045 };
 t("what must be drunk this year", "da", "hvilke vine skal drikkes i år", new RegExp(`Disse bør drikkes inden udgangen af ${Y} \\(8 flasker\\).*Domaine Leflaive Les Pucelles 2014.*forbi vinduet siden ${Y - 2}.*Lynch-Bages 2005.*vinduet lukker ${Y}`), { window: soonWin });
