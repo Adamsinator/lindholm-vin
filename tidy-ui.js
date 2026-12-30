@@ -51,6 +51,8 @@ function tidyLook(){
   const same = [...dates.values()].sort((a, b) => b.length - a.length)[0] || [], stand = same.length >= 12 && same.length >= live.length * .2 ? same : [];
   return {live, look:[
     ["A price that looks off", pc.map(([w]) => w), w => pnote.get(w)],
+    ["A white grape on a red wine", live.filter(w => (TIDY.odd(w, window.BURG_MATCH) || {}).color), w => w.grape],
+    ["Bought before it was made", live.filter(w => (TIDY.odd(w, window.BURG_MATCH) || {}).bought), w => tr("bought {0}", fmtDate(w.acquired))],
     ["The grape doesn't fit the place", live.filter(w => (TIDY.odd(w, window.BURG_MATCH) || {}).grape), w => tr("{0}; usually {1}", w.grape, TIDY.odd(w, window.BURG_MATCH).grape)],
     ["The class doesn't match the vineyard", live.filter(w => (TIDY.odd(w, window.BURG_MATCH) || {}).cls), w => tr("{0}; the vineyard is {1}", w.classification, TIDY.odd(w, window.BURG_MATCH).cls === "V" ? tr("village level") : TIDY.odd(w, window.BURG_MATCH).cls === "GC" ? "Grand cru" : "1er cru")],
     ["Many wines share one purchase date: is it right?", stand, w => fmtDate(w.acquired)],

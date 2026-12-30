@@ -823,6 +823,11 @@ It understands typos and English, Danish, German and French, and answers in the 
 - **Producers beyond Burgundy:** about 60, from Bordeaux, the Rhône, Champagne, Piedmont, Tuscany, Spain,
   Germany, Alsace, Austria, the Loire, Portugal, California and Australia (`sommelier-world.js`), plus the profiles
   in `notes.js`. "Krug or Bollinger?" describes both side by side.
+- **Which bottle, for whom** (`sommelier-evening.js`): "white for Friday, 5 of us", "a gift for my boss, max 500", "bubbles
+  for midnight, we're 10", "something for the sauce". In this order it weighs the risk that a bottle is dead (it then names
+  a spare), the size of the table and the price, whether the wine is at its best, the food, how many are left, and your own
+  ratings. It gives the reasons with the pick. The next message changes only what it names: "nicer", "not that one",
+  "back to the first". The best years are rules of thumb, narrower than the drinking window on the wine.
 - **More terms:** Chablis's seven grands crus, the Beaujolais crus, Alsace grands crus, the 1855 first growths,
   super seconds, crus bourgeois, Saint-Émilion's classification, Barolo's MGAs, Gran Selezione, Port styles,
   Wachau's Smaragd, Charmat, pét-nat, why Burgundy costs so much, opening an old bottle.
@@ -863,7 +868,7 @@ It understands typos and English, Danish, German and French, and answers in the 
 - **A bottle from your own cellar:** "en af mine gode flasker bourgogne", "something under 200 kr", "bobler til midnat":
   picked from what's left and ready, by place, colour, grape, budget and the dish asked about just before.
 - **Files:** `sommelier-ui.js` (the chat), `sommelier.js` (the engine) and `sommelier-data.js` (its knowledge) load only
-  when the panel is first opened. Tests: `node tools/sommelier-test.js` (321 checks on the engine) and `node tools/sommelier-ui-test.js`
+  when the panel is first opened. Tests: `node tools/sommelier-test.js` (355 checks on the engine) and `node tools/sommelier-ui-test.js`
   (16 checks in the browser, including that asking sends nothing to the server).
 
 ## Surveyed vineyard outlines (INAO)

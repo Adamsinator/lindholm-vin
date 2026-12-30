@@ -265,22 +265,31 @@ const GERMAN = /\b(mosel|saar|ruwer|saarburg|rheingau|nahe|mittelrhein|rheinhess
 const VILLAGE = [["puligny", "enseigneres|houlieres|tremblots"], ["chassagne", "encegnieres|houilleres"], ["meursault", "narvaux|tillets|tessons?|chevalieres?|rougeots|luchets|vireuils|casse tetes|limozin|grands charrons|clos de la barre"],
   ["gevrey", "evocelles|jeunes rois|croix des champs"], ["vosne", "barreaux|aux reas"]].map(([v, re]) => [v, new RegExp("\\b(" + re + ")\\b")]);
 let GR = null;
+let COLG = null;
 function odd(w, match) {
   if (!GR) { GR = new Map(); KB.grapes.forEach(g => [g.n, ...(g.alt || g.a || g.syn || [])].forEach(x => GR.set(norm(x), g.n))); }
   const out = {}, col = { "Rød": "r", Hvid: "w" }[w.style], gs = String(w.grape || "").split(/[,/&+]| og | and | und | et /).map(x => GR.get(norm(x))), where = norm([w.name, w.commune, w.region].join(" "));
-  if (col && gs.length && gs.every(Boolean)) {
+  // a white grape on a wine entered as red (the grape says so, or the name: "Hautes-Côtes de Nuits Blanc"): the colour is the slip
+  if (!COLG) COLG = new Map(KB.grapes.map(g => [g.n, g.col]));
+  if (col === "r" && gs.length && gs.every(g => g && COLG.get(g) === "w")) { const a = KB.findApp(w.name, w.commune), reds = a ? a.wines.filter(x => x.cols.includes("r")).flatMap(x => x.grapes.map(g => GR.get(norm(g)) || g)) : [];
+    if (!gs.some(g => reds.includes(g))) out.color = "Hvid"; } // Côte-Rôtie may have Viognier in it
+  // bought in a year before the grapes were picked
+  const by = Number((String(w.acquired || "").match(/\b(?:19|20)\d\d\b/) || [])[0]) || 0, vy = Number(w.vintage) || 0; if (by && vy > 1900 && by < vy) out.bought = by;
+  if (col && !out.color && gs.length && gs.every(Boolean)) {
     const app = KB.findApp(w.name, w.commune), grp = app && app.region !== app.n && app.wines.find(x => x.cols.includes(col)), usual = grp ? grp.grapes : null;
     if (GERMAN.test(where)) { if (col === "w" && gs.length === 1 && gs[0] === "Chardonnay" && !/chardonnay/.test(where)) out.grape = "Riesling"; }
     else if (norm(w.region) === "bourgogne") { const ok = col === "w" ? BURGW : BURGR; if (!gs.some(g => ok.includes(g))) out.grape = ok[0]; }
     else if (usual && usual.length && usual.length <= 3 && !gs.some(g => usual.some(u => (GR.get(norm(u)) || u) === g)) && !gs.some(g => where.includes(norm(g)))) out.grape = usual.join(", ");
   }
-  if (match && norm(w.region) === "bourgogne" && w.classification) { const have = match.classKey(w.classification);
+  // "Nuit-Saint-Georges" is the village misspelt, not the vineyard Les Saint-Georges
+  const village = norm(w.commune).length > 6 && dist(norm(w.name), norm(w.commune), 2) <= 2;
+  if (match && !village && norm(w.region) === "bourgogne" && w.classification) { const have = match.classKey(w.classification);
     // "AOC" for a vineyard that is a premier or grand cru, when the atlas knows it by name
     if (have === "V") { const c = match.classify({ name: w.name, commune: w.commune, region: w.region }), k = c && c.why === "climat" ? match.classKey(c.cls) : "V"; if (k !== "V" && !/\b(village|villages)\b/.test(norm(w.name))) { out.cls = k; out.up = true; out.site = c.climat; } }
     if (have === "1er" || have === "GC") { const v = have === "1er" && VILLAGE.find(([c, re]) => where.includes(c) && re.test(norm(w.name)));
       const c = v ? null : match.classify({ name: w.name, commune: w.commune, region: w.region });
       if (v && !/\b(1er|premier)\b/.test(norm(w.name))) out.cls = "V"; else if (c && c.why === "climat" && match.classKey(c.cls) === "1er" && have === "GC") { out.cls = "1er"; out.site = c.climat; } } }
-  return out.grape || out.cls ? out : null;
+  return out.grape || out.cls || out.color || out.bought ? out : null;
 }
 
 const api = { create, odd, merge, mergeKey, dist, titleCase, prodKey, prodId };

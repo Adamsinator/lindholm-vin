@@ -1573,7 +1573,7 @@ function moreRow(total, shown, cols, tbl){
 // grape data): fetched the first time a wine's details open or the panel comes into view, not with the page
 let STYLE_LOAD = null;
 function styleReady(){
-  return STYLE_LOAD = STYLE_LOAD || [!window.WINE_KB && "wine-kb.js?v=2", !window.SOMM_DATA && "sommelier-data.js?v=8", !window.STYLE && "style.js?v=3"]
+  return STYLE_LOAD = STYLE_LOAD || [!window.WINE_KB && "wine-kb.js?v=2", !window.SOMM_DATA && "sommelier-data.js?v=9", !window.STYLE && "style.js?v=3"]
     .filter(Boolean).reduce((p, src)=>p.then(()=>loadJS(src)), Promise.resolve()).catch(e=>{ STYLE_LOAD = null; throw e; });
 }
 let TASTE_SEEN = false;
@@ -2293,7 +2293,7 @@ $("addMany").addEventListener("click", withTools(()=>{ $("addModal").classList.r
 const SOMM = {ready:null};
 // the import, export and tidy-up tools (tidy.js, import.js, export.js): not needed to show the cellar, so fetched once
 // it's on screen; whatever uses them waits for them first
-const TOOLS_JS = ["tidy.js?v=4", "tidy-ui.js?v=3", "import.js?v=9", "import-ui.js?v=3", "export.js?v=3", "share-ui.js?v=1"]; let TOOLS_LOAD = null;
+const TOOLS_JS = ["tidy.js?v=5", "tidy-ui.js?v=4", "import.js?v=9", "import-ui.js?v=3", "export.js?v=3", "share-ui.js?v=1"]; let TOOLS_LOAD = null;
 function needTools(){ return window.TIDY && window.TIDY_UI && window.IMPORT && window.IMPORT_UI && window.EXPORT && window.SHARE_UI ? Promise.resolve() : TOOLS_LOAD || (TOOLS_LOAD = Promise.all(TOOLS_JS.map(loadJS)).catch(e => { TOOLS_LOAD = null; throw e; })); }
 // each file once: a second call while the first is still on its way gets the same promise, so a script that wraps a
 // function (cellar-qol.js wraps renderOverview) can't run twice; a failed load is forgotten so it can be tried again
@@ -2302,7 +2302,7 @@ function loadJS(src){ if(JS_LOADS.has(src)) return JS_LOADS.get(src);
   const pr = new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { JS_LOADS.delete(src); s.remove(); no(new Error("load " + src)); }; document.head.appendChild(s); });
   JS_LOADS.set(src, pr); return pr; }
 // its chat panel is sommelier-ui.js, fetched the first time it opens
-const sommUi = () => loadJS("sommelier-ui.js?v=3");
+const sommUi = () => loadJS("sommelier-ui.js?v=4");
 async function sommOpen(){
   $("sommPanel").hidden = false; $("sommBtn").hidden = true;
   const log = $("sommLog");

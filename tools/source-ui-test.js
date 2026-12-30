@@ -40,17 +40,17 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
     return p.evaluate(id => { const el = document.getElementById(id); return { list: el.getAttribute("list"), opts: [...document.querySelectorAll("#srcList option")].map(o => o.value) }; }, id); };
   const logout = async () => { await p.evaluate(() => { document.querySelectorAll(".modal.open").forEach(m => m.classList.remove("open")); document.getElementById("lockBtn").click(); }); await p.waitForSelector("#gateSubmit:visible"); };
 
-  // anna: three wines from Vinimportøren, one from Peytz
+  // anna: three wines from Vinimportøren, one from Peter
   await signup("anna");
   await add([{ producer: "Armand Rousseau", source: "Vinimportøren" }, { producer: "Domaine Leflaive", source: "Vinimportøren" }, { producer: "Domaine Ponsot", source: "Vinimportøren" },
-    { producer: "Clos Rougeard", source: "Peytz kandidatfest" }, { producer: "Dönnhoff" }]);
+    { producer: "Clos Rougeard", source: "Peter kandidatfest" }, { producer: "Dönnhoff" }]);
   await p.click("#addBtn"); await p.waitForSelector("#addModal.open");
   let a = await offered("aSource");
-  check("Add wine: Source suggests anna's own places, the most used first", a.list === "srcList" && JSON.stringify(a.opts) === JSON.stringify(["Vinimportøren", "Peytz kandidatfest"]), JSON.stringify(a));
-  await p.fill("#aProducer", "Domaine Huet"); await p.fill("#aSource", "Peytz kandidatfest"); await p.click("#addSave"); await p.waitForTimeout(900);
+  check("Add wine: Source suggests anna's own places, the most used first", a.list === "srcList" && JSON.stringify(a.opts) === JSON.stringify(["Vinimportøren", "Peter kandidatfest"]), JSON.stringify(a));
+  await p.fill("#aProducer", "Domaine Huet"); await p.fill("#aSource", "Peter kandidatfest"); await p.click("#addSave"); await p.waitForTimeout(900);
   await p.evaluate(() => openInfo(WINES.find(w => w.producer === "Dönnhoff"))); await p.waitForSelector("#iModal.open");
   a = await offered("iSource");
-  check("Edit details: the same, with the wine just added counted (two Peytz now)", a.list === "srcList" && JSON.stringify(a.opts) === JSON.stringify(["Vinimportøren", "Peytz kandidatfest"]), JSON.stringify(a));
+  check("Edit details: the same, with the wine just added counted (two Peter now)", a.list === "srcList" && JSON.stringify(a.opts) === JSON.stringify(["Vinimportøren", "Peter kandidatfest"]), JSON.stringify(a));
   await p.click("#iCancel");
   await logout();
   check("logging out empties the list", await p.evaluate(() => document.getElementById("srcList").children.length === 0));
@@ -68,7 +68,7 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   await p.waitForSelector("#app:not([hidden])", { timeout: 30000 }); await p.waitForTimeout(1200); await p.keyboard.press("Escape");
   await p.click("#addBtn"); await p.waitForSelector("#addModal.open");
   a = await offered("aSource");
-  check("…and anna, back, sees hers again (Vinimportøren 3, Peytz 2)", JSON.stringify(a.opts) === JSON.stringify(["Vinimportøren", "Peytz kandidatfest"]) && !a.opts.includes("Supervin"), JSON.stringify(a));
+  check("…and anna, back, sees hers again (Vinimportøren 3, Peter 2)", JSON.stringify(a.opts) === JSON.stringify(["Vinimportøren", "Peter kandidatfest"]) && !a.opts.includes("Supervin"), JSON.stringify(a));
   check("no page errors", !errs.length, errs.join(" | "));
   await b.close();
   const n = results.filter(Boolean).length; console.log(`\n${n}/${results.length} passed`); process.exit(n === results.length ? 0 : 1);
