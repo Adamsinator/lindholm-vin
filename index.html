@@ -21,7 +21,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-title" content="AllWine">
 <meta name="theme-color" content="#7C2D3E">
-<meta name="i18n-extra" content="i18n-cellar-da.js?v=12 i18n-cellar-fr.js?v=12 i18n-cellar-de.js?v=12">
+<meta name="i18n-extra" content="i18n-cellar-da.js?v=13 i18n-cellar-fr.js?v=13 i18n-cellar-de.js?v=13">
 <script src="config.js?v=9"></script>
 <style>
 :root{
@@ -444,6 +444,8 @@ body.selecting #rows tr.main.sel > td:first-child::before{background:var(--accen
   .filters input[type=search],.filters select,.modal input,.modal select,.modal textarea,.gate input,
   .dset input,.dset select{font-size:16px}
 }
+/* …and on any touch screen, whatever a part of the page says: the sommelier's own field (15 px) zoomed the chat out of view */
+@media(pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
 /* tabs */
 .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:-6px 0 18px}
 .tab{border:0;background:none;color:var(--muted);font:inherit;font-family:var(--serif);font-size:17px;font-weight:600;
@@ -865,7 +867,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
   .sommbtn.mini span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   /* Storage: the planner's own bottom sheet sits on the tab bar (storage.js reads --stg-bot); the sommelier steps aside there */
   #stHost{--stg-bot:calc(63px + env(safe-area-inset-bottom))}
-  body.pgStorage .sommbtn{display:none}
+  body.pgStorage .sommbtn.sommbtn{display:none} /* (twice: it has to beat .sommbtn.mini above) */
   #actbar{bottom:calc(152px + env(safe-area-inset-bottom))}
   #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
   /* dialogs slide up from the bottom */
@@ -1902,7 +1904,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
   <div class="sommlog" id="sommLog" aria-live="polite"></div>
   <div class="sommchips" id="sommChips"></div>
   <form class="sommform" id="sommForm" autocomplete="off">
-    <input id="sommQ" type="text" maxlength="300" data-i18n-ph placeholder="Ask about a wine, a vintage, a pairing or your cellar…" data-i18n-aria aria-label="Your question">
+    <input id="sommQ" type="text" maxlength="600" data-i18n-ph placeholder="Ask about a wine or a dish…" data-i18n-aria aria-label="Your question">
     <button class="btn primary" type="submit" data-i18n>Ask</button>
   </form>
 </section>
@@ -1925,6 +1927,6 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 <script src="wine-kb.js?v=2"></script>
 <script src="piemonte-mga.js?v=1"></script>
 <script src="share-crypto.js?v=2"></script>
-<script src="app.js?v=162"></script>
+<script src="app.js?v=163"></script>
 </body>
 </html>

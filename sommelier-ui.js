@@ -7,9 +7,9 @@ function sommLoad(){
   if(SOMM.ready && SOMM.lang === lang) return SOMM.ready;
   const need = [];
   if(!window.WINE_KB) need.push("wine-kb.js?v=2");
-  if(!window.SOMM_DATA) need.push("sommelier-data.js?v=7");
+  if(!window.SOMM_DATA) need.push("sommelier-data.js?v=8");
   if(!window.SOMM_WORLD) need.push("sommelier-world.js?v=3");
-  if(!window.SOMMELIER) need.push("sommelier.js?v=14");
+  if(!window.SOMMELIER) need.push("sommelier.js?v=15");
   if(!window.BURG_VINTAGES) need.push("burgundy-vintages.js?v=6");
   if(["da","fr","de"].includes(lang) && !(window.BURG_I18N && BURG_I18N[lang])) need.push(`burgundy-i18n-${lang}.js?v=${lang==="de"?2:7}`);
   SOMM.lang = lang;
@@ -20,7 +20,7 @@ function sommCtx(){
   const sp = STG_TXT ? stgInfo() : null;
   const wines = sp && sp.at.size ? WINES.map(w => { const t = w.left > 0 && stgWhere(w.row, 4, true); return t ? {...w, location: t + (w.location && w.location !== t ? " · " + w.location : "")} : w; }) : WINES;
   return {lang, wines, storage: sp ? { zones: sp.zones, out: sp.out.map(o => ({ w: o.w, n: o.n })), placed: sp.placed, at: row => stgWhere(row, 4) } : null, burg:window.BURG, vint:window.BURG_VINTAGES, burgI18n:(window.BURG_I18N||{})[lang] || null,
-    readiness, window:drinkWindow, prev:SOMM.prev || "", hist:SOMM.hist || [], offer:SOMM.offer || "", picked:!!SOMM.picked, lastLead:SOMM.lastLead || "",
+    readiness, window:drinkWindow, prev:SOMM.prev || "", hist:SOMM.hist || [], offer:SOMM.offer || "", picked:!!SOMM.picked, crit:SOMM.crit || null, lastLead:SOMM.lastLead || "",
     journal:JENTRIES || [], notes:Object.fromEntries(Object.entries(window.PRODUCER_NOTES||{}).map(([k,v])=>[k,[v[0],noteText(v[1])]]))};
 }
 function sommSay(html, who){
@@ -54,7 +54,9 @@ async function sommAsk(q){
     const wait = Math.min(SOMM_THINK[1], SOMM_THINK[0] + r.html.length / 4) - (Date.now() - t0);
     if(wait > 0) await new Promise(res => setTimeout(res, wait));
     // what the chat remembers: the last few questions and what they were about, and an offer "yes" can take up
-    SOMM.prev = r.asked || q; SOMM.offer = r.offer || ""; SOMM.picked = !!r.picked; SOMM.lastLead = r.lead || "";
+    SOMM.prev = r.asked || q; SOMM.offer = r.offer || ""; SOMM.picked = !!r.picked;
+    // a pick can be narrowed by the next message; a question about it (how cold, how long) or one not understood in between doesn't end that
+    SOMM.crit = r.crit || (["serve", "age", "unknown", "talk", "term"].includes(r.kind) ? SOMM.crit : null); SOMM.lastLead = r.lead || "";
     SOMM.hist = (SOMM.hist || []).concat({asked:r.asked || q, subject:r.subject || ""}).slice(-6);
     think.remove();
     const ans = sommSay(r.html); sommChips([]); // once you're talking, no suggestions under the answers

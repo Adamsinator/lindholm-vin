@@ -863,7 +863,7 @@ It understands typos and English, Danish, German and French, and answers in the 
 - **A bottle from your own cellar:** "en af mine gode flasker bourgogne", "something under 200 kr", "bobler til midnat":
   picked from what's left and ready, by place, colour, grape, budget and the dish asked about just before.
 - **Files:** `sommelier-ui.js` (the chat), `sommelier.js` (the engine) and `sommelier-data.js` (its knowledge) load only
-  when the panel is first opened. Tests: `node tools/sommelier-test.js` (255 checks on the engine) and `node tools/sommelier-ui-test.js`
+  when the panel is first opened. Tests: `node tools/sommelier-test.js` (295 checks on the engine) and `node tools/sommelier-ui-test.js`
   (16 checks in the browser, including that asking sends nothing to the server).
 
 ## Surveyed vineyard outlines (INAO)

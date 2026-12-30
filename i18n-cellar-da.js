@@ -732,7 +732,7 @@ Object.assign(window.I18N_DICT.da = window.I18N_DICT.da || {}, {
   "Enjoyed bottles by style": "Nydte flasker efter type",
   "Bottles enjoyed per month": "Nydte flasker pr. måned",
   "Answers from the site's own knowledge: no AI service, nothing leaves the page.": "Svar ud fra sidens egen viden: ingen AI-tjeneste, intet forlader siden.",
-  "Ask about a wine, a vintage, a pairing or your cellar…": "Spørg om en vin, en årgang, mad og vin eller din kælder …",
+  "Ask about a wine or a dish…": "Spørg om en vin eller en ret …",
   "Your question": "Dit spørgsmål",
   "The sommelier couldn't load ({0}). Check your connection and try again.": "Sommelieren kunne ikke indlæses ({0}). Tjek forbindelsen og prøv igen.",
   "{0} row without a producer is left out.": "{0} række uden producent udelades.",

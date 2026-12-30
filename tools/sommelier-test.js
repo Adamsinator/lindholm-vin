@@ -384,10 +384,68 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
   T("a dessert never gets a dry Bordeaux", "da", "vin til chokoladekage eller dessert", /^Til dessert og chokolade:(?!.*Lynch)/);
   T("'is' in English isn't Danish ice cream", "en", "what is Brunello", /Brunello di Montalcino/);
   // the chat: the dish from before is remembered, as the page passes it on
-  const say = (l, qs) => { let m = {}, r; qs.forEach((q, i) => { r = S.chat(q, ctx(l, { ...own, ...m, turn: i + 1 })); m = { prev: r.asked || q, picked: !!r.picked, hist: [] }; }); return text(r.html); };
+  const say = (l, qs) => { let m = {}, r; qs.forEach((q, i) => { r = S.chat(q, ctx(l, { ...own, ...m, turn: i + 1 })); m = { prev: r.asked || q, picked: !!r.picked, crit: r.crit || (["serve", "age", "unknown", "talk", "term"].includes(r.kind) ? m.crit : null), hist: [] }; }); return text(r.html); };
   const c1 = say("da", ["Rødvin til nytår med mørbrad?", "Vil gerne have en af mine gode flasker bourgogne"]); check("your cellar: the screenshot's two questions in a row: a red Burgundy, for the tenderloin", /^Til mørbrad ville jeg åbne denne: Mugnier/.test(c1) && !/Pucelles/.test(c1), c1.slice(0, 200));
   const c2 = say("da", ["hvad passer til svinemørbrad", "og hvis det skal være bourgogne?", "hvad med en hvid?"]); check("your cellar: 'hvad med en hvid?' keeps the dish", /^Til svinemørbrad ville jeg åbne denne: Leflaive/.test(c2), c2.slice(0, 200));
   const c3 = say("da", ["en god bourgogne fra min kælder", "hvad med en hvid?"]); check("your cellar: …and the place", /^Jeg ville åbne denne: Leflaive/.test(c3) && !/Krug/.test(c3), c3.slice(0, 200));
+  // …and so is everything else asked for: the next message changes only what it names
+  const N = (n, l, qs, re) => { const h = say(l, qs); check("narrowed: " + n, re.test(h), qs.join(" / ") + "  →  " + h.slice(0, 220)); };
+  N("the second screenshot: reds I have more of", "da", ["Champagne til nytår?", "Rødvine? Og gerne en jeg har flere af"], /^Dem her har du flere af: (?!.*(Krug|Leflaive))(?=.*Lynch-Bages 2005 · 6 flasker)(?=.*Mugnier)/);
+  N("…in English", "en", ["Champagne for New Year?", "Reds? Preferably one I have several of"], /^You have more than one of these: .*Lynch/);
+  N("…in French", "fr", ["Champagne pour le nouvel an ?", "Des rouges ? Plutôt un dont j'ai plusieurs bouteilles"], /^Vous en avez plusieurs de ceux-ci : .*Lynch/);
+  N("…in German", "de", ["Champagner zu Silvester?", "Rotweine? Am liebsten einen, von dem ich mehrere habe"], /^Davon haben Sie mehrere: .*Lynch/);
+  N("six of the same", "da", ["Champagne til nytår?", "jeg skal bruge 6 flasker rødvin"], /Lynch-Bages(?!.*(Mugnier|Jadot))/);
+  N("more than there are of any: said", "da", ["Champagne til nytår?", "jeg skal bruge 12 flasker rødvin"], /^Så mange har du ikke af den samme/);
+  N("cheaper", "da", ["Champagne til nytår?", "rødvin?", "noget billigere?"], /^(?!.*Lynch).*Mugnier|Jadot/);
+  N("not too expensive", "da", ["rødvin?", "den skal ikke være for dyr"], /^(?!.*Lynch).*Jadot/);
+  N("another", "en", ["something red from my cellar", "not that one"], /^(?!.*Lynch)/);
+  N("the dish and the count stay as the place changes", "da", ["Rødvin til mørbrad?", "gerne en jeg har flere af", "hellere bourgogne"], /^Til mørbrad ville jeg åbne denne: Mugnier/);
+  N("how cold: the bottle just picked", "da", ["Rødvin til mørbrad?", "hellere bordeaux", "hvor kold skal den være?"], /^Château Lynch-Bages 2005 ?.*Pauillac ved 1[5-7]–1[78] °C/);
+  N("how long: its own window", "da", ["en god bourgogne fra min kælder", "rød", "hvor længe kan den ligge?"], /^Mugnier.*klar nu/);
+  N("a question of its own is still answered", "da", ["Champagne til nytår?", "hvilken drue er Sancerre?"], /Sauvignon Blanc/);
+  N("thanks, then on", "da", ["Champagne til nytår?", "tak", "rødvin?"], /Lynch/);
+  N("no dry red for the cake", "da", ["vin til chokoladekage", "en jeg har flere af"], /^(?!.*(Lynch|Mugnier|Jadot))/);
+  N("nonsense stays nonsense", "da", ["Champagne til nytår?", "blip blop"], /^(?!.*(Krug|Lynch))/);
+  T("chateau briand in two words", "da", "Hvad ville du drikke som rød til nytår til chateau briand?", /^Til .*(chateau ?briand|mørbrad)/i);
+  T("without anything before it", "da", "rødvine jeg har flere af", /^Dem her har du flere af: .*Lynch/);
+}
+
+// ── bottles named in the question, weighed against each other, with the page's own drinking windows ──
+{ const src = require("fs").readFileSync(path.join(__dirname, "..", "app.js"), "utf8"), a = src.indexOf("const KEEPS"), b = src.indexOf("// The window in effect");
+  const win = new Function("PRODUCER_NOTES", src.match(/const normName = .*\n/)[0] + src.slice(a, b) + "return defaultWindow")({}), Y = 2026, RealDate = Date;
+  const at26 = f => { global.Date = class extends RealDate { constructor(...x) { super(...(x.length ? x : ["2026-12-30T12:00:00Z"])); } }; try { return f(); } finally { global.Date = RealDate; } }; // the answer depends on the year: fixed
+  const ready = w => { const d = win(w); return !d ? null : { k: Y < d.from ? "young" : Y > d.to ? "past" : "now", soon: d.to - Y <= 1 }; };
+  const W = (row, producer, name, commune, region, style, grape, vintage, left) => ({ row, producer, name, commune, region, country: "", style, grape, vintage, qty: left, drunk: 0, left, price: 400, classification: "", location: "" });
+  const mine = [W(2, "Bouchard Père & Fils", "Vosne-Romanée", "Vosne-Romanée", "Bourgogne", "Rød", "Pinot Noir", 2022, 5), W(3, "Conterno", "Barbera d'Alba Vigna Cerretta", "", "Piemonte", "Rød", "Barbera", 2018, 5), W(4, "Leflaive", "Chablis", "Chablis", "Bourgogne", "Hvid", "Chardonnay", 2021, 2), W(5, "Château Lynch-Bages", "", "Pauillac", "Bordeaux", "Rød", "Cabernet Sauvignon", 2005, 6)];
+  const talk = (l, qs, wines) => at26(() => { let m = {}, r; qs.forEach((q, i) => { r = S.chat(q, ctx(l, { wines, readiness: ready, window: win, ...m, turn: i + 1 })); m = { prev: r.asked || q, picked: !!r.picked, crit: r.crit || null, hist: [] }; }); return text(r.html); });
+  const N = (n, l, qs, re, wines = mine) => { const h = talk(l, qs, wines); check("choose: " + n, re.test(h), qs.join(" / ") + "  →  " + h.slice(0, 260)); };
+  const asked = "What would you drink as red for new year chateau Briand?\nI have 5 of 2022 vosne romanee Bouchard Pere et fils and 5 2018 conterno Barbera d Alba vigna ceretta";
+  N("the question as it was asked, the bottles in the cellar", "en", [asked], /^With beef tenderloin I'd open Conterno Barbera d'Alba Vigna Cerretta 2018 ?\..*middle of its window.*Bouchard.*2022.*only just coming into its window.*open both/);
+  N("…and the same when they aren't in it", "en", [asked], /I'd open Conterno Barbera.*2018 ?\..*Vosne Romanee.*2022.*only just/, [mine[3]]);
+  N("…then the sauce", "en", [asked, "with bearnaise"], /I'd open Conterno Barbera.*acidity cuts through the butter sauce/);
+  N("…then how cold", "en", [asked, "how cold should it be?"], /^Conterno Barbera.*16–18 °C/);
+  N("in Danish", "da", ["Hvad skal jeg drikke til chateaubriand, min Bouchard Vosne eller min Conterno Barbera?"], /^Til chateaubriand ville jeg åbne Conterno/);
+  N("in French", "fr", ["Avec un filet de boeuf, le Bouchard Vosne-Romanée ou le Conterno Barbera ?"], /^Avec le filet de bœuf, j'ouvrirais Conterno/);
+  N("in German", "de", ["Soll ich den Bouchard Vosne oder den Conterno zum Rinderfilet öffnen?"], /würde ich Conterno/);
+  N("the dish can outweigh it: white for the salmon", "da", ["skal jeg åbne Leflaive Chablis eller Lynch-Bages til laks?"], /^Til laks ville jeg åbne Leflaive.*Lynch-Bages.*Ikke det, retten kalder på/);
+  N("with no dish, the one that's readiest", "en", ["should I open the Bouchard 2022 or the Conterno 2018 tonight?"], /^I'd open Conterno/);
+  // one of each colour, by how many there are and how soon they close
+  const cellar = [...mine.slice(1), W(6, "Louis Jadot", "Bourgogne Rouge", "", "Bourgogne", "Rød", "Pinot Noir", 2018, 1), W(7, "Roulot", "Meursault", "Meursault", "Bourgogne", "Hvid", "Chardonnay", 2015, 4), W(8, "Pierre Péters", "Les Chétillons", "", "Champagne", "Bobler", "Chardonnay", 2008, 3), W(9, "R. Renaudin", "L'Espiègle", "", "Champagne", "Bobler", "", 1998, 1), W(10, "Rousseau", "Clos St-Jacques", "Gevrey-Chambertin", "Bourgogne", "Rød", "Pinot Noir", 2024, 6)];
+  const one = "which wine white red and champagne should i bring for new years? look at wines i have many off, stuff that might be getting too old and so on";
+  N("one of each, as it was asked", "en", ["using all the knowledge you have from my allwine.dk project " + one], /^I'd bring these: Bubbles ?: Pierre Péters.*White ?: Roulot.*Red ?: Conterno Barbera.*Open soon at home.*Renaudin.*Leave these at home.*Rousseau/, cellar);
+  N("…never one that's too young", "en", [one], /^(?!.*Rousseau.*Open soon)/, cellar);
+  // your own score and how much there is from one producer count, and are said
+  const scored = [W(2, "Florence Cholet", "Les Enseignères", "Puligny-Montrachet", "Bourgogne", "Hvid", "Chardonnay", 2022, 5), W(3, "Florence Cholet", "Bourgogne", "", "Bourgogne", "Hvid", "Chardonnay", 2022, 30), W(4, "Leflaive", "Puligny-Montrachet", "Puligny-Montrachet", "Bourgogne", "Hvid", "Chardonnay", 2012, 1), mine[1], W(5, "Vidal-Fleury", "Gigondas", "", "Rhône", "Rød", "Grenache", 2016, 6)]; scored[0].rating = 9; scored[4].rating = 3;
+  N("…a 9 is brought, a 3 isn't, old white Burgundy gets a warning", "en", [one], /White ?: Florence Cholet Les Enseignères 2022.*you gave it 9\/10 · 35 bottles from this producer.*Red ?: Conterno.*Leflaive Puligny-Montrachet 2012.*oxidised/, scored);
+  N("…in Danish", "da", ["hvilken hvidvin, rødvin og champagne skal jeg tage med til nytår? gerne nogle jeg har mange af eller som er ved at blive for gamle"], /^Jeg ville tage disse med: Bobler ?: Pierre Péters.*Hvid ?: Roulot.*Rød ?: Conterno/, cellar);
+  N("…in French", "fr", ["quel blanc, quel rouge et quel champagne apporter pour le nouvel an ?"], /^J'apporterais ceux-ci : Bulles ?: Pierre Péters.*Blanc.*Rouge/, cellar);
+  N("…in German", "de", ["Welchen Weißwein, Rotwein und Champagner soll ich zu Silvester mitbringen?"], /^Ich würde diese mitbringen: Schaumwein ?: Pierre Péters.*Weiß.*Rot/, cellar);
+  N("…with no colours named", "da", ["hvad skal jeg tage med til nytår?"], /Bobler.*Hvid.*Rød/, cellar);
+  N("…then another white", "da", ["hvad skal jeg tage med til nytår?", "en anden hvid"], /^Så en af disse: (Leflaive|Roulot)/, cellar);
+  N("red or white is one bottle, not two", "da", ["rød eller hvid i aften?"], /^(?!Jeg ville åbne disse)/, cellar);
+  N("how many red and white", "en", ["how many red and white wines do I have"], /You have 24 bottles/, cellar);
+  N("places in general aren't bottles", "en", ["difference between Barolo and Barbaresco"], /Barolo is an appellation.*Barbaresco is an appellation/);
+  N("nor is a question of where they are", "en", ["where is my Bouchard and my Conterno"], /^(?!.*I'd open)/);
 }
 
 // ── drinking windows (app.js): estimated from the commune and the name too, not only the region ──
@@ -409,7 +467,8 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
   at("Kabinett in the name", w("Scharzhofberger Kabinett", "Wiltingen", "Mosel", "Hvid", 2019, "Riesling"), [1, 3], [14, 20]);
   at("a Spätburgunder isn't a Riesling", w("Spätburgunder", "", "Pfalz", "Rød", 2018, "Pinot Noir"), [1, 4], [8, 15]);
   at("Prosecco isn't vintage Champagne", w("Prosecco", "", "Veneto", "Bobler", 2023), [0, 1], [2, 4]);
-  at("…vintage Champagne is", w("La Grande Année", "", "Champagne", "Bobler", 2014), [3, 6], [25, 40]);
+  at("…a prestige Champagne keeps for decades", w("La Grande Année", "", "Champagne", "Bobler", 2014), [3, 6], [25, 40]);
+  at("a small grower's vintage Champagne doesn't, grand cru village or not", w("Supreme vintage", "", "Champagne", "Bobler", 2012, "", "Grand Cru"), [3, 5], [15, 22]);
 }
 
 const n = results.filter(Boolean).length;

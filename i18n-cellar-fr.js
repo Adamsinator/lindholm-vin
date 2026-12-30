@@ -732,7 +732,7 @@ Object.assign(window.I18N_DICT.fr = window.I18N_DICT.fr || {}, {
   "Enjoyed bottles by style": "Bouteilles dégustées par style",
   "Bottles enjoyed per month": "Bouteilles dégustées par mois",
   "Answers from the site's own knowledge: no AI service, nothing leaves the page.": "Des réponses tirées des connaissances du site : aucun service d'IA, rien ne quitte la page.",
-  "Ask about a wine, a vintage, a pairing or your cellar…": "Posez une question sur un vin, un millésime, un accord ou votre cave…",
+  "Ask about a wine or a dish…": "Un vin, un plat… ?",
   "Your question": "Votre question",
   "The sommelier couldn't load ({0}). Check your connection and try again.": "Le sommelier n'a pas pu se charger ({0}). Vérifiez votre connexion et réessayez.",
   "{0} row without a producer is left out.": "{0} ligne sans producteur est ignorée.",

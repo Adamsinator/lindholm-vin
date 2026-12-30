@@ -88,9 +88,17 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   await p.setViewportSize({ width: 375, height: 760 }); await p.click("#sommBtn"); await p.waitForTimeout(200);
   const box = await p.$eval("#sommPanel", e => { const r = e.getBoundingClientRect(); return [r.width, r.height]; });
   check("full screen on a phone, no sideways scroll", box[0] === 375 && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), JSON.stringify(box));
+  { // a real touch phone: an iPhone zooms into a focused field with text under 16 px, and stays zoomed
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    for (const page of ["index.html", "atlas.html", "domaine.html"]) { const m = await c.newPage(); await m.route(/^https:/, r => r.abort()); await m.goto(BASE + page, { waitUntil: "domcontentloaded" }).catch(() => {}); await m.waitForTimeout(500);
+      const small = await m.evaluate(() => [...document.querySelectorAll("input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]),select,textarea")].filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.id || e.name || e.className));
+      check(`${page}: no field an iPhone zooms into`, !small.length, small.join(", ")); await m.close(); }
+    await c.close(); }
   await p.click("#sommClose"); await p.waitForTimeout(200);
   const mini = await p.$eval("#sommBtn", e => { const r = e.getBoundingClientRect(); return [r.width, r.height, e.textContent.trim()]; });
-  check("once used, the button on a phone is only the glass, still named for screen readers", mini[0] <= 50 && mini[1] >= 44 && /sommelier/i.test(mini[2]), JSON.stringify(mini)); await p.click("#sommBtn"); await p.waitForTimeout(200);
+  check("once used, the button on a phone is only the glass, still named for screen readers", mini[0] <= 50 && mini[1] >= 44 && /sommelier/i.test(mini[2]), JSON.stringify(mini));
+  check("…and it stays out of the way of Storage's own buttons", await p.evaluate(() => { document.body.classList.add("pgStorage"); const d = getComputedStyle($("sommBtn")).display; document.body.classList.remove("pgStorage"); return d === "none"; }));
+  await p.click("#sommBtn"); await p.waitForTimeout(200);
   check("the conversation is kept", (await p.$$("#sommLog .sm-a")).length >= 5);
   check("no console errors", !errs.length, errs.join(" | "));
   await b.close();

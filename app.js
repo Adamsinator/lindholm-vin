@@ -164,8 +164,12 @@ function baseWindow(w){
       const yrs = tier==="legend" ? 12 : tier==="top" ? 10 : 8;
       return {from:ay, to:ay+yrs};
     }
-    // vintage champagne ages long, and late disgorgement (which we can't see) extends it further
-    return span(4, grand?40:30);
+    // a year's champagne: the great houses and prestige cuvées keep for decades, a small grower's rarely past twenty
+    // years (a grand cru village on the label says where the grapes grew, not how long it keeps). Late disgorgement,
+    // which we can't see, extends it further
+    const tier=(typeof PRODUCER_NOTES!=="undefined" && PRODUCER_NOTES[w.producer]) ? PRODUCER_NOTES[w.producer][0] : null;
+    const prestige=/\b(dom perignon|cristal|comtes de champagne|grande annee|winston churchill|belle epoque|clos|salon|la grande dame|dom ruinart|blanc des millenaires|palmes d or|femme|celebris|p2|p3|r d|oenotheque|collection)\b/.test(normName(w.producer+" "+w.name));
+    return prestige || tier==="legend" ? span(6,38) : tier==="top" ? span(5,28) : span(4,20);
   }
   if(style==="Rosé") return v!=null ? span(0,2) : null;   // drink young
   if(v==null) return null;                                // still wines need a vintage
@@ -215,7 +219,7 @@ function defaultWindow(w){
   const d = baseWindow(w);
   if(!d || d.to==null) return d;
   // No bonus where a great address doesn't add years: rosé, and non-vintage bubbles.
-  const noBonus = w.style==="Rosé" || (w.style==="Bobler" && typeof w.vintage!=="number");
+  const noBonus = w.style==="Rosé" || (w.style==="Bobler" && (typeof w.vintage!=="number" || /champagne/i.test(w.region||"")));
   const tier = (typeof PRODUCER_NOTES!=="undefined" && PRODUCER_NOTES[w.producer]) ? PRODUCER_NOTES[w.producer][0] : null;
   const bonus = noBonus || d.from==null ? 0 : Math.round((d.to - d.from) * (TIER_STRETCH[tier] || 0));
   if(bonus){ d.to += bonus; if(d.from!=null && d.to - d.from > 45) d.to = d.from + 45; } // sane ceiling
@@ -1569,7 +1573,7 @@ function moreRow(total, shown, cols, tbl){
 // grape data): fetched the first time a wine's details open or the panel comes into view, not with the page
 let STYLE_LOAD = null;
 function styleReady(){
-  return STYLE_LOAD = STYLE_LOAD || [!window.WINE_KB && "wine-kb.js?v=2", !window.SOMM_DATA && "sommelier-data.js?v=7", !window.STYLE && "style.js?v=3"]
+  return STYLE_LOAD = STYLE_LOAD || [!window.WINE_KB && "wine-kb.js?v=2", !window.SOMM_DATA && "sommelier-data.js?v=8", !window.STYLE && "style.js?v=3"]
     .filter(Boolean).reduce((p, src)=>p.then(()=>loadJS(src)), Promise.resolve()).catch(e=>{ STYLE_LOAD = null; throw e; });
 }
 let TASTE_SEEN = false;
@@ -1969,7 +1973,7 @@ function forgetAuth(){
   setRole("");
   WINES=[]; JENTRIES=null; WITEMS=null; KEEP_OPEN=null; FEED=null; FEED_USERS=[]; FEED_FOLLOWS=[]; FEED_VIEW="all"; FEED_OPEN.clear();
   // and the sommelier's chat: the next user starts a fresh conversation
-  try{ Object.assign(SOMM, {prev:"", hist:[], offer:"", lastLead:"", turn:0}); $("sommLog").innerHTML=""; }catch(e){ /* not set up yet */ }
+  try{ Object.assign(SOMM, {prev:"", hist:[], offer:"", lastLead:"", turn:0, picked:false, crit:null}); $("sommLog").innerHTML=""; }catch(e){ /* not set up yet */ }
   const b=$("feedBadge"); if(b) b.hidden=true;
 }
 // the site's service worker (atlas-sw.js): the cellar app opens at once on a second visit, installs on a phone's home
@@ -2298,7 +2302,7 @@ function loadJS(src){ if(JS_LOADS.has(src)) return JS_LOADS.get(src);
   const pr = new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { JS_LOADS.delete(src); s.remove(); no(new Error("load " + src)); }; document.head.appendChild(s); });
   JS_LOADS.set(src, pr); return pr; }
 // its chat panel is sommelier-ui.js, fetched the first time it opens
-const sommUi = () => loadJS("sommelier-ui.js?v=1");
+const sommUi = () => loadJS("sommelier-ui.js?v=2");
 async function sommOpen(){
   $("sommPanel").hidden = false; $("sommBtn").hidden = true;
   const log = $("sommLog");
@@ -4525,7 +4529,7 @@ function openStorage(){
   if(stgLoading) return;
   const spin = $("stSpin"); spin.hidden = false; spin.textContent = tr("Opening your storage…");
   const user = cfg.user;
-  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=19"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
+  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=20"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
     if(cfg.user !== user) return; // logged out meanwhile
     mountStorage(user, res); spin.hidden = true; stgSet(res.storage);
   }).catch(err=>{ spin.textContent = tr("Couldn't open your storage: {0}", errText(err)); }).finally(()=>{ stgLoading = null; });
