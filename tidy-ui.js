@@ -48,6 +48,8 @@ function tidyLook(){
   const yr = new Date().getFullYear(), live = WINES.filter(w => !w.elsewhere && w.left > 0), pc = priceChecks(), pnote = new Map(pc);
   return {live, look:[
     ["A price that looks off", pc.map(([w]) => w), w => pnote.get(w)],
+    ["The grape doesn't fit the place", live.filter(w => (TIDY.odd(w, window.BURG_MATCH) || {}).grape), w => tr("{0}; usually {1}", w.grape, TIDY.odd(w, window.BURG_MATCH).grape)],
+    ["Classed higher than its vineyard", live.filter(w => (TIDY.odd(w, window.BURG_MATCH) || {}).cls), w => tr("{0}; the vineyard is {1}", w.classification, TIDY.odd(w, window.BURG_MATCH).cls === "V" ? tr("village level") : "1er cru")],
     ["No vintage", live.filter(w => !w.vintage && w.style !== "Bobler")],
     ["No price", live.filter(w => !(Number(w.price) > 0))],
     ["Past its drinking window", live.filter(w => w.drinkTo && w.drinkTo < yr)],

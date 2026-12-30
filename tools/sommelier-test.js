@@ -444,6 +444,18 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
   N("…then another white", "da", ["hvad skal jeg tage med til nytår?", "en anden hvid"], /^Så en af disse: (Leflaive|Roulot)/, cellar);
   N("red or white is one bottle, not two", "da", ["rød eller hvid i aften?"], /^(?!Jeg ville åbne disse)/, cellar);
   N("how many red and white", "en", ["how many red and white wines do I have"], /You have 24 bottles/, cellar);
+  // the kind of year, and entries that look wrong (tidy.js), with the page's own class lookup
+  { require("../burgundy-vintages.js"); const T = require("../tidy.js"), BM = (require("../burgundy-match.js"), window.BURG_MATCH), vint = window.BURG_VINTAGES;
+    const mk = (l, wines) => ctx(l, { wines, readiness: ready, window: win, vint, odd: w => T.odd(w, BM), turn: 1 }), K = (n, l, q, re, wines) => { const h = at26(() => text(S.chat(q, mk(l, wines)).html)); check("years: " + n, re.test(h), q + "  →  " + h.slice(0, 300)); };
+    const lafon = W(20, "Comtes Lafon", "Champans", "Volnay", "Bourgogne", "Rød", "Pinot Noir", 2007, 1), ens = { ...scored[0], classification: "1er Cru" }, zil = W(21, "Zilliken", "Rausch", "Saarburg", "Mosel", "Hvid", "Chardonnay", 2015, 2), duj = { ...W(22, "Dujac", "Aux Combottes", "Gevrey-Chambertin", "Bourgogne", "Rød", "Pinot Noir", 2015, 1), classification: "1er Cru" }, all = [lafon, ens, zil, duj, mine[1]];
+    K("a light year gains little by waiting", "en", "should I drink my Lafon Volnay 2007?", /Lafon Champans 2007.*2007: Light, pretty reds \(a year that gains little by waiting\)/, all);
+    K("…and is the one to open", "en", "Lafon Volnay 2007 or Dujac Combottes 2015 with chateaubriand?", /^With chateaubriand I'd open Comtes Lafon.*Dujac.*rewards waiting/, all);
+    K("a great year stays at home", "en", one, /Leave these at home.*Dujac Aux Combottes 2015.*rewards waiting/, all);
+    K("what looks wrong in the cellar", "da", "er der fejl i min kælder?", /Enseignères 2022.*landsbyniveau.*Zilliken.*Chardonnay, men er normalt Riesling/, all);
+    K("…or nothing", "en", "any mistakes in my cellar?", /^I see nothing odd/, [duj, mine[1]]);
+    check("years: a Riesling entered as Chardonnay isn't called past its window", !/Zilliken[^•]*past its window/.test(at26(() => text(S.chat(one, mk("en", all)).html))), "");
+    const bad = []; for (const a of require("../wine-kb.js").apps) for (const g of a.wines) for (const c of g.cols) if ({ r: 1, w: 1 }[c]) for (const gr of g.grapes) if (T.odd({ name: a.n, commune: "", region: a.region, style: c === "r" ? "Rød" : "Hvid", grape: gr, classification: "" }, BM)) bad.push(a.n + " " + gr);
+    check("years: no appellation's own grape is called odd", !bad.length, bad.join(", ")); }
   N("places in general aren't bottles", "en", ["difference between Barolo and Barbaresco"], /Barolo is an appellation.*Barbaresco is an appellation/);
   N("nor is a question of where they are", "en", ["where is my Bouchard and my Conterno"], /^(?!.*I'd open)/);
 }
