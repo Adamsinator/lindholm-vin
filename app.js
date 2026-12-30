@@ -152,7 +152,7 @@ function baseWindow(w){
   if(style==="Bobler" && reg && !has(reg,["champagne"])){
     if(v==null) return null;
     const t = [w.commune, w.name, w.region].map(x=>normName(x||"")).join(" ");
-    return /prosecco|asti|lambrusco/.test(t) ? span(0,3) : /franciacorta|trento|corpinnat/.test(t) ? span(3,15) : span(1,10);
+    return /prosecco|asti|lambrusco|brachetto/.test(t+" "+grape) ? span(0,3) : /franciacorta|trento|corpinnat/.test(t) ? span(3,15) : span(1,10);
   }
   // champagne
   if(style==="Bobler" || has(reg,["champagne"])){
@@ -2293,7 +2293,7 @@ $("addMany").addEventListener("click", withTools(()=>{ $("addModal").classList.r
 const SOMM = {ready:null};
 // the import, export and tidy-up tools (tidy.js, import.js, export.js): not needed to show the cellar, so fetched once
 // it's on screen; whatever uses them waits for them first
-const TOOLS_JS = ["tidy.js?v=4", "tidy-ui.js?v=3", "import.js?v=9", "import-ui.js?v=2", "export.js?v=3", "share-ui.js?v=1"]; let TOOLS_LOAD = null;
+const TOOLS_JS = ["tidy.js?v=4", "tidy-ui.js?v=3", "import.js?v=9", "import-ui.js?v=3", "export.js?v=3", "share-ui.js?v=1"]; let TOOLS_LOAD = null;
 function needTools(){ return window.TIDY && window.TIDY_UI && window.IMPORT && window.IMPORT_UI && window.EXPORT && window.SHARE_UI ? Promise.resolve() : TOOLS_LOAD || (TOOLS_LOAD = Promise.all(TOOLS_JS.map(loadJS)).catch(e => { TOOLS_LOAD = null; throw e; })); }
 // each file once: a second call while the first is still on its way gets the same promise, so a script that wraps a
 // function (cellar-qol.js wraps renderOverview) can't run twice; a failed load is forgotten so it can be tried again

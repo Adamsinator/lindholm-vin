@@ -22,7 +22,7 @@ function sommCtx(){
   const wines = sp && sp.at.size ? WINES.map(w => { const t = w.left > 0 && stgWhere(w.row, 4, true); return t ? {...w, location: t + (w.location && w.location !== t ? " · " + w.location : "")} : w; }) : WINES;
   return {lang, wines, storage: sp ? { zones: sp.zones, out: sp.out.map(o => ({ w: o.w, n: o.n })), placed: sp.placed, at: row => stgWhere(row, 4) } : null, burg:window.BURG, vint:window.BURG_VINTAGES, burgI18n:(window.BURG_I18N||{})[lang] || null,
     readiness, window:drinkWindow, prev:SOMM.prev || "", hist:SOMM.hist || [], offer:SOMM.offer || "", picked:!!SOMM.picked, crit:SOMM.crit || null, lastLead:SOMM.lastLead || "",
-    odd:w => window.TIDY && TIDY.odd ? TIDY.odd(w, window.BURG_MATCH) : null, journal:JENTRIES || [], notes:Object.fromEntries(Object.entries(window.PRODUCER_NOTES||{}).map(([k,v])=>[k,[v[0],noteText(v[1])]]))};
+    odd:w => window.TIDY && TIDY.odd ? TIDY.odd(w, window.BURG_MATCH) : null, journal:JENTRIES || [], notes:Object.fromEntries(Object.entries(typeof PRODUCER_NOTES==="undefined"?{}:PRODUCER_NOTES).map(([k,v])=>[k,[v[0],noteText(v[1])]]))};
 }
 function sommSay(html, who){
   const d = document.createElement("div"); d.className = who === "q" ? "sm-q" : "sm-a";

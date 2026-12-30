@@ -275,6 +275,8 @@ function odd(w, match) {
     else if (usual && usual.length && usual.length <= 3 && !gs.some(g => usual.some(u => (GR.get(norm(u)) || u) === g)) && !gs.some(g => where.includes(norm(g)))) out.grape = usual.join(", ");
   }
   if (match && norm(w.region) === "bourgogne" && w.classification) { const have = match.classKey(w.classification);
+    // "AOC" for a vineyard that is a premier or grand cru, when the atlas knows it by name
+    if (have === "V") { const c = match.classify({ name: w.name, commune: w.commune, region: w.region }), k = c && c.why === "climat" ? match.classKey(c.cls) : "V"; if (k !== "V" && !/\b(village|villages)\b/.test(norm(w.name))) { out.cls = k; out.up = true; out.site = c.climat; } }
     if (have === "1er" || have === "GC") { const v = have === "1er" && VILLAGE.find(([c, re]) => where.includes(c) && re.test(norm(w.name)));
       const c = v ? null : match.classify({ name: w.name, commune: w.commune, region: w.region });
       if (v && !/\b(1er|premier)\b/.test(norm(w.name))) out.cls = "V"; else if (c && c.why === "climat" && match.classKey(c.cls) === "1er" && have === "GC") { out.cls = "1er"; out.site = c.climat; } } }
