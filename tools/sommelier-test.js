@@ -429,6 +429,18 @@ t("Madeira", "fr", "qu'est-ce que le madère", /Sercial, Verdelho/);
   N("in German", "de", ["Soll ich den Bouchard Vosne oder den Conterno zum Rinderfilet öffnen?"], /würde ich Conterno/);
   N("the dish can outweigh it: white for the salmon", "da", ["skal jeg åbne Leflaive Chablis eller Lynch-Bages til laks?"], /^Til laks ville jeg åbne Leflaive.*Lynch-Bages.*Ikke det, retten kalder på/);
   N("with no dish, the one that's readiest", "en", ["should I open the Bouchard 2022 or the Conterno 2018 tonight?"], /^I'd open Conterno/);
+  // one of each colour, by how many there are and how soon they close
+  const cellar = [...mine.slice(1), W(6, "Louis Jadot", "Bourgogne Rouge", "", "Bourgogne", "Rød", "Pinot Noir", 2018, 1), W(7, "Roulot", "Meursault", "Meursault", "Bourgogne", "Hvid", "Chardonnay", 2015, 4), W(8, "Pierre Péters", "Les Chétillons", "", "Champagne", "Bobler", "Chardonnay", 2008, 3), W(9, "R. Renaudin", "L'Espiègle", "", "Champagne", "Bobler", "", 1998, 1), W(10, "Rousseau", "Clos St-Jacques", "Gevrey-Chambertin", "Bourgogne", "Rød", "Pinot Noir", 2024, 6)];
+  const one = "which wine white red and champagne should i bring for new years? look at wines i have many off, stuff that might be getting too old and so on";
+  N("one of each, as it was asked", "en", ["using all the knowledge you have from my allwine.dk project " + one], /^I'd bring these: Bubbles ?: Pierre Péters.*White ?: Roulot.*Red ?: Conterno Barbera.*Past their estimated window.*Renaudin/, cellar);
+  N("…never one that's too young", "en", [one], /^(?!.*Rousseau)/, cellar);
+  N("…in Danish", "da", ["hvilken hvidvin, rødvin og champagne skal jeg tage med til nytår? gerne nogle jeg har mange af eller som er ved at blive for gamle"], /^Jeg ville tage disse med: Bobler ?: Pierre Péters.*Hvid ?: Roulot.*Rød ?: Conterno/, cellar);
+  N("…in French", "fr", ["quel blanc, quel rouge et quel champagne apporter pour le nouvel an ?"], /^J'apporterais ceux-ci : Bulles ?: Pierre Péters.*Blanc.*Rouge/, cellar);
+  N("…in German", "de", ["Welchen Weißwein, Rotwein und Champagner soll ich zu Silvester mitbringen?"], /^Ich würde diese mitbringen: Schaumwein ?: Pierre Péters.*Weiß.*Rot/, cellar);
+  N("…with no colours named", "da", ["hvad skal jeg tage med til nytår?"], /Bobler.*Hvid.*Rød/, cellar);
+  N("…then another white", "da", ["hvad skal jeg tage med til nytår?", "en anden hvid"], /^Så en af disse: (Leflaive|Roulot)/, cellar);
+  N("red or white is one bottle, not two", "da", ["rød eller hvid i aften?"], /^(?!Jeg ville åbne disse)/, cellar);
+  N("how many red and white", "en", ["how many red and white wines do I have"], /You have 24 bottles/, cellar);
   N("places in general aren't bottles", "en", ["difference between Barolo and Barbaresco"], /Barolo is an appellation.*Barbaresco is an appellation/);
   N("nor is a question of where they are", "en", ["where is my Bouchard and my Conterno"], /^(?!.*I'd open)/);
 }
