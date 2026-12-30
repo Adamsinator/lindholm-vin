@@ -832,6 +832,10 @@ It understands typos and English, Danish, German and French, and answers in the 
 - **To talk to** (`sommelier-chat.js`): after a pick, "why that one?", "what do we eat with it?", "how long can I keep it?" are
   about that bottle, also with small talk in between. "What should I drink tonight?" gives one bottle and why. A joke, a
   fact, Beaujolais Nouveau's next date, and names people mix up (Fumé and Fuissé). Tests: `tools/sommelier-chat-test.js`.
+- **The cellar as a whole** (`sommelier-report.js`): "rate my cellar" (a score, its parts and how they're made), "give me an
+  overview", "what should I improve?" (it also checks whether you reach the bottles in time at your pace, the most urgent
+  first), "what is my taste?" (averages weighted by how many scores they rest on), "do I like expensive wines more?" (rank
+  correlation), "am I drinking fast enough?", "how has my cellar grown?", "my year in wine", "when will my wines be ready?". Tests: `tools/sommelier-report-test.js`.
 - **Which bottle, for whom** (`sommelier-evening.js`): "white for Friday, 5 of us", "a gift for my boss, max 500", "bubbles
   for midnight, we're 10", "something for the sauce". In this order it weighs the risk that a bottle is dead (it then names
   a spare), the size of the table and the price, whether the wine is at its best, the food, how many are left, and your own

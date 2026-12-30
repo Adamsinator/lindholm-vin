@@ -19,6 +19,7 @@ const WD = (node ? require("./sommelier-world.js") : root.SOMM_WORLD) || { produ
 const norm = KB.norm;
 // which bottle, for whom, tonight (sommelier-evening.js)
 const EV = node ? require("./sommelier-evening.js") : root.SOMM_EVENING;
+const RP = node ? require("./sommelier-report.js") : root.SOMM_REPORT; // the cellar as a whole: a score, an overview, what to improve, your taste, your year
 const CH = node ? require("./sommelier-chat.js") : root.SOMM_CHAT; // what "it" is after a pick, a joke and a fact, names mixed up
 const QY = node ? require("./sommelier-query.js") : root.SOMM_QUERY; // your cellar as data: counts, sums, dates bought and drunk
 const L = ["en", "da", "fr", "de"];
@@ -1406,8 +1407,10 @@ const eve = () => EVE = EVE || (EV ? EV.make({ norm, left, hasW, W, foodOf, swee
   places: t => findEntities(t, IDX).filter(e => PLACES.includes(e.type)), within: (lang, l, e) => selectWines(e.map(x => norm(x.ref.n)).join(" "), e, [], l, lang).list, whereName: (lang, e) => regionName(lang, e.ref.n) }) : null);
 const evening = (...a) => eve() && EVE.evening(...a);
 let QRY = null;
-let CHT = null;
-const chatter = () => CHT = CHT || (CH ? CH.make({ norm, left, esc, nameOf, bottlesTxt, best: (ctx, w) => { const k = eve() && EVE.peak(ctx, w), v = k && k.to != null ? k : ctx.window ? ctx.window(w) : null; return v; }, named: t => findEntities(t, IDX).some(e => e.type !== "term") || !!foodOf(t), isPlace: x => findEntities(norm(x), IDX).some(e => e.type === "app" || e.type === "region"),
+let CHT = null, RPT = null;
+const bestOf = (ctx, w) => { const k = eve() && EVE.peak(ctx, w); return k && k.to != null ? k : ctx.window ? ctx.window(w) : null; }, namedIn = t => findEntities(t, IDX).some(e => e.type !== "term") || !!foodOf(t);
+const reporter = () => RPT = RPT || (RP ? RP.make({ norm, left, esc, kroner, bottlesTxt, winesTxt, nameOf, styleWord, regionName, best: (ctx, w) => ctx.window ? ctx.window(w) : null, named: namedIn, review: (lang, ctx) => review(lang, "rate my cellar", ctx) }) : null);
+const chatter = () => CHT = CHT || (CH ? CH.make({ norm, left, esc, nameOf, bottlesTxt, best: bestOf, named: namedIn, isPlace: x => findEntities(norm(x), IDX).some(e => e.type === "app" || e.type === "region"),
   joke: (lang, q, ctx) => { const a = TALK.joke[Math.max(0, L.indexOf(lang))]; return a[Math.max(0, (ctx.turn || 1) - 1) % a.length]; }, ask: (q, ctx) => answer(q, ctx) }) : null);
 const query = () => QRY = QRY || (QY ? QY.make({ norm, left, esc, kroner, bottlesTxt, winesTxt, nameOf, styleWord, regionName, osa, entities: t => findEntities(t, IDX), within: (lang, l, e) => selectWines(e.map(x => norm(x.ref.n)).join(" "), e, [], l.slice(), lang).list }) : null);
 function answerWithFollowUp(q, ctx, noChips) {
@@ -1418,6 +1421,7 @@ function answerWithFollowUp(q, ctx, noChips) {
   if (/\b(regret|fortryde|aergre mig|regretter|bereuen)\b/.test(norm(q || "")) && ctx.wines) q = { en: "what should I drink soon?", da: "hvad skal jeg drikke snart?", fr: "que dois-je boire bientôt ?", de: "was soll ich bald trinken?" }[lang]; // what waiting would cost
   const done = r => { if (!noChips && r.kind !== "help") r.chips = nextChips(lang, r, ctx); return r; };
   const prev = ctx.prev && String(ctx.prev), t = norm(q);
+  if (t && RP) { ensureIdx(ctx); const r = reporter().report(lang, q, ctx); if (r) return done({ noLead: true, picked: false, subject: "", year: null, ...r, asked: q }); }
   if (t && CH) { ensureIdx(ctx); const c = chatter().chat(lang, q, ctx); if (c) return done({ noLead: true, picked: false, subject: "", year: null, ...c, asked: q });
     const tn = !ctx.tn && chatter().tonight(lang, q, ctx), r = tn && answerWithFollowUp(tn, { ...ctx, tn: true }, noChips); if (r && r.kind === "cellar") return r; }
   const tk = talk(q, ctx); if (tk) { tk.asked = q; if (!tk.crit && ctx.crit) tk.crit = ctx.crit; return tk; } // chat in between doesn't lose the thread
@@ -1915,10 +1919,10 @@ function stAnswer(lang, text, ents, years, wines, st, outQ) {
 function examples(lang, ctx) {
   const prod = ((ctx.wines || []).find(w => left(w) > 0 && w.producer) || {}).producer;
   const E = {
-    en: ["What grape is Sancerre?", "Is 2005 a good year for red Côte de Nuits?", "What should I drink now?", "What did I buy this year?", "What goes with lamb?", prod ? `Where is my ${prod}?` : "Who owns Musigny?", "What is a monopole?", "How cold should I serve Chablis?", "Should I decant Barolo?", "How long can I keep Barolo?", "Recommend a Barolo under 100 €", "Barolo or Barbaresco?"],
-    da: ["Hvilken drue er Sancerre?", "Er 2005 en god årgang for rød Côte de Nuits?", "Hvad skal jeg drikke nu?", "Hvad har jeg købt i år?", "Hvad passer til lam?", prod ? `Hvor er min ${prod}?` : "Hvem ejer Musigny?", "Hvad er en monopole?", "Hvor kold skal Chablis serveres?", "Skal Barolo dekanteres?", "Hvor længe kan jeg lagre Barolo?", "Anbefal en Barolo under 800 kr", "Barolo eller Barbaresco?"],
-    fr: ["Quel cépage pour le Sancerre ?", "2005 est-il un bon millésime pour la Côte de Nuits rouge ?", "Que boire maintenant ?", "Qu'ai-je acheté cette année ?", "Quel vin avec l'agneau ?", prod ? `Où est mon ${prod} ?` : "Qui possède le Musigny ?", "Qu'est-ce qu'un monopole ?", "À quelle température servir un Chablis ?", "Faut-il carafer un Barolo ?", "Combien de temps garder un Barolo ?", "Conseille-moi un Barolo à moins de 100 €", "Barolo ou Barbaresco ?"],
-    de: ["Welche Rebsorte ist Sancerre?", "Ist 2005 ein guter Jahrgang für rote Côte de Nuits?", "Was soll ich jetzt trinken?", "Was habe ich dieses Jahr gekauft?", "Was passt zu Lamm?", prod ? `Wo ist mein ${prod}?` : "Wem gehört Musigny?", "Was ist ein Monopol?", "Wie kalt serviert man Chablis?", "Soll ich Barolo dekantieren?", "Wie lange kann ich Barolo lagern?", "Empfiehl einen Barolo unter 100 €", "Barolo oder Barbaresco?"],
+    en: ["What grape is Sancerre?", "Is 2005 a good year for red Côte de Nuits?", "What should I drink now?", "What did I buy this year?", "Rate my cellar", "What goes with lamb?", prod ? `Where is my ${prod}?` : "Who owns Musigny?", "What is a monopole?", "How cold should I serve Chablis?", "Should I decant Barolo?", "How long can I keep Barolo?", "Recommend a Barolo under 100 €", "Barolo or Barbaresco?"],
+    da: ["Hvilken drue er Sancerre?", "Er 2005 en god årgang for rød Côte de Nuits?", "Hvad skal jeg drikke nu?", "Hvad har jeg købt i år?", "Bedøm min kælder", "Hvad passer til lam?", prod ? `Hvor er min ${prod}?` : "Hvem ejer Musigny?", "Hvad er en monopole?", "Hvor kold skal Chablis serveres?", "Skal Barolo dekanteres?", "Hvor længe kan jeg lagre Barolo?", "Anbefal en Barolo under 800 kr", "Barolo eller Barbaresco?"],
+    fr: ["Quel cépage pour le Sancerre ?", "2005 est-il un bon millésime pour la Côte de Nuits rouge ?", "Que boire maintenant ?", "Qu'ai-je acheté cette année ?", "Note ma cave", "Quel vin avec l'agneau ?", prod ? `Où est mon ${prod} ?` : "Qui possède le Musigny ?", "Qu'est-ce qu'un monopole ?", "À quelle température servir un Chablis ?", "Faut-il carafer un Barolo ?", "Combien de temps garder un Barolo ?", "Conseille-moi un Barolo à moins de 100 €", "Barolo ou Barbaresco ?"],
+    de: ["Welche Rebsorte ist Sancerre?", "Ist 2005 ein guter Jahrgang für rote Côte de Nuits?", "Was soll ich jetzt trinken?", "Was habe ich dieses Jahr gekauft?", "Bewerte meinen Keller", "Was passt zu Lamm?", prod ? `Wo ist mein ${prod}?` : "Wem gehört Musigny?", "Was ist ein Monopol?", "Wie kalt serviert man Chablis?", "Soll ich Barolo dekantieren?", "Wie lange kann ich Barolo lagern?", "Empfiehl einen Barolo unter 100 €", "Barolo oder Barbaresco?"],
   };
   const ex = (E[lang] || E.en).slice();
   if (ctx.storage) ex.splice(4, 0, { en: "Where is there room for 6 bottles?", da: "Hvor er der plads til 6 flasker?", fr: "Où ai-je de la place pour 6 bouteilles ?", de: "Wo ist Platz für 6 Flaschen?" }[lang] || "Where is there room for 6 bottles?");
