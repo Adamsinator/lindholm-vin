@@ -264,6 +264,10 @@ const GERMAN = /\b(mosel|saar|ruwer|saarburg|rheingau|nahe|mittelrhein|rheinhess
 // village-level vineyards of the Côte d'Or that are often written as premier cru (the atlas's own list covers the rest)
 const VILLAGE = [["puligny", "enseigneres|houlieres|tremblots"], ["chassagne", "encegnieres|houilleres"], ["meursault", "narvaux|tillets|tessons?|chevalieres?|rougeots|luchets|vireuils|casse tetes|limozin|grands charrons|clos de la barre"],
   ["gevrey", "evocelles|jeunes rois|croix des champs"], ["vosne", "barreaux|aux reas"]].map(([v, re]) => [v, new RegExp("\\b(" + re + ")\\b")]);
+// premiers crus whose name also covers land outside the cru, so "AOC" may well be right: the cadastre's parcels of that name
+// cover at least a quarter and a hectare more than the cru does (La Combe d'Orveau: 2.06 ha are village, says winehog.org)
+const SPLIT = [["chambolle", "combe d orveau|cras|veroilles|beaux bruns"], ["nuits", "damodes|hauts pruliers|thorey|poulettes|champs perdrix"], ["morey", "monts luisants"], ["gevrey", "bel air"], ["puligny", "champ canet"],
+  ["vougeot", "petits vougeots"], ["beaune", "bressandes"], ["savigny", "vergelesses"], ["flagey|vosne", "en orveaux|rouges du dessus"]].map(([v, re]) => [new RegExp("^(" + v + ")"), new RegExp("\\b(" + re + ")$")]);
 let GR = null;
 let COLG = null;
 function odd(w, match) {
@@ -285,7 +289,7 @@ function odd(w, match) {
   const village = norm(w.commune).length > 6 && dist(norm(w.name), norm(w.commune), 2) <= 2;
   if (match && !village && norm(w.region) === "bourgogne" && w.classification) { const have = match.classKey(w.classification);
     // "AOC" for a vineyard that is a premier or grand cru, when the atlas knows it by name
-    if (have === "V") { const c = match.classify({ name: w.name, commune: w.commune, region: w.region }), k = c && c.why === "climat" ? match.classKey(c.cls) : "V"; if (k !== "V" && !/\b(village|villages)\b/.test(norm(w.name))) { out.cls = k; out.up = true; out.site = c.climat; } }
+    if (have === "V") { const c = match.classify({ name: w.name, commune: w.commune, region: w.region }), k = c && c.why === "climat" ? match.classKey(c.cls) : "V"; if (k !== "V" && !(k === "1er" && SPLIT.some(([v, re]) => v.test(norm(w.commune || c.commune)) && re.test(norm(c.climat)))) && !/\b(village|villages)\b/.test(norm(w.name))) { out.cls = k; out.up = true; out.site = c.climat; } }
     if (have === "1er" || have === "GC") { const v = have === "1er" && VILLAGE.find(([c, re]) => where.includes(c) && re.test(norm(w.name)));
       const c = v ? null : match.classify({ name: w.name, commune: w.commune, region: w.region });
       if (v && !/\b(1er|premier)\b/.test(norm(w.name))) out.cls = "V"; else if (c && c.why === "climat" && match.classKey(c.cls) === "1er" && have === "GC") { out.cls = "1er"; out.site = c.climat; } } }

@@ -823,6 +823,19 @@ It understands typos and English, Danish, German and French, and answers in the 
 - **Producers beyond Burgundy:** about 60, from Bordeaux, the Rhône, Champagne, Piedmont, Tuscany, Spain,
   Germany, Alsace, Austria, the Loire, Portugal, California and Australia (`sommelier-world.js`), plus the profiles
   in `notes.js`. "Krug or Bollinger?" describes both side by side.
+- **Your cellar as data** (`sommelier-query.js`): "what did I buy last month?", "how much is my Burgundy worth?", "my 3 oldest
+  reds", "which shop do I buy most from?", "am I buying faster than I drink?". It reads a question as a query (count, list,
+  sum, average, ranking, groups, share, against each other) with filters (colour, place, producer, grape, vintage, price,
+  dates bought and drunk, rating, not opened), in four languages. The next message ("only the reds", "how much are they
+  worth?", "which one should I open?") changes what it names and keeps the rest. Each answer ends with how the question was
+  read, and a word it doesn't know is said, not skipped. Tests: `tools/sommelier-query-test.js`.
+- **To talk to** (`sommelier-chat.js`): after a pick, "why that one?", "what do we eat with it?", "how long can I keep it?" are
+  about that bottle, also with small talk in between. "What should I drink tonight?" gives one bottle and why. A joke, a
+  fact, Beaujolais Nouveau's next date, and names people mix up (Fumé and Fuissé). Tests: `tools/sommelier-chat-test.js`.
+- **The cellar as a whole** (`sommelier-report.js`): "rate my cellar" (a score, its parts and how they're made), "give me an
+  overview", "what should I improve?" (it also checks whether you reach the bottles in time at your pace, the most urgent
+  first), "what is my taste?" (averages weighted by how many scores they rest on), "do I like expensive wines more?" (rank
+  correlation), "am I drinking fast enough?", "how has my cellar grown?", "my year in wine", "when will my wines be ready?". Tests: `tools/sommelier-report-test.js`.
 - **Which bottle, for whom** (`sommelier-evening.js`): "white for Friday, 5 of us", "a gift for my boss, max 500", "bubbles
   for midnight, we're 10", "something for the sauce". In this order it weighs the risk that a bottle is dead (it then names
   a spare), the size of the table and the price, whether the wine is at its best, the food, how many are left, and your own

@@ -194,7 +194,8 @@ const wines = Array.from({ length: 120 }, (_, i) => { const p = P[i % P.length];
   check("no sideways scroll on a phone", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   const card = await p.$eval("#tbl tr.main", r => { const b = sel => r.querySelector(sel).getBoundingClientRect(); return { h: r.getBoundingClientRect().height, nameW: b(".c-prod").width, rowW: r.getBoundingClientRect().width, vintY: b(".c-vint").y, nameY: b(".c-prod").y }; });
   check("phone rows are two-line cards: the wine across the full width, numbers below", card.nameW > card.rowW * 0.9 && card.vintY > card.nameY && card.h < 110, JSON.stringify(card));
-  check("the filters scroll away on a phone", await p.$eval("#pageCellar .filters", e => getComputedStyle(e).position) === "static");
+  const srow = await p.$eval("#pageCellar .filters", e => ({ pos: getComputedStyle(e).position, h: e.getBoundingClientRect().height }));
+  check("the search row stays under the top bar on a phone, and is one row", srow.pos === "sticky" && srow.h < 70, JSON.stringify(srow));
 
   // ── Enjoyed: a bottle you didn't buy (a tasting) counts at its value ──
   await p.evaluate(async () => { await api({ action: "addmany", wines: [{ producer: "Domaine du Comte Liger-Belair", name: "La Romanée", vintage: 2011, size: "Magnum", qty: 1, drunk: 1, drunkDate: "2026-10-24", elsewhere: 1, value: 125000 },

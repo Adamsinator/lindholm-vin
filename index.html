@@ -654,7 +654,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 .sommform{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
 .sommform .btn{border-radius:999px;padding-left:16px;padding-right:16px}
 .sommform input{flex:1;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
-@media (max-width:600px){.sommpanel{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}.sommbtn{right:12px;bottom:12px}}
+@media (max-width:600px){.sommpanel{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}}
 @media print{.sommbtn,.sommpanel{display:none!important}}
 
 /* ── the cellar page: the wine list first, the overview in a column beside it that stays in view; on narrower
@@ -781,11 +781,6 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
   header.top .acct{grid-row:1;grid-column:2}
   header.top .topright > .sub{grid-row:2;grid-column:1}
   header.top .topright > [data-langpick]{grid-row:2;grid-column:2;justify-self:end}
-  .acct #lockBtn .lbl{display:none}
-  .acct #lockBtn{font-size:17px}
-  .gstat{width:100%;flex-wrap:wrap;row-gap:0} .gstat .refresh .lbl{display:none} .gstat .refresh{font-size:16px;padding:2px 6px}
-  /* the two atlas links share the right of the line, and drop under the time together when it's too narrow */
-  .gstat .tablink{margin-left:auto;white-space:nowrap} .gstat .tablink + .tablink{margin-left:0}
 }
 /* ---------- the wine rack (renderRack) ---------- */
 :root{--b-red:#7B1E33;--b-white:#E6CF7E;--b-rose:#E8A09B;--b-spark:#D7C68E;--b-fort:#A0622D;--b-amber:#C98A2E}
@@ -851,24 +846,36 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
   .pmore{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
   .pme{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink,#fff);font:700 16px var(--sans,system-ui);cursor:pointer}
   header.top .acct{gap:8px}
-  .gbar .tabs{display:none}
   #pageCellar > .actions,#pageEnjoyed > .actions .btn.primary,#pageWishlist > .actions .btn.primary,#pageJournal > .actions .btn.primary{display:none}
   .wall ~ #kpis{display:none}
   .ptabs{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:85;padding:6px 4px calc(8px + env(safe-area-inset-bottom));
     background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
   .ptabs button,.ptabs a{border:0;background:none;display:grid;justify-items:center;gap:2px;font:600 11px/1.2 var(--sans,system-ui);color:var(--muted);padding:4px 0;min-height:48px;text-decoration:none;cursor:pointer}
   .ptabs .on{color:var(--accent)} .ptabs svg{width:24px;height:24px}
-  .pfab{display:grid;place-items:center;position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:86;width:58px;height:58px;border-radius:20px;border:0;
-    background:var(--accent);color:var(--accent-ink,#fff);font-size:30px;line-height:1;box-shadow:0 10px 24px rgba(124,45,62,.4);cursor:pointer}
+  /* the top bar stays: the sommelier and ＋ sit in it, left of ⋯ and your initial, so nothing floats over the wines */
+  .wrap{padding-top:0}
+  header.top{position:sticky;top:0;z-index:84;background:var(--bg);margin:0 -16px 12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line)}
+  header.top h1{font-size:26px}
+  .pfab,.sommbtn:not([hidden]){display:grid;place-items:center;position:fixed;top:calc(8px + env(safe-area-inset-top));right:112px;bottom:auto;left:auto;z-index:86;width:40px;height:40px;padding:0;border-radius:50%;
+    border:0;background:var(--accent);color:var(--accent-ink,#fff);font-size:24px;line-height:1;box-shadow:none;cursor:pointer}
   .pfab[hidden]{display:none}
-  .sommbtn{right:auto;left:12px;bottom:calc(86px + env(safe-area-inset-bottom));padding:9px 13px;font-size:13px}
-  /* once you know it, or scroll the list: only the glass, so it covers less of the wines (its words stay for screen readers) */
-  .sommbtn.mini:not([hidden]){width:48px;height:48px;padding:0;display:grid;place-items:center;font-size:19px}
-  .sommbtn.mini span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media (max-width:350px){header.top h1{font-size:21px} header.top .brandmark{display:none}}
+  .sommbtn:not([hidden]){right:160px;border:1px solid var(--line);background:var(--card);color:var(--accent);font-size:19px}
+  .sommbtn span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .gbar{display:none} /* its tabs are at the bottom, its refresh and time in ⋯ */
+  #app:has(#pageCellar[hidden]) .recnote{display:none}
+  /* the rack: a few rows, the rest behind its button */
+  .wall:not(.all) :is(.wall-leg,.rack-shelves,.rack-unit){display:none}
+  /* the list: one row, search and Filter (list-ui.js), which stays under the bar */
+  .cellar-main .filters{position:sticky;top:calc(56px + env(safe-area-inset-top));flex-wrap:wrap}
+  #pageCellar .filters :is(select,.clearbtn){display:none}
+  #pageEnjoyed .filters{position:static}
+  .segf{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none} .segf button{flex:none}
   /* Storage: the planner's own bottom sheet sits on the tab bar (storage.js reads --stg-bot); the sommelier steps aside there */
   #stHost{--stg-bot:calc(63px + env(safe-area-inset-bottom))}
-  body.pgStorage .sommbtn.sommbtn{display:none} /* (twice: it has to beat .sommbtn.mini above) */
-  #actbar{bottom:calc(152px + env(safe-area-inset-bottom))}
+  body.pgStorage .sommbtn.sommbtn{display:none}
+  body.pgStorage header.top{position:relative}
+  #actbar{bottom:calc(80px + env(safe-area-inset-bottom))}
   #toast{bottom:calc(90px + env(safe-area-inset-bottom))}
   /* dialogs slide up from the bottom */
   .modal{align-items:flex-end;padding:0}
@@ -922,7 +929,6 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
   #tbl tr.main > td.c-wine,#tbl tr.main > td.c-comm,#tbl thead th.c-wine,#tbl thead th.c-comm,#tbl thead th.c-reg{display:none}
   #tbl thead th.c-prod{grid-column:1} #tbl thead th.c-vint{grid-column:2} #tbl thead th.c-qty{grid-column:3} #tbl thead th.c-price{grid-column:4}
   #tbl thead th{padding:8px 6px;font-size:10px;letter-spacing:.05em}
-  .cellar-main .filters{position:static}
   #eTbl{min-width:0;display:block} #eTbl thead,#eTbl tbody{display:block}
   #eTbl tr.main,#eTbl thead tr{display:grid;grid-template-columns:minmax(0,1fr) 56px 40px 92px;align-items:baseline}
   #eTbl tbody tr:not(.main):not([hidden]){display:block} #eTbl tbody tr:not(.main) > td{display:block}
@@ -1927,6 +1933,6 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 <script src="wine-kb.js?v=2"></script>
 <script src="piemonte-mga.js?v=1"></script>
 <script src="share-crypto.js?v=2"></script>
-<script src="app.js?v=165"></script>
+<script src="app.js?v=166"></script>
 </body>
 </html>

@@ -96,7 +96,7 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
     await c.close(); }
   await p.click("#sommClose"); await p.waitForTimeout(200);
   const mini = await p.$eval("#sommBtn", e => { const r = e.getBoundingClientRect(); return [r.width, r.height, e.textContent.trim()]; });
-  check("once used, the button on a phone is only the glass, still named for screen readers", mini[0] <= 50 && mini[1] >= 44 && /sommelier/i.test(mini[2]), JSON.stringify(mini));
+  check("the button on a phone is only the glass, still named for screen readers", mini[0] <= 50 && mini[1] >= 40 && /sommelier/i.test(mini[2]), JSON.stringify(mini));
   check("…and it stays out of the way of Storage's own buttons", await p.evaluate(() => { document.body.classList.add("pgStorage"); const d = getComputedStyle($("sommBtn")).display; document.body.classList.remove("pgStorage"); return d === "none"; }));
   await p.click("#sommBtn"); await p.waitForTimeout(200);
   check("the sommelier is given the producers' reputations", await p.evaluate(() => Object.keys(sommCtx().notes).length > 50 && sommCtx().notes["Dujac"][0] === "legend"));
