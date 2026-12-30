@@ -111,7 +111,7 @@ const overflow=async(p,where)=>{ const o=await p.evaluate(()=>document.documentE
   }
   // atlas link from app
   // the tab goes to the Wine atlas's Europe page; the Côte d'Or is one of its regions
-  try{ await p.click('.tablink'); await p.waitForURL(/atlas\.html/,{timeout:15000}).catch(()=>note(tag,'tablink did not navigate'));
+  try{ await p.click(await p.isVisible('.tablink') ? '.tablink' : '#ptabs [href*="atlas"]'); /* a phone: the tab at the bottom */ await p.waitForURL(/atlas\.html/,{timeout:15000}).catch(()=>note(tag,'tablink did not navigate'));
     if(!(await p.locator('#map .hd').count())) note(tag,'wine atlas: no regions on the Europe map');
     if(await p.isVisible('#rchips')) await p.click('#rchips button[data-r="cotedor"]'); else await p.click('#side button[data-go="cotedor"]'); /* a phone: the region chips */
     await p.waitForURL(/#r=cotedor/,{timeout:15000}).catch(()=>note(tag,'Côte d\'Or did not open')); await mapReady(p); }catch(e){note(tag,'tablink '+e.message)}

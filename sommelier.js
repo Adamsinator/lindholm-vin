@@ -19,6 +19,7 @@ const WD = (node ? require("./sommelier-world.js") : root.SOMM_WORLD) || { produ
 const norm = KB.norm;
 // which bottle, for whom, tonight (sommelier-evening.js)
 const EV = node ? require("./sommelier-evening.js") : root.SOMM_EVENING;
+const CH = node ? require("./sommelier-chat.js") : root.SOMM_CHAT; // what "it" is after a pick, a joke and a fact, names mixed up
 const QY = node ? require("./sommelier-query.js") : root.SOMM_QUERY; // your cellar as data: counts, sums, dates bought and drunk
 const L = ["en", "da", "fr", "de"];
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1405,6 +1406,9 @@ const eve = () => EVE = EVE || (EV ? EV.make({ norm, left, hasW, W, foodOf, swee
   places: t => findEntities(t, IDX).filter(e => PLACES.includes(e.type)), within: (lang, l, e) => selectWines(e.map(x => norm(x.ref.n)).join(" "), e, [], l, lang).list, whereName: (lang, e) => regionName(lang, e.ref.n) }) : null);
 const evening = (...a) => eve() && EVE.evening(...a);
 let QRY = null;
+let CHT = null;
+const chatter = () => CHT = CHT || (CH ? CH.make({ norm, left, esc, nameOf, bottlesTxt, best: (ctx, w) => { const k = eve() && EVE.peak(ctx, w), v = k && k.to != null ? k : ctx.window ? ctx.window(w) : null; return v; }, named: t => findEntities(t, IDX).some(e => e.type !== "term") || !!foodOf(t), isPlace: x => findEntities(norm(x), IDX).some(e => e.type === "app" || e.type === "region"),
+  joke: (lang, q, ctx) => { const a = TALK.joke[Math.max(0, L.indexOf(lang))]; return a[Math.max(0, (ctx.turn || 1) - 1) % a.length]; }, ask: (q, ctx) => answer(q, ctx) }) : null);
 const query = () => QRY = QRY || (QY ? QY.make({ norm, left, esc, kroner, bottlesTxt, winesTxt, nameOf, styleWord, regionName, osa, entities: t => findEntities(t, IDX), within: (lang, l, e) => selectWines(e.map(x => norm(x.ref.n)).join(" "), e, [], l.slice(), lang).list }) : null);
 function answerWithFollowUp(q, ctx, noChips) {
   ctx = ctx || {};
@@ -1414,7 +1418,9 @@ function answerWithFollowUp(q, ctx, noChips) {
   if (/\b(regret|fortryde|aergre mig|regretter|bereuen)\b/.test(norm(q || "")) && ctx.wines) q = { en: "what should I drink soon?", da: "hvad skal jeg drikke snart?", fr: "que dois-je boire bientôt ?", de: "was soll ich bald trinken?" }[lang]; // what waiting would cost
   const done = r => { if (!noChips && r.kind !== "help") r.chips = nextChips(lang, r, ctx); return r; };
   const prev = ctx.prev && String(ctx.prev), t = norm(q);
-  const tk = talk(q, ctx); if (tk) { tk.asked = q; return tk; }
+  if (t && CH) { ensureIdx(ctx); const c = chatter().chat(lang, q, ctx); if (c) return done({ noLead: true, picked: false, subject: "", year: null, ...c, asked: q });
+    const tn = !ctx.tn && chatter().tonight(lang, q, ctx), r = tn && answerWithFollowUp(tn, { ...ctx, tn: true }, noChips); if (r && r.kind === "cellar") return r; }
+  const tk = talk(q, ctx); if (tk) { tk.asked = q; if (!tk.crit && ctx.crit) tk.crit = ctx.crit; return tk; } // chat in between doesn't lose the thread
   const rest = String(q || "").replace(/^\s*((hi|hey|hello|hej|hejsa|ok|okay|thanks|thank you|tak|mange tak|great|cool|perfect|nice|super|fedt|fint|godt|merci|danke|alright|right|so|well|oh|ah)\b[\s,!.:;-]*)+/i, "");
   if (rest !== String(q || "") && rest.trim().split(/\s+/).length >= 2) return answerWithFollowUp(rest, ctx, noChips);
   // "yes" to "Want me to suggest what to open tonight?"

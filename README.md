@@ -829,6 +829,9 @@ It understands typos and English, Danish, German and French, and answers in the 
   dates bought and drunk, rating, not opened), in four languages. The next message ("only the reds", "how much are they
   worth?", "which one should I open?") changes what it names and keeps the rest. Each answer ends with how the question was
   read, and a word it doesn't know is said, not skipped. Tests: `tools/sommelier-query-test.js`.
+- **To talk to** (`sommelier-chat.js`): after a pick, "why that one?", "what do we eat with it?", "how long can I keep it?" are
+  about that bottle, also with small talk in between. "What should I drink tonight?" gives one bottle and why. A joke, a
+  fact, Beaujolais Nouveau's next date, and names people mix up (Fumé and Fuissé). Tests: `tools/sommelier-chat-test.js`.
 - **Which bottle, for whom** (`sommelier-evening.js`): "white for Friday, 5 of us", "a gift for my boss, max 500", "bubbles
   for midnight, we're 10", "something for the sauce". In this order it weighs the risk that a bottle is dead (it then names
   a spare), the size of the table and the price, whether the wine is at its best, the food, how many are left, and your own
