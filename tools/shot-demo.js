@@ -1,7 +1,7 @@
 // The screenshots for the business page (business.html): a made-up wine bar, "Vinbaren Demo", with made-up wines and
 // sales, taken in a browser against the real Apps Script (gas-harness.js). Writes img/business/*.webp, one
 // picture a feature (needs Python with Pillow for the WebP).
-//   (cd .. && python3 -m http.server 8765) & node tools/shot-demo.js [da]   (da: the Danish screens, into img/business/da)
+//   node tools/shot-demo.js [da]   (da: the Danish screens, into img/business/da)
 "use strict";
 const path = require("path"), fs = require("fs");
 const { chromium } = require("./pw");
@@ -26,6 +26,8 @@ const W = [
   ["La Rioja Alta", "Spanien", "Rioja", "Haro", "Viña Ardanza Reserva", "Rød", "Tempranillo", 2016, 12, 230, "Vinimportøren", [650, 105, 6], "Cellar, shelf 2"],
   ["Taylor's", "Portugal", "Douro", "", "20 Year Old Tawny", "Hedvin", "Touriga Nacional", "", 4, 380, "Bichel", [950, 75, 2], "Bar"],
 ];
+// the places, in the language of the pictures
+if (LANG === "da") for (const w of W) w[12] = w[12].replace("Bar fridge", "Barkøleskab").replace("Cellar, shelf", "Kælder, hylde");
 const ago = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10);
 const gas = H({ Ark1: [HEAD, ...W.map(([pr, c, reg, com, n, t, g, y, q, cost, sup]) => row({ Producent: pr, Land: c, Område: reg, Kommune: com, "Mark/Navn": n, Type: t, Drue: g, Årgang: y, Antal: q, "Pris kr (WS)": cost, Kilde: sup, Anskaffet: ago(120) }))],
   Journal: [["Dato", "Producent", "Vin", "Årgang", "Land", "Område", "Drue", "Sted", "Rating", "Pris", "Note", "Foto"]] }, { settings: { OWNER_USER: "demo", OWNER_PASSWORD: "demo-pass-1" } });
@@ -39,7 +41,7 @@ const hide = pg => pg.evaluate(() => { ["adminBtn"].forEach(id => { const h = do
   ["sommBtn", "pFab", "ptabs"].forEach(id => { const e = document.getElementById(id); if (e) e.style.visibility = "hidden"; }); }); // the floating buttons and the bottom bar
 // pad: a margin round the picture in the page's own colour (rgb), in pixels of the picture
 async function save(buf, name, pad = 0, rgb = "255,255,255") {
-  const png = path.join(require("os").tmpdir(), "allwine-" + name + ".png"); fs.writeFileSync(png, buf);
+  const png = path.join(require("os").tmpdir(), "allwine-" + LANG + "-" + name + ".png"); fs.writeFileSync(png, buf);
   const py = "import sys;from PIL import Image,ImageOps;im=Image.open(sys.argv[1]).convert('RGB');p=int(sys.argv[3]);c=tuple(int(v) for v in sys.argv[4].split(','))\n" +
     "im=ImageOps.expand(im,border=p,fill=c) if p else im;im.save(sys.argv[2],'WEBP',quality=86,method=6)";
   const r = require("child_process").spawnSync("python3", ["-c", py, png, path.join(OUT, name + ".webp"), String(pad), rgb]);
@@ -68,6 +70,10 @@ async function crop(pg, name, expr, pad = 12) { // pad: css px, added round the 
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 3 });
   await require("./turnstile-fake")(ctx); await require("./ask-auto")(ctx);
   await ctx.route(require("./api-route"), async route => route.fulfill({ contentType: "application/json", body: JSON.stringify(gas.call(JSON.parse(route.request().postData() || "{}"))) }));
+  // the site's own files straight from the folder: no server needed
+  const TYPES = { html: "text/html", js: "text/javascript", json: "application/json", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", webp: "image/webp", woff2: "font/woff2", webmanifest: "application/manifest+json" }, ROOT = path.join(__dirname, "..");
+  await ctx.route(BASE + "**", r => { let f = decodeURIComponent(new URL(r.request().url()).pathname); if (f.endsWith("/")) f += "index.html"; f = path.join(ROOT, path.normalize(f));
+    return f.startsWith(ROOT) && fs.existsSync(f) ? r.fulfill({ body: fs.readFileSync(f), contentType: TYPES[f.split(".").pop()] || "application/octet-stream" }) : r.fulfill({ status: 404, body: "" }); });
   const p = await ctx.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message));
   await ctx.addInitScript(l => { try { localStorage.setItem("lang", l); localStorage.setItem("vinTips:demo", "0"); localStorage.setItem("vinCopyAsk:demo", String(Date.now())); } catch (e) {} }, LANG); // no first-steps card, no backup reminder over the screens
   await p.goto(BASE); await p.waitForTimeout(500);
@@ -107,10 +113,7 @@ async function crop(pg, name, expr, pad = 12) { // pad: css px, added round the 
   await closeAll(p);
   await p.evaluate(() => document.querySelector('#pageInventory [data-bz="count"]').click()); await p.waitForSelector("#bzCount.open");
   const cnt = await p.$$("#bzCount input[data-cnt]"); if (cnt[0]) await cnt[0].fill("11"); if (cnt[1]) await cnt[1].fill("8"); await p.keyboard.press("Tab"); await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(300);
-  // on a phone the count's table scrolls sideways and hides the difference: this one at a tablet's width
-  await p.setViewportSize({ width: 600, height: 844 }); await p.waitForTimeout(300);
-  await crop(p, "count", '[Q("#bzCount thead"), ...QA("#bzCount tbody tr").slice(0, 3)]');
-  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
+  await crop(p, "count", '[...QA("#bzCount tbody tr").slice(0, 3)]');
   await closeAll(p);
   await go(p, "accounts"); await p.evaluate(() => $("refreshBtn").click()); await p.waitForTimeout(1800);
   await crop(p, "sales", '[QA("#bizPanel .bz-ks")[0], Q("#bizPanel .bz-wk")]');

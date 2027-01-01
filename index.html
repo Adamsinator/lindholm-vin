@@ -81,7 +81,6 @@ header.top h1 em{font-style:italic;color:var(--accent)}
 .gbar{display:flex;align-items:center;gap:10px;margin:-8px 0 16px}
 .gbar .stamp{margin-left:0;margin-right:auto}
 
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
 .kpi{padding:14px 16px}
 .kpi .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-bottom:2px}
 .kpi .val{font-family:var(--serif);
@@ -558,7 +557,6 @@ body:not(.social) .fshare{display:none!important}
 .st-deleted .stchip{background:#f3d6d6;color:#7a1f1f} .st-blocked .stchip{background:#efe2c2;color:#6b4e12} .adlog summary{cursor:pointer} .adlog li{font-size:13px}
 .wgrid .gdel{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;padding:4px}
 .gridact{display:flex;align-items:center;gap:10px;flex-wrap:wrap} .gridact #gridGo{margin-left:auto}
-.appfoot{text-align:center;margin:28px 0 0;font-size:12.5px} .appfoot a{color:var(--muted)}
 .jcheck .lopt{font-size:12.5px;color:var(--muted)}
 .jdone{margin-top:12px;font-size:13px;color:var(--muted);background:var(--chip);border-radius:var(--r);padding:8px 10px}
 .clshint{color:var(--accent);opacity:.9}
@@ -673,25 +671,22 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 .side-body #insights{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px 14px}
 .side-body #stylePie,.side-body #ePie{width:140px;height:140px;float:left;margin:4px 14px 4px 0}
 .side-body .slegend{overflow:hidden}
-.mapfold summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:8px}
-.mapfold summary::-webkit-details-marker{display:none}
-.mapfold summary h2{margin:0}
-.mapfold[open] summary .ph{display:none}
-.mapfold[open] summary{margin-bottom:6px}
 /* the lists: a wine wraps rather than being cut off; its details show when it's opened */
 #tbl td,#eTbl td{padding:7px 10px}
 #tbl td.c-vint,#tbl td.c-qty,#tbl td.c-price,#eTbl td:nth-child(3),#eTbl td:nth-child(4),#eTbl td:nth-child(6){white-space:nowrap}
 #tbl .ponly,#eTbl .ponly{display:none}
 #tbl .ctry{color:var(--muted)}
 @media (min-width:701px){
-  /* the cellar as a wine list: producer, wine (name and classification, on two lines if it needs them), vintage,
-     where it's from (commune · region · country), price. The bottles, the commune's own column and the rest are in
-     the wine's details (the columns stay, given no width: the details row spans seven, and Safari keeps a hidden one) */
+  /* the cellar as a wine list; bottles and commune keep columns with no width (the details span seven) */
   #tbl{table-layout:fixed}
   #tbl thead th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:10px 10px;letter-spacing:.05em}
   #tbl th.c-prod{width:26%} #tbl th.c-vint{width:90px} #tbl th.c-reg{width:24%} #tbl th.c-price{width:112px}
   #tbl:not(.o-comm) th.c-comm,#tbl:not(.o-comm) tr.main td.c-comm,#tbl:not(.o-qty) th.c-qty,#tbl:not(.o-qty) tr.main td.c-qty{width:0;padding:0;font-size:0;border:0;overflow:hidden;visibility:hidden}
-  #tbl tr.main td{overflow:hidden;overflow-wrap:anywhere}
+  /* every row the same two lines: the producer over its badge and window, the commune over its region */
+  #tbl tr.main{height:55px} #tbl tr.main td{overflow:hidden;text-overflow:ellipsis;padding:7px 12px 6px;line-height:20px}
+  #tbl .c-prod,#tbl .c-reg,#tbl .prod,#tbl .ocm{white-space:nowrap} #tbl .prod,#tbl .ocm{display:block;overflow:hidden;text-overflow:ellipsis}
+  #tbl .c-prod .prod+*{margin-left:0} #tbl .ocm i{display:none}
+  #tbl .c-wine .wname{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden} #tbl .c-wine:has(.wstg) .wname{-webkit-line-clamp:1}
   #eTbl tr.main td:first-child{max-width:0;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* Enjoyed: fixed widths, so the same in every browser; the wine has the rest */
   #eTbl{table-layout:fixed}
@@ -788,7 +783,6 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 .rack-shelves .sh-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .rack-shelves b{font-variant-numeric:tabular-nums;font-weight:600}
 .rack-shelves .sh-t{height:8px;border-radius:2px;background:rgba(255,255,255,.07);border-bottom:2px solid rgba(201,155,71,.55)} .rack-shelves .sh-t i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#7C2D3E,#A64B5E)}
 .rack-shelves button:hover .sh-t i{filter:brightness(1.25)}
-.wall .rackcard .rc-c{font-size:12px;color:var(--muted);margin-top:2px}
 @media (prefers-reduced-motion:reduce){ .btl{animation:none;opacity:1;transform:none} .btl.soon .cp{animation:none} }
 /* ---------- phones: an app — a slim top bar, the pages as tabs at the bottom, ＋ for adding, the rest in two menus ---------- */
 .pmore,.pme,.ptabs,.pfab{display:none}
@@ -1895,6 +1889,6 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 <script src="wine-kb.js?v=2"></script>
 <script src="piemonte-mga.js?v=1"></script>
 <script src="share-crypto.js?v=2"></script>
-<script src="app.js?v=167"></script>
+<script src="app.js?v=168"></script>
 </body>
 </html>

@@ -28,7 +28,7 @@
   const draw = () => { const lang = (window.I18N && I18N.lang) || "en", w = W[lang] || W.en, s = S[lang] || S.en, l = lang === "da" ? "da/" : "";
     st.innerHTML = `<img src="img/storage/cellar-3d.webp" srcset="img/storage/cellar-3d-600.webp 600w, img/storage/cellar-3d.webp 1200w" sizes="(max-width:640px) 100vw, 560px" alt="${s.alt}" width="1200" height="1057" loading="lazy" decoding="async">
       <div><span class="kick">${s.kick}</span><h2>${s.h}</h2><p>${s.p}</p></div>`;
-    a.innerHTML = `<img src="img/business/${l}quicksell.webp" alt="" width="1146" height="1248" loading="lazy" decoding="async">
+    a.innerHTML = `<img src="img/business/${l}quicksell.webp" alt="" width="1170" height="1227" loading="lazy" decoding="async">
       <div><span class="kick">${w.kick}</span><h2>${w.h}</h2><p>${w.p}</p><span class="open">${w.go}</span></div>`; };
   draw(); const foot = land.querySelector("[data-sitefoot]");
   [st, a].forEach(x => foot ? land.insertBefore(x, foot) : land.appendChild(x)); // above the footer, the new thing first

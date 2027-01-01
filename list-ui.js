@@ -32,7 +32,7 @@
   window.ACQF = w => { const d = String(w.acquired || ""), a = state.acq; if(a === "-") return !d; if(!d) return false;
     const [f, t] = span(a); // a date with only a year or a month counts from its start; "to" includes the whole of what it names
     return (!f || d >= f.slice(0, d.length)) && (!t || d.slice(0, t.length) <= t); };
-  window.ACQT = w => (state.acq || state.sortK === "acquired") && w.acquired ? `<span class="acqt">${esc(PHONE.matches ? day(w.acquired) : word("Bought {0}", day(w.acquired)))} · </span>` : "";
+  window.ACQT = w => (state.acq || state.sortK === "acquired") && w.acquired ? `<span class="acqt">${esc(PHONE.matches ? day(w.acquired) : word("Bought {0}", day(w.acquired)))}<i> · </i></span>` : "";
 
   /* ---- the search: every word must be somewhere. A colour word means the colour (or that very word in the name) ---- */
   const COLOUR = {}, SYN = ["bourgogne burgundy burgund", "piemonte piedmont piemont", "toscana tuscany toscane toskana", "sicilia sicily sicilien sizilien sicile", "veneto venetien venetie", "alsace elsass", "mosel moselle", "rhone", "champagne champagner", "frankrig frankreich france", "italien italie", "tyskland allemagne", "spanien espagne spain", "ostrig autriche", "danmark danemark", "schweiz suisse", "graekenland griechenland grece", "ungarn hongrie"].map(s => s.split(" "));
@@ -53,7 +53,8 @@
       const best = words.filter(x => x.length > 3).map(x => [far(t, x, max), -n.get(x), x]).filter(x => x[0] <= max).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0]; if(!best) return null; changed = true; return best[2]; });
     return changed && !to.includes(null) ? to : null; }
 
-  document.head.insertAdjacentHTML("beforeend", `<style>
+  document.head.insertAdjacentHTML("beforeend", `<style>@media(min-width:701px){#tbl .acqt{display:block;overflow:hidden;text-overflow:ellipsis} #tbl .acqt i{display:none} #tbl .acqt+.ocm{display:inline} #tbl .acqt+.ocm i{display:inline}} #tbl .acqt i,#tbl .ocm i{font-style:normal}
+
 #fChips{display:none} #fixNote{font-size:13.5px;color:var(--muted);margin:0 0 8px} #fixNote:empty{display:none} #fixNote b{color:var(--ink)}
 #fBtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 8px;border:0;background:none;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1.5px;text-underline-offset:6px;font:600 15px/1 var(--sans,system-ui);cursor:pointer}
 #fBtn b{background:var(--accent);color:var(--accent-ink,#fff);border-radius:99px;min-width:20px;padding:3px 5px;font-size:12px;text-align:center} #fBtn b:empty{display:none}
