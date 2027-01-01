@@ -12,7 +12,7 @@ const norm = s => " " + String(s || "").toLowerCase().normalize("NFD").replace(/
 // the regions there are packs for; the Côte d'Or links to its own atlas
 // kw: words on a label that put a bottle in the region; regional: what the pack's "regional" land is
 const REGIONS = [
-  { id: "cotedor", name: "Côte d'Or", file: "atlas-cotedor.js?v=5", topo: "atlas-cotedor-topo.js?v=1", dem: "atlas-cotedor-dem.js?v=1", geol: "atlas-cotedor-geol.js?v=1", ui: "atlas-cotedor-ui.js?v=9", ld: "atlas-cotedor-ld.js?v=2", match: "burgundy-match.js?v=3",
+  { id: "cotedor", name: "Côte d'Or", file: "atlas-cotedor.js?v=5", topo: "atlas-cotedor-topo.js?v=1", dem: "atlas-cotedor-dem.js?v=1", geol: "atlas-cotedor-geol.js?v=1", ui: "atlas-cotedor-ui.js?v=10", ld: "atlas-cotedor-ld.js?v=2", match: "burgundy-match.js?v=3",
   ll: [47.15, 4.86], country: "fr", kind: "Grands crus, premiers crus and village climats, with their owners", regional: "" },
   { id: "chablis", name: "Chablis", file: "atlas-chablis.js?v=1", wx: "atlas-chablis-wx.js?v=1", topo: "atlas-chablis-topo.js?v=1", dem: "atlas-chablis-dem.js?v=1", geol: "atlas-chablis-geol.js?v=1", ld: "atlas-chablis-ld.js?v=1", own: "atlas-chablis-own.js?v=1", ll: [47.811, 3.796], country: "fr", kind: "Grand cru · premier cru", regional: "Regional (Petit Chablis…)" },
   { id: "chalonnaise", name: "Côte Chalonnaise", file: "atlas-chalonnaise.js?v=1", wx: "atlas-chalonnaise-wx.js?v=1", topo: "atlas-chalonnaise-topo.js?v=1", dem: "atlas-chalonnaise-dem.js?v=1", geol: "atlas-chalonnaise-geol.js?v=1", ld: "atlas-chalonnaise-ld.js?v=1", ll: [46.782, 4.711], country: "fr", kind: "Premier cru", regional: "Regional (Bourgogne Côte Chalonnaise)" },
@@ -187,7 +187,8 @@ function layoutLabels() {
 }
 let LABEL_BOXES = [];
 // the viewBox moves at once; labels, detail and relief follow on the next frame, or once a drag pauses
-let relayRaf = 0, relayT = 0, vbC = null, rectC = null;
+let relayRaf = 0, relayT = 0, vbC = null, rectC = null, drawnAt = 0, drawMs = 50;
+let TURN = null; // a turn under way, drawn as the picture turned: { t: degrees, x, y: about this point of the map box }
 const mapview = $("mapview");
 // the map's place on the page as laid out, not as the gesture's transform shows it (measured while none is on)
 const mapRect = () => mapview.style.transform && rectC ? rectC : (rectC = svg.getBoundingClientRect());
@@ -201,14 +202,18 @@ function setView(v, live) {
   if (!v || !v.every(Number.isFinite) || v[2] <= 0 || (st.pack && v[2] > maxW() * 4)) { if (!setView.warned) { setView.warned = 1; console.warn("atlas: an impossible view was refused " + JSON.stringify(v) + " " + String(new Error().stack).split("\n").slice(2, 6).join(" | ")); } return; }
   st.view = v; cancelAnimationFrame(relayRaf); clearTimeout(relayT);
   // past 8× the picture would be huge to paint: redraw now
-  if (live && vbC && Math.abs(Math.log(vbC[2] / v[2])) > Math.log(8)) live = false;
+  if (live && !TURN && vbC && Math.abs(Math.log(vbC[2] / v[2])) > Math.log(8)) live = false;
   if (live && vbC) { const k = vbC[2] / v[2], r = mapRect().width / vbC[2] * k;
-    mapview.style.transform = `translate(${((vbC[0] - v[0]) * r).toFixed(1)}px,${((vbC[1] - v[1]) * r).toFixed(1)}px) scale(${k.toFixed(5)})`;
+    // far enough that the edges show bare, or the picture is coarse: redraw under way, as often as this device can afford
+    if (!TURN && (k > 2 || v[0] < vbC[0] - v[2] * .1 || v[1] < vbC[1] - v[3] * .1 || v[0] + v[2] > vbC[0] + vbC[2] + v[2] * .1 || v[1] + v[3] > vbC[1] + vbC[3] + v[3] * .1) && performance.now() - drawnAt > Math.min(900, Math.max(140, drawMs * 3))) {
+      const t0 = drawnAt = performance.now(); vbC = v.slice(); mapview.style.transform = ""; svg.setAttribute("viewBox", v.map(x => x.toFixed(2)).join(" "));
+      requestAnimationFrame(() => setTimeout(() => { drawMs = performance.now() - t0; })); relayT = setTimeout(commitView, 120); return; }
+    mapview.style.transform = (TURN ? `translate(${TURN.x}px,${TURN.y}px) rotate(${TURN.t.toFixed(2)}deg) translate(${-TURN.x}px,${-TURN.y}px) ` : "") + `translate(${((vbC[0] - v[0]) * r).toFixed(1)}px,${((vbC[1] - v[1]) * r).toFixed(1)}px) scale(${k.toFixed(5)})`;
     relayT = setTimeout(commitView, 120); return; }
   commitView();
 }
 function commitView() {
-  clearTimeout(relayT); const v = st.view; if (!v) return;
+  clearTimeout(relayT); const v = st.view; if (!v) return; if (TURN) { relayT = setTimeout(commitView, 120); return; }
   vbC = v.slice(); mapview.style.transform = "";
   svg.setAttribute("viewBox", v.map(x => x.toFixed(2)).join(" ")); // not rounded to the metre: 150 m across, that's a visible jump
   cancelAnimationFrame(relayRaf); relayRaf = requestAnimationFrame(relayout); scaleBar();
@@ -396,52 +401,64 @@ function zoomAt(f, cx, cy, ms) {
 }
 const toSvg = e => { const r = mapRect(), [x, y, w, h] = st.view; return [x + (e.clientX - r.left) / r.width * w, y + (e.clientY - r.top) / r.height * h]; };
 // a wheel notch is ~100, a trackpad pinch small ctrl+wheel steps; a trackpad's scroll (wheelDeltaY = −3 × deltaY) pans
-let wheelT = 0;
+let wheelT = 0, wheelOut = 0;
+function leaveRegion() { const cc = st.region.country; location.hash = mapped().includes(cc) ? "#c=" + cc : ""; }
 const padScroll = e => !e.ctrlKey && e.deltaMode === 0 && (e.wheelDeltaY ? Math.abs(e.wheelDeltaY + 3 * e.deltaY) < 1.5 : e.deltaX !== 0);
-svg.addEventListener("wheel", e => { if (!st.view) return; e.preventDefault(); stopGlide(); cancelAnimationFrame(flyRaf);
+svg.addEventListener("wheel", e => { if (!st.view) return; e.preventDefault(); if (gest) return; stopGlide(); // Safari's pinch has its own events cancelAnimationFrame(flyRaf);
   if (st.pack && padScroll(e)) { const r = mapRect(), [x, y, w, h] = st.view; setView([x + e.deltaX / r.width * w, y + e.deltaY / r.height * h, w, h], true);
     clearTimeout(wheelT); wheelT = setTimeout(() => { if (st.view) setView(st.view); }, 150); return; }
   const [cx, cy] = toSvg(e);
-  const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; zoomAt(Math.exp(Math.max(-1, Math.min(1, dy * (e.ctrlKey ? .01 : .0016)))), cx, cy); }, { passive: false });
+  const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  if (dy > 0 && st.pack && clampW(st.view[2] * 1.01) === st.view[2]) { if ((wheelOut += Math.min(dy, 60)) > 420) { wheelOut = 0; leaveRegion(); } return; } wheelOut = 0; // on past the region: its country
+  zoomAt(Math.exp(Math.max(-1, Math.min(1, dy * (e.ctrlKey ? .01 : .0016)))), cx, cy); }, { passive: false });
 /* touch and mouse, as on a phone map: a drag pans and a flick glides on, slowing; a pinch zooms and pans together,
    keeping the point between the fingers under them; lifting one finger carries on as a pan without a jump; a double-tap
    or double-click zooms in, a two-finger tap out; Option (Alt) and a drag turns it */
 const ptrs = new Map(); let moved = 0, pinch = null, pan = null, trail = [], glideRaf = 0, lastTap = null, tz = null, tapT = 0, rdrag = null;
 function stopGlide() { cancelAnimationFrame(glideRaf); glideRaf = 0; }
 const startPan = (x, y) => { pan = { x, y, v: st.view.slice() }; trail = [[performance.now(), x, y]]; };
-function startPinch() { const [a, b] = [...ptrs.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  pinch = { d: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), w: st.view[2], c: toSvg({ clientX: m[0], clientY: m[1] }), ang: Math.atan2(b[1] - a[1], b[0] - a[0]), a0: ROT.a, turn: 0, turning: false,
-    t0: performance.now(), m0: m, mv: 0 }; pan = null; }
+// zoom and turn together, by two fingers on the glass or (Safari) on a trackpad: k how far spread, tw degrees twisted, at a
+// point of the screen. It turns from 12° on, or 25° once it has zoomed: a hand that spreads its fingers turns a little too
+let gest = null;
+const gestStart = (x, y) => { const c = toSvg({ clientX: x, clientY: y }); return { w: st.view[2], c, p: unrotP(c), a0: ROT.a, turn: 0, base: 0, turning: false, zoomed: false, x, y }; };
+function gestMove(g, k, tw, x, y) {
+  if (!g.turning) { if (Math.abs(Math.log(k)) > .15) g.zoomed = true; const lim = g.zoomed ? 25 : 12; if (Math.abs(tw) > lim) { g.turning = true; g.base = Math.sign(tw) * lim; } }
+  const r = mapRect(), w = clampW(g.w / k), h = w * aspect(); g.x = x; g.y = y; g.out = g.w / k / w;
+  if (g.turning) { g.turn = tw - g.base; TURN = { t: g.turn, x: x - r.left, y: y - r.top }; }
+  setView([g.c[0] - (x - r.left) / r.width * w, g.c[1] - (y - r.top) / r.height * h, w, h], true);
+}
+function gestEnd(g) {
+  const on = TURN; TURN = null;
+  if (on) { let a = Math.round(g.a0 + g.turn); if (Math.abs(((a % 360) + 540) % 360 - 180) < 7) a = 0; rotateTo(a, g.p, [g.x, g.y]); } // near north: north
+  if (g.out > 1.5) leaveRegion(); // pinched on past the whole region
+}
+function startPinch() { const [a, b] = [...ptrs.values()], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2;
+  pinch = Object.assign(gestStart(x, y), { d: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), ang: Math.atan2(b[1] - a[1], b[0] - a[0]), t0: performance.now(), m0: [x, y], mv: 0 }); pan = null; }
 svg.addEventListener("pointerdown", e => { stopGlide(); cancelAnimationFrame(flyRaf); ptrs.set(e.pointerId, [e.clientX, e.clientY]); try { svg.setPointerCapture(e.pointerId); } catch (x) {} svg.classList.add("drag");
   if (ptrs.size === 1) moved = 0;
-  if (!st.view) return; // the start page: its dots are links
+  if (!st.view) return; // the start page: atlas-home.js moves it
   // a second tap held and dragged: zoom with one finger, about the first tap
   tz = ptrs.size === 1 && e.pointerType === "touch" && lastTap && performance.now() - lastTap[0] < 320 && Math.hypot(e.clientX - lastTap[1], e.clientY - lastTap[2]) < 32
     ? { y: e.clientY, sx: e.clientX, sy: e.clientY, w: st.view[2], c: toSvg(e), used: false } : null;
   if (tz || ptrs.size > 1) clearTimeout(tapT); // the first tap was the start of a zoom
   if (ptrs.size > 1) moved = Math.max(moved, 6); // then no tap
-  if (ptrs.size === 1 && e.pointerType === "mouse" && e.altKey && st.pack) { rdrag = { x: e.clientX, a0: ROT.a, turn: 0 }; pan = null; return; }
+  if (ptrs.size === 1 && e.pointerType === "mouse" && (e.altKey || e.button === 2) && st.pack) { const r = mapRect(); rdrag = Object.assign(gestStart(r.left + r.width / 2, r.top + r.height / 2), { x0: e.clientX }); pan = null; return; }
   if (ptrs.size === 1) startPan(e.clientX, e.clientY); else if (ptrs.size === 2) startPinch(); });
 svg.addEventListener("pointermove", e => {
   if (!ptrs.has(e.pointerId) || !st.view) return;
   const [px, py] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
   moved += Math.abs(e.clientX - px) + Math.abs(e.clientY - py);
   const r = mapRect();
-  if (rdrag) { rdrag.turn = (e.clientX - rdrag.x) * .4; applyRot(rdrag.a0 + rdrag.turn); return; }
+  if (rdrag) { const d = (e.clientX - rdrag.x0) * .4; if (Math.abs(d) > 1) { rdrag.turning = true; gestMove(rdrag, 1, d, rdrag.x, rdrag.y); } return; }
   if (tz && ptrs.size === 1) { const dy = e.clientY - tz.y; if (Math.abs(dy) > 8) tz.used = true;
     if (tz.used) { pan = null; const w = clampW(tz.w * Math.exp(-dy / 150)), h = w * aspect();
       setView([tz.c[0] - (tz.sx - r.left) / r.width * w, tz.c[1] - (tz.sy - r.top) / r.height * h, w, h], true); }
     return; }
   if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()], d = Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]));
-    // a twist of more than 20° turns the map, but only in a pinch that hasn't already zoomed: a hand that spreads its
-    // fingers turns a little as it does, and that turned the map when only a zoom was meant
     let tw = (Math.atan2(b[1] - a[1], b[0] - a[0]) - pinch.ang) * 180 / Math.PI; tw = ((tw + 540) % 360) - 180;
-    if (!pinch.turning && Math.abs(Math.log(d / pinch.d)) > .15) pinch.zoomed = true;
-    if (!pinch.turning && !pinch.zoomed && Math.abs(tw) > 20) pinch.turning = true;
-    if (pinch.turning) { pinch.turn = tw; applyRot(pinch.a0 + tw); }
-    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, w = clampW(pinch.w * pinch.d / d), h = w * aspect();
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
     pinch.mv = Math.max(pinch.mv, Math.abs(d - pinch.d), Math.hypot(mx - pinch.m0[0], my - pinch.m0[1]));
-    setView([pinch.c[0] - (mx - r.left) / r.width * w, pinch.c[1] - (my - r.top) / r.height * h, w, h], true); moved += 10; return; }
+    gestMove(pinch, d / pinch.d, tw, mx, my); moved += 10; return; }
   if (ptrs.size === 1 && pan) { const [x, y, w, h] = pan.v;
     setView([x - (e.clientX - pan.x) / r.width * w, y - (e.clientY - pan.y) / r.height * h, w, h], true);
     const now = performance.now(); trail.push([now, e.clientX, e.clientY]); while (trail.length > 2 && now - trail[0][0] > 90) trail.shift(); }
@@ -453,12 +470,12 @@ function glideFrom(vx, vy) { const r = mapRect(); let last = performance.now();
     if (Math.hypot(vx, vy) > .02) glideRaf = requestAnimationFrame(step); else { glideRaf = 0; setView(st.view); } };
   glideRaf = requestAnimationFrame(step); }
 const up = e => { const had = ptrs.size; ptrs.delete(e.pointerId);
-  if (rdrag && !ptrs.size) { const r = rdrag; rdrag = null; applyRot(ROT.a); if (Math.abs(r.turn) > 1) rotateTo(Math.round((r.a0 + r.turn) / 5) * 5); }
+  if (rdrag && !ptrs.size) { const g = rdrag; rdrag = null; gestEnd(g); }
   // a two-finger tap zooms out
   const tap2 = had === 2 && pinch && !pinch.turning && performance.now() - pinch.t0 < 300 && pinch.mv < 12;
   if (had === 2 && ptrs.size === 1 && st.view && !tap2) { const [x, y] = [...ptrs.values()][0]; startPan(x, y); } // one finger left: pan on from here
-  if (ptrs.size < 2 && pinch) { if (pinch.turning) { const p = pinch; applyRot(ROT.a); rotateTo(Math.round((p.a0 + p.turn) / 5) * 5); }
-    if (tap2 && st.pack) zoomAt(2, pinch.c[0], pinch.c[1], 260); pinch = null; }
+  if (ptrs.size < 2 && pinch) { const g = pinch; pinch = null; gestEnd(g); if (!st.pack) return;
+    if (tap2) zoomAt(2, g.c[0], g.c[1], 260); if (pan) startPan(pan.x, pan.y); }
   if (!ptrs.size) { svg.classList.remove("drag");
     if (pan && moved >= 6 && trail.length >= 2) { const [t0, x0, y0] = trail[0], [t1, x1, y1] = trail[trail.length - 1], dt = Math.max(8, t1 - t0);
       const vx = (x1 - x0) / dt, vy = (y1 - y0) / dt; if (performance.now() - t1 < 60 && Math.hypot(vx, vy) > .25) glideFrom(vx, vy); else if (st.view) setView(st.view); }
@@ -467,7 +484,7 @@ const up = e => { const had = ptrs.size; ptrs.delete(e.pointerId);
 svg.addEventListener("pointerup", e => { const tgt = document.elementFromPoint(e.clientX, e.clientY), touch = e.pointerType === "touch";
   if (!ptrs.has(e.pointerId)) return; up(e); // not pressed on the map (a search hit's list, gone)
   if (tz) { const used = tz.used; tz = null; if (used) { lastTap = null; return; } } // a one-finger zoom: not a tap
-  const hd = !st.pack && tgt && tgt.closest && tgt.closest(".hd, .ol"); if (hd) { goTo(hd.dataset.id); return; }
+  const hd = !st.pack && moved < 6 && tgt && tgt.closest && tgt.closest(".hd, .ol"); if (hd) { goTo(hd.dataset.id); return; }
   const cn = !st.pack && moved < 6 && tgt && tgt.closest && tgt.closest(".on[data-c]"); if (cn && cn.dataset.c !== EU.c) { location.hash = "#c=" + cn.dataset.c; return; }
   if (moved >= 6 || !st.pack) return;
   // a second tap close by, soon after: zoom in there (the first tap's selection stands)
@@ -498,12 +515,13 @@ function villageAt(px, py) {
 let lastPtr = "";
 svg.addEventListener("pointerdown", e => { lastPtr = e.pointerType; }, true);
 svg.addEventListener("dblclick", e => { if (!st.pack || PROF.on) return; e.preventDefault(); if (lastPtr === "touch") return; const [cx, cy] = toSvg(e); zoomAt(.5, cx, cy, 260); });
-// Safari's own page pinch would fight the map's; a Mac trackpad's twist (no pointers down) turns the map
-let gRot = null;
-svg.addEventListener("gesturestart", e => { e.preventDefault(); gRot = !ptrs.size && lastPtr !== "touch" && st.pack ? { a0: ROT.a, turn: 0, on: false } : null; });
-svg.addEventListener("gesturechange", e => { e.preventDefault(); if (!gRot || typeof e.rotation !== "number") return;
-  if (!gRot.on && Math.abs(e.rotation) > 12) gRot.on = true; if (gRot.on) { gRot.turn = e.rotation; applyRot(gRot.a0 + e.rotation); } });
-svg.addEventListener("gestureend", () => { const g = gRot; gRot = null; if (g && g.on) { applyRot(ROT.a); rotateTo(Math.round((g.a0 + g.turn) / 5) * 5); } });
+// Safari: a trackpad's pinch and twist come as gesture events (scale, rotation), not as a wheel; on a phone the same events
+// come beside the fingers' pointers, and only its own page zoom has to be stopped
+svg.addEventListener("gesturestart", e => { e.preventDefault(); if (ptrs.size || lastPtr === "touch" || !st.view || !st.pack) return; stopGlide(); cancelAnimationFrame(flyRaf); gest = gestStart(e.clientX, e.clientY); });
+svg.addEventListener("gesturechange", e => { e.preventDefault(); if (gest && st.view && e.scale > 0) gestMove(gest, e.scale, e.rotation || 0, gest.x, gest.y); });
+svg.addEventListener("gestureend", e => { e.preventDefault(); const g = gest; gest = null; if (g && st.view) gestEnd(g); });
+for (const n of ["touchstart", "touchmove"]) svg.addEventListener(n, e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+svg.addEventListener("contextmenu", e => { if (st.pack) e.preventDefault(); }); // the right button turns the map
 /* ---------- the locator: the region north up, small, with the view's outline (turned with the map); shown once you've
    zoomed in, where it's useful, and a click there flies the view to that spot ---------- */
 const LOC = { el: null, bb: null, vp: null };
@@ -532,12 +550,12 @@ $("locator").addEventListener("click", e => { if (!st.pack || !st.view) return; 
 function compassSync() { const b = $("compass"); if (!b) return; b.hidden = !st.pack;
   b.querySelector(".needle").setAttribute("transform", `rotate(${-ROT.a})`); b.classList.toggle("turned", !!ROT.a);
   b.title = b.ariaLabel = ROT.a ? t("Turned {0}°: click to put north up", ((ROT.a % 360) + 360) % 360) : t("North is up"); }
-function rotateTo(deg, keep) {
+function rotateTo(deg, keep, at) { // at: where on the screen the kept place stays, else the middle
   deg = ((Math.round(deg) % 360) + 540) % 360 - 180; // −180…180
   if (!st.pack || !st.view) { ROT.a = deg; return; }
   const [x, y, w, h] = st.view, mid = keep || unrotP([x + w / 2, y + h / 2]); // the place in the middle of the screen stays there
   ROT.a = deg; try { localStorage.setItem("atlasRot", deg); } catch (e) {}
-  applyRot(deg); const m = rotP(mid); setView([m[0] - w / 2, m[1] - h / 2, w, h]); compassSync();
+  applyRot(deg); const m = rotP(mid), r = mapRect(), fx = at ? (at[0] - r.left) / r.width : .5, fy = at ? (at[1] - r.top) / r.height : .5; setView([m[0] - w * fx, m[1] - h * fy, w, h]); compassSync();
 }
 $("compass").onclick = () => rotateTo(0);
 $("rotL").onclick = () => rotateTo(ROT.a - 15);
@@ -591,6 +609,7 @@ svg.addEventListener("keydown", e => {
 $("profBtn").onclick = () => profToggle();
 $("pngBtn").onclick = exportPNG;
 $("printBtn").onclick = () => window.print();
+loadScript("atlas-home.js?v=1").catch(() => {}); // the start map, moved by hand
 // the atlas files, packs and relief tiles kept for a second visit (atlas-sw.js)
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("atlas-sw.js").catch(() => {});
 

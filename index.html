@@ -21,12 +21,12 @@
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-title" content="AllWine">
 <meta name="theme-color" content="#7C2D3E">
-<meta name="i18n-extra" content="i18n-cellar-da.js?v=15 i18n-cellar-fr.js?v=15 i18n-cellar-de.js?v=15">
+<meta name="i18n-extra" content="i18n-cellar-da.js?v=16 i18n-cellar-fr.js?v=16 i18n-cellar-de.js?v=16">
 <script src="config.js?v=9"></script>
 <style>
 :root{
-  /* rounded corners: controls and small boxes, then cards, dialogs and panels */
-  --r:10px; --r-lg:16px;
+  /* corners: crisp, controls and small boxes, then cards, dialogs and panels */
+  --r:3px; --r-lg:6px;
   --bg:#F4EFE6; --card:#F4EFE6; --card2:#EDE6DA; --ink:#1F1A16; --muted:#6E6258;
   --line:#D9CFC0; --accent:#7A1F2B; --accent-ink:#FFFFFF; --gold:#94702F;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
@@ -70,11 +70,12 @@ header.top h1 em{font-style:italic;color:var(--accent)}
 .gate a:not(.atlascard){color:var(--accent)}
 .gate label.stay{text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--ink)}
 .btn.danger{color:var(--c-red)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.btn{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:var(--r);
-  padding:7px 12px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
-.btn:hover{border-color:var(--ink)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.actions{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+/* one solid button a view; every other action is text with a rule under it, as the tabs are */
+.btn{border:1px solid transparent;background:none;color:var(--ink);border-radius:var(--r);
+  padding:7px 8px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1.5px;text-underline-offset:6px}
+.btn:hover,.btn[aria-pressed=true],.btn[aria-expanded=true]{color:var(--accent);text-decoration-color:currentColor}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);text-decoration:none;padding-inline:16px} .btn.primary:hover{filter:brightness(1.12)}
 .btn.quiet{border-color:transparent;background:none;color:var(--muted);font-weight:500}
 .stamp{margin-left:auto;align-self:center;font-size:12px;color:var(--muted)}
 .gbar{display:flex;align-items:center;gap:10px;margin:-8px 0 16px}
@@ -166,15 +167,15 @@ header.top h1 em{font-style:italic;color:var(--accent)}
 
 .filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .filters input[type=search],.filters select,.modal input,.modal select,.modal textarea,.gate input{
-  background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:var(--r);
-  padding:8px 10px;font-size:14px;font-family:inherit}
+  background:none;border:0;border-bottom:1.5px solid var(--line);color:var(--ink);border-radius:0;
+  padding:8px 4px;font-size:14px;font-family:inherit} .filters :is(input,select):hover,.modal :is(input,select,textarea):hover{border-color:var(--muted)}
 .filters input[type=search]{flex:1;min-width:180px}
 /* a select is as wide as its longest option: a long region or country typed by hand mustn't widen the page */
 .filters select{max-width:100%;min-width:0;text-overflow:ellipsis} .modal select{max-width:100%}
 input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible{
   outline:2px solid var(--accent);outline-offset:1px}
 .count{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
-.clearbtn{border:1px solid var(--line);background:var(--card);color:var(--accent);border-radius:var(--r);
+.clearbtn{border:0;background:none;color:var(--accent);
   padding:8px 10px;font-size:13px;cursor:pointer;font-family:inherit;display:none}
 .clearbtn.show{display:inline-block}
 
@@ -245,15 +246,15 @@ td.emptyrow{text-align:center;color:var(--muted);padding:34px 16px;font-size:14p
 .wj-h{color:var(--muted)}
 .wj-n{display:block;color:var(--ink);white-space:pre-wrap}
 .wj-more{border:0;background:none;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 0 0}
-.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.links a,.links button{font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none;
-  border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;cursor:pointer;font-family:inherit}
-.links a:hover,.links button:hover{border-color:var(--accent)}
+.links{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.links a,.links button{font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1.5px;text-underline-offset:5px;
+  border:0;background:none;padding:6px 0;cursor:pointer;font-family:inherit}
+.links a:hover,.links button:hover{color:var(--accent);text-decoration-color:currentColor}
 .links button.drink{color:var(--ink)}
-.links button.go{background:var(--accent);border-color:var(--accent);color:#fff}
+.links button.go,.links button.go:hover{background:var(--accent);color:#fff;border-radius:var(--r);padding:7px 14px;text-decoration:none}
 .dset{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 14px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .dset>*{display:flex;flex-direction:column;gap:4px;font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);min-width:0}
-.dset input,.dset select{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:var(--r);padding:6px 8px;
+.dset input,.dset select{background:none;border:0;border-bottom:1.5px solid var(--line);color:var(--ink);border-radius:0;padding:6px 2px;
   font:inherit;font-size:13px;text-transform:none;letter-spacing:0;width:100%;box-sizing:border-box;min-width:0}
 .dset .winwrap{grid-column:1/-1;flex-flow:row wrap;align-items:center;gap:6px}
 .winwrap>:not(.wl){text-transform:none;letter-spacing:0} .winwrap .wl{flex-basis:100%}
@@ -336,46 +337,8 @@ footer{margin-top:28px;color:var(--muted);font-size:12.5px;max-width:70ch} foote
 .reccode{font:600 18px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;background:var(--bg);border:1px dashed var(--line);border-radius:var(--r);padding:12px 14px;word-break:break-all;user-select:all}
 .lockline{font-size:12.5px;color:var(--muted);margin:12px 0 0;line-height:1.45}
 .modal .err{color:var(--accent);font-size:13px;min-height:18px;margin-top:10px}
-/* import */
-.modal .card.imp{max-width:880px}
-.impdrop{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;border:2px dashed var(--line);border-radius:var(--r-lg);background:var(--card2);cursor:pointer;text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--ink)!important;padding:16px;text-align:center}
-.impdrop.over{border-color:var(--accent);background:var(--bg)}
-.impdrop input{width:auto!important;max-width:100%}
-.impfile{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
-.impfile select{width:auto!important}
-.imphint{font-size:13px;color:var(--muted);margin:8px 0 4px}
-.impcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.2fr);gap:4px 10px;align-items:center;font-size:13px;max-height:38vh;overflow:auto;padding:6px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.impcols .ih{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
-.impcols .il{font-weight:600;overflow-wrap:anywhere}
-.impcols .is{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.impcols select{padding:5px 6px!important;font-size:13px!important}
-.impcols select.on{border-color:var(--accent)}
 .modal h3{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:16px 0 6px;font-weight:600}
-.impprev{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);padding-bottom:10px} /* room for a scrollbar drawn over the content (macOS) */
-.impprev table{border-collapse:collapse;width:100%;font-size:12.5px}
-.impprev th,.impprev td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
-.impprev th{font-weight:600;color:var(--muted);background:var(--card2)}
-.impprev tr:last-child td{border-bottom:0}
-.impprev .dup{font-size:11px;color:var(--gold);font-weight:600}
-.impsum{font-size:14px;margin:10px 0 0}
-.impsum small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
-.impfixes{max-height:30vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r);padding:2px 10px 8px}
-.tidyhealth h3 .aimeta{font-weight:400;margin-left:6px}.thbars{display:grid;gap:6px;margin:6px 0 12px}
-.thbar{display:grid;grid-template-columns:8.5em 1fr 3.2em;align-items:center;gap:8px;font-size:13.5px}.thbar b{text-align:right;font-weight:600}
-.thbar i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--p),var(--line) var(--p))}
-.tlook{border-top:1px solid var(--line);padding:8px 0}.tlook summary{cursor:pointer;font-weight:600}.tlook summary .aimeta{font-weight:400}
-.tlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tlw{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
-.tlw:hover{border-color:var(--accent)}
-.impfixes label.jcheck{margin-top:6px;font-size:13px;align-items:flex-start}
-.impfixes .fixf{display:inline-block;min-width:92px;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
 .aimeta{color:var(--muted);font-size:12.5px}
-#impDup{border:1px solid var(--line);border-radius:var(--r);padding:6px 12px 10px;margin:12px 0 0}
-#impDup legend{font-size:13.5px;padding:0 4px}
-.expopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
-.expopt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:12px 14px;height:auto}
-.expopt small{font-size:12.5px;color:var(--muted);font-weight:400}
-@media (max-width:480px){.expopts{grid-template-columns:1fr}}
-@media (max-width:600px){.impcols{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.impcols .is{display:none}}
 .spin{text-align:center;color:var(--muted);padding:60px 0;font-size:14px}
 .sm-wait{margin:6px 2px;color:var(--muted);font-size:13.5px} .vlog{grid-column:1/-1;font-size:13.5px} .vlog ul,.vlog .vadd,.vlog .vws,.vlog .ph{text-transform:none;letter-spacing:normal;font-weight:400} .vlog summary{cursor:pointer;color:var(--muted)} .vlog ul{list-style:none;padding:0;margin:6px 0}
 .vlog li{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line)} .vlog li i{color:var(--muted)} .vlog .vdel{margin-left:auto;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 6px}
@@ -391,7 +354,8 @@ footer{margin-top:28px;color:var(--muted);font-size:12.5px;max-width:70ch} foote
 @keyframes pmG{to{transform:translateY(-13px)}} @keyframes pmB{to{transform:translateY(25px)}}
 @media (prefers-reduced-motion:reduce){.pourmk .pm-g,.pourmk .pm-b{animation:none}}
 .spin.skel{padding:6px 0 0;text-align:left}
-.skel .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.modal .fpick + .btn{display:inline-block;margin:0;padding-left:0;text-transform:none;letter-spacing:0;color:var(--ink)} .fpick:focus-visible + .btn{outline:2px solid var(--accent)}
+.skel .sr,.modal .fpick{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .sk-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:0 0 22px} .sk-rows{display:grid;gap:10px}
 .sk-kpis i,.sk-rows i{display:block;border-radius:8px;background:linear-gradient(90deg,var(--line) 25%,var(--card) 50%,var(--line) 75%);background-size:200% 100%;animation:sk 1.4s ease-in-out infinite}
 .sk-kpis i{height:64px} .sk-rows i{height:38px} .sk-rows i:nth-child(odd){opacity:.7}
@@ -408,7 +372,6 @@ footer{margin-top:28px;color:var(--muted);font-size:12.5px;max-width:70ch} foote
 body.selecting #rows tr.main{cursor:pointer} body.selecting #rows tr.main.sel{outline:2px solid var(--accent);outline-offset:-2px;background:color-mix(in srgb,var(--accent) 8%,var(--card))}
 body.selecting #rows tr.main > td:first-child::before{content:"";display:inline-block;width:14px;height:14px;border:2px solid var(--muted);border-radius:4px;margin-right:8px;vertical-align:-2px}
 body.selecting #rows tr.main.sel > td:first-child::before{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--card)}
-#selBtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
 .selbar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;
   background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-width:calc(100vw - 24px)}
 .selbar[hidden]{display:none} #selN{font-weight:600;margin-right:4px}
@@ -552,11 +515,11 @@ body.selecting #rows tr.main.sel > td:first-child::before{background:var(--accen
 .modal label.giftck{margin-top:6px} .tastebox{margin-top:12px} .tastebox summary{cursor:pointer;font-size:13px;color:var(--muted)} .tastegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:6px} .pricewrap{display:flex;gap:6px} .pricewrap input{flex:1;min-width:0} .pricewrap select{width:auto} .farmchip{font-size:11px;padding:0 6px;border-radius:999px;border:1px solid var(--ok,#4c7a4c);color:var(--ok,#4c7a4c);margin-left:6px;white-space:nowrap} .modal label.jcheck{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:13.5px;text-transform:none;letter-spacing:0;color:var(--ink);cursor:pointer}
 .jcheck input{width:auto;margin:0}
 /* quick picks under a field: the usual countries, your own places — one tap fills it, typing still works */
-.qpick{display:flex;flex-wrap:nowrap;gap:5px;margin-top:6px;width:0;min-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.qpick{display:flex;flex-wrap:nowrap;gap:14px;margin-top:6px;width:0;min-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
 .qpick::-webkit-scrollbar{display:none} .qpick button{flex:none}
 .qpick{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
 .qpick:empty{display:none}
-.qpick button{border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;cursor:pointer}
+.qpick button{border:0;border-bottom:1.5px solid transparent;background:none;color:var(--muted);padding:3px 0;font:inherit;font-size:12.5px;cursor:pointer}
 .qpick button:hover,.qpick button.on{border-color:var(--accent);color:var(--accent)}
 /* "Other…" classification: a text field under the list */
 .clsother{margin-top:6px}
@@ -614,9 +577,9 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 .fillbar .fb-t{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px} .fillbar .fb-t .btn{margin-left:auto;padding:6px 12px}
 .fillbar details{margin-top:6px} .fillbar summary{cursor:pointer;color:var(--muted);font-size:12.5px} .fillbar ul{margin:6px 0 0;padding-left:18px;columns:2;column-gap:28px;font-size:12.5px}
 @media(max-width:640px){.fillbar ul{columns:1}}
-.segf{display:inline-flex;flex-wrap:wrap;gap:4px}
-.segf button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:var(--r);padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:30px}
-.segf button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)} .segf .n{font-weight:500;opacity:.7}
+.segf{display:inline-flex;flex-wrap:wrap;gap:4px 14px}
+.segf button{border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);padding:5px 0;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:30px}
+.segf button.on{border-color:var(--accent);color:var(--ink)} .segf .n{font-weight:500;opacity:.7}
 .jlightbox{position:fixed;inset:0;background:rgba(10,6,8,.85);z-index:130;display:flex;align-items:center;
   justify-content:center;padding:20px;cursor:zoom-out}
 .jlightbox img{max-width:100%;max-height:100%;border-radius:var(--r-lg);box-shadow:0 8px 40px rgba(0,0,0,.5)}
@@ -696,13 +659,13 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 .opennext{flex-basis:100%;margin:2px 0 0;padding:0 0 2px;list-style:none;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
 .opennext li{flex:0 0 auto;max-width:min(520px,88vw);display:flex} .opennext button{width:100%}
 .opennext button span{flex:1 1 auto;min-width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .opennext button small{flex:0 0 auto;white-space:nowrap}
-.opennext button{display:flex;flex-direction:row;align-items:baseline;gap:6px;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:var(--r);padding:7px 11px;cursor:pointer;font:inherit;font-size:13.5px;min-height:44px;max-width:100%}
+.opennext button{display:flex;flex-direction:row;align-items:baseline;gap:6px;text-align:left;border:0;border-left:2px solid var(--line);background:none;color:var(--ink);padding:4px 14px 4px 10px;cursor:pointer;font:inherit;font-size:13.5px;min-height:44px;max-width:100%}
 .lscheck{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;cursor:pointer} .lscheck input{width:auto;margin:0}
 .lsout{margin-top:10px;display:flex;flex-direction:column;gap:6px} .lsout input{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
 .lsbtns{display:flex;gap:6px;flex-wrap:wrap} .lsh{font-size:15px;margin:18px 0 6px}
 .lslist{list-style:none;margin:0;padding:0} .lslist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 .lslist small{color:var(--muted);display:block} .lslist .btns{display:flex;gap:4px;flex-shrink:0}
-.opennext button:hover{border-color:var(--ink)} .opennext small{color:var(--muted);font-size:12px} .opennext .past small{color:var(--c-red)}
+.opennext button:hover{border-color:var(--accent)} .opennext small{color:var(--muted);font-size:12px} .opennext .past small{color:var(--c-red)}
 @media (max-width:640px){ .opennext button{flex-direction:column;align-items:flex-start;gap:1px} .opennext button span{max-width:100%;flex:none} }
 .viewswitch{display:inline-flex;gap:18px;margin:2px 0 10px}
 .viewswitch button{border:0;border-bottom:2px solid transparent;background:none;font-family:var(--serif);font-size:15.5px;font-weight:600;color:var(--muted);padding:2px 0;cursor:pointer}
@@ -733,7 +696,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
   /* Enjoyed: fixed widths, so the same in every browser; the wine has the rest */
   #eTbl{table-layout:fixed}
   #eTbl thead th{overflow:hidden;text-overflow:ellipsis}
-  #eTbl thead th:nth-child(2){width:72px} #eTbl thead th:nth-child(3){width:118px} #eTbl thead th:nth-child(4){width:142px}
+  #eTbl thead th:nth-child(2){width:84px} #eTbl thead th:nth-child(3){width:118px} #eTbl thead th:nth-child(4){width:142px}
   #eTbl thead th:nth-child(5){width:54px} #eTbl thead th:nth-child(6){width:124px} #eTbl thead th:nth-child(7){width:126px}
   #eTbl tr.main td:nth-child(3),#eTbl tr.main td:nth-child(4){overflow:hidden;text-overflow:ellipsis}
   #eTbl td:first-child br{display:none}
@@ -756,8 +719,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 .tips ol{margin:8px 0 4px;padding-left:22px} .tips li{margin:5px 0;font-size:14.5px} .tips li span{color:var(--muted)}
 .tips li.done{list-style:none;margin-left:-22px} .tips li.done b::before{content:"✓ ";color:var(--ok);display:inline-block;margin-right:4px}
 .tips li.done b{text-decoration:line-through;text-decoration-color:var(--muted);color:var(--muted)} .tips-more{font-size:14px;color:var(--accent);font-weight:600}
-.usewin{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--ok);color:var(--ok);background:none;border-radius:999px;padding:3px 10px;cursor:pointer;margin-left:6px}
-.usewin:hover{background:var(--ok);color:#fff}
+.usewin{font:inherit;font-size:12.5px;font-weight:600;border:0;border-bottom:1.5px solid var(--ok);color:var(--ok);background:none;padding:3px 0;cursor:pointer;margin-left:6px}
 @media(pointer:coarse){.usewin{min-height:36px}}
 .qhint{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1.5px solid var(--muted);border-radius:50%;color:var(--muted);font:700 13px/1 system-ui,sans-serif;text-decoration:none;vertical-align:middle;margin-left:6px}
 .qhint:hover,.qhint:focus-visible{border-color:var(--accent);color:var(--accent)}
@@ -819,7 +781,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 @media (prefers-reduced-motion:reduce){ .wall .rackcard{animation:none} }
 .cellar-side .wall{margin:0 0 18px}
 .delacts{display:flex;gap:6px;flex-shrink:0}
-#brandHome{color:inherit;text-decoration:none} #brandHome:hover em{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+#brandHome{color:inherit;text-decoration:none} #brandHome:hover span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .rack-unit{margin:6px 0 0;font-size:11.5px;color:#B9A3AA}
 .rack-shelves{display:grid;gap:5px;margin-top:12px} .rack-shelves[hidden]{display:none}
 .rack-shelves button{display:grid;grid-template-columns:minmax(70px,34%) 1fr auto;align-items:center;gap:8px;border:0;background:none;color:inherit;font:inherit;font-size:12.5px;padding:2px 0;cursor:pointer;text-align:left}
@@ -882,7 +844,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
   .modal .card{max-width:none;width:100%;border-radius:22px 22px 0 0;border-left:0;border-right:0;border-bottom:0;max-height:92dvh;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));animation:sheetUp .28s cubic-bezier(.2,.8,.2,1)}
   .modal .card::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:-10px auto 12px}
   /* each wine a card */
-  #pageCellar #tbl tr.main{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 8px;padding:10px 4px 8px}
+  #pageCellar #tbl tr.main{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);margin:0 0 8px;padding:10px 4px 8px}
   /* swipe a wine left to drink a bottle: the row slides, a band says what letting go does */
   #pageCellar #tbl tr.main{position:relative;overflow:hidden;touch-action:pan-y}
   #pageCellar #tbl tr.main.swl{background:linear-gradient(to left,var(--accent) calc(var(--sw,0px) + 14px),var(--card) calc(var(--sw,0px) + 14px))}
@@ -1100,7 +1062,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 <div class="wrap" id="app" hidden>
 <header class="top">
   <div class="brand">
-    <h1><a href="./" id="brandHome" title="Your cellar" data-i18n-title><img class="brandmark" src="logo.svg" alt="" width="34" height="34">All<em>Wine</em></a></h1>
+    <h1><a href="./" id="brandHome" title="Your cellar" data-i18n-title><img class="brandmark" src="logo.svg" alt="" width="34" height="34"><span>All<em>Wine</em></span></a></h1>
     <span class="who" id="who" hidden></span>
   </div>
   <div class="topright"><span data-langpick></span>
@@ -1361,7 +1323,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
         <th data-k="vintage" class="num"><span data-i18n>Vintage</span> <span class="arr"></span></th>
         <th data-k="region"><span data-i18n>Region</span> <span class="arr"></span></th>
         <th data-k="style"><span data-i18n>Style</span> <span class="arr"></span></th>
-        <th data-k="drunk" class="num"><span data-i18n>Enjoyed</span> <span class="arr"></span></th>
+        <th data-k="drunk" class="num"><span data-i18n>Btl.</span> <span class="arr"></span></th>
         <th data-k="drunkDate"><span data-i18n>Last drunk</span> <span class="arr"></span></th>
         <th data-k="price" class="num"><span data-i18n>Price</span> <span class="arr"></span></th>
       </tr></thead>
@@ -1805,7 +1767,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
     </div>
     <label for="shNote" data-i18n>Note</label><textarea id="shNote" rows="2" placeholder="Say something about it…" data-i18n-ph></textarea>
     <label for="shPhoto"><span data-i18n>Photo</span> <span class="lopt" data-i18n>(optional)</span></label>
-    <input id="shPhoto" type="file" accept="image/*">
+    <input id="shPhoto" class="fpick" type="file" accept="image/*"><label class="btn" for="shPhoto" data-i18n>Choose a photo</label>
     <img id="shPhotoPrev" class="jphoto-prev" alt="Selected photo preview" hidden>
     <button type="button" class="btn quiet" id="shPhotoRemove" hidden data-i18n>Remove photo</button>
     <div class="jerr" id="shErr" role="alert" hidden></div>
@@ -1857,7 +1819,7 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
     </div>
     <label for="jNote" data-i18n>Note</label><textarea id="jNote" rows="3" placeholder="How was it?" data-i18n-ph></textarea>
     <label for="jPhoto"><span data-i18n>Photo</span> <span class="lopt" data-i18n>(optional: label, bottle, the moment)</span></label>
-    <input id="jPhoto" type="file" accept="image/*">
+    <input id="jPhoto" class="fpick" type="file" accept="image/*"><label class="btn" for="jPhoto" data-i18n>Choose a photo</label>
     <img id="jPhotoPrev" class="jphoto-prev" alt="Selected photo preview" hidden>
     <button type="button" class="btn quiet" id="jPhotoRemoveBtn" hidden data-i18n>Remove photo</button>
     <label class="jcheck" id="jEnjoyWrap"><input type="checkbox" id="jEnjoy">
@@ -1917,9 +1879,9 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 
 <!-- Pages serves these with max-age=600 and no revalidation, so a merged change can
      sit invisible behind a stale app.js for ten minutes. Bump v on every deploy. -->
-<script src="i18n.js?v=104"></script>
+<script src="i18n.js?v=105"></script>
 <script src="site-info.js?v=2"></script>
-<script src="site-foot.js?v=5"></script>
+<script src="site-foot.js?v=6"></script>
 <script src="notes.js?v=5"></script>
 <script src="notes-i18n.js?v=2"></script>
 <script src="burgundy-data.js?v=15"></script>
@@ -1933,6 +1895,6 @@ b.clsest{font-weight:600;border-bottom:1px dashed currentColor;cursor:help} /* (
 <script src="wine-kb.js?v=2"></script>
 <script src="piemonte-mga.js?v=1"></script>
 <script src="share-crypto.js?v=2"></script>
-<script src="app.js?v=166"></script>
+<script src="app.js?v=167"></script>
 </body>
 </html>

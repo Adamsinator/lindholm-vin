@@ -68,8 +68,8 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   check("…a slim top bar: ⋯ and the initial, the old buttons gone from it", await p.isVisible("#pMore") && (await p.textContent("#pMe")) === "A" && await p.isHidden("#acctBtn") && await p.isHidden("#lockBtn") && await p.isHidden(".gbar .tabs"));
   check("…the pages as tabs at the bottom, Cellar lit", await p.isVisible("#ptabs") && (await p.getAttribute("#ptabs button.on", "data-page")) === "cellar");
   check("…the cellar's buttons in a menu, not on the page", await p.isHidden("#pageCellar > .actions"));
-  const card = await p.evaluate(() => { const r = getComputedStyle(document.querySelector("#tbl tr.main")); return r.borderTopLeftRadius; });
-  check("…each wine a card", parseFloat(card) >= 10, card);
+  const card = await p.evaluate(() => { const [a, b] = document.querySelectorAll("#tbl tr.main"), c = getComputedStyle(a); return { r: parseFloat(c.borderTopLeftRadius), line: parseFloat(c.borderTopWidth), side: parseFloat(c.borderLeftWidth), gap: b ? b.getBoundingClientRect().top - a.getBoundingClientRect().bottom : 99 }; });
+  check("…each wine a card: its own frame and corners, apart from the next", card.r >= 4 && card.line > 0 && card.side > 0 && card.gap >= 4, JSON.stringify(card));
   await p.click("#pFab"); await p.waitForSelector("#addModal.open", { timeout: 3000 }).catch(() => {}); await p.waitForTimeout(450); // it slides up
   const sheet = await p.evaluate(() => { const c = document.querySelector("#addModal .card").getBoundingClientRect(); return { bottom: Math.round(c.bottom), h: innerHeight }; });
   check("＋ on the cellar adds a wine, in a panel that slides up from the bottom", await p.isVisible("#addModal.open") && Math.abs(sheet.bottom - sheet.h) <= 2, JSON.stringify(sheet));

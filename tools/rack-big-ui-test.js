@@ -51,7 +51,7 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
     all: [...document.querySelectorAll("#rack button.btl")].every(b => /Weingut/.test(b.title)) }));
   check("…and the rack follows the filter: only the Mosel's 150 bottles, said to be out of 1,206", fr.n === "150" && /of 1.206 bottles, as filtered/.test(fr.sub) && fr.drawn > 0 && fr.all, JSON.stringify(fr));
   await p.click("#clear"); await p.waitForTimeout(300);
-  check("…cleared: the whole cellar again", (await p.textContent("#wallN")) === "1.206" && !/as filtered/.test(await p.textContent("#wallSub")));
+  check("…cleared: the whole cellar again", (await p.textContent("#wallN")) === "1,206" && !/as filtered/.test(await p.textContent("#wallSub")));
   check("nothing wider than the screen, no errors", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && !errs.length, errs.join(" | "));
   await b.close();
   const n = results.filter(Boolean).length; console.log(`\n${n}/${results.length} passed`); process.exit(n === results.length ? 0 : 1);

@@ -135,10 +135,10 @@ const wines = Array.from({ length: 120 }, (_, i) => { const p = P[i % P.length];
   await p.waitForTimeout(400);
   const opts = await p.$$eval("#fCountry option", os => os.map(o => o.value));
   check("a country filter lists the cellar's countries", !(await p.$eval("#fCountry", e => e.hidden)) && opts.includes("Frankrig") && opts.includes("Danmark"), JSON.stringify(opts));
-  await p.selectOption("#fCountry", "Danmark"); await p.waitForTimeout(200);
+  await p.click("#fBtn"); await p.selectOption("#fCountry", "Danmark"); await p.waitForTimeout(200);
   const dk = await p.$$eval("#tbl tr.main .c-prod", cs => cs.map(c => c.textContent));
   check("…and filters by it", dk.length === 1 && /Skærsøgaard/.test(dk[0]), JSON.stringify(dk));
-  await p.selectOption("#fCountry", ""); await p.waitForTimeout(200);
+  await p.selectOption("#fCountry", ""); await p.click("#fDone"); await p.waitForTimeout(200);
 
   // ── the four extra views in the overview ──
   const sums = await p.evaluate(() => {
@@ -213,6 +213,8 @@ const wines = Array.from({ length: 120 }, (_, i) => { const p = P[i % P.length];
   const kpi = await p.$$eval("#eKpis .kpi", ks => ks.map(k => k.textContent).join(" | "));
   check("…and 'Value enjoyed' counts both, saying so", /134[.,\s]?000/.test(kpi) && /value where none was paid/.test(kpi), kpi);
   await p.fill("#eq", "");
+  const kb = await p.$$eval("#eKpis .kpi", ks => { const P = ks[0].parentElement.getBoundingClientRect(), rows = {}; ks.forEach(k => { const r = k.getBoundingClientRect(), y = Math.round(r.y); rows[y] = (rows[y] || 0) + r.width; }); return { w: P.width, rows: Object.values(rows).map(Math.round) }; });
+  check("…the figures fill their rows: no empty box", kb.rows.length >= 2 && kb.rows.every(r => r >= kb.w - 2), JSON.stringify(kb));
 
   // ── the journal as a grid ──
   await p.setViewportSize({ width: 1650, height: 1000 });

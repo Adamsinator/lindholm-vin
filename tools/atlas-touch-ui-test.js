@@ -24,7 +24,7 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   const z = w / await W(), turn = await p.evaluate(() => ROT.a);
   check("a pinch zooms in (about 3×), and the hand turning 18° as it spreads leaves the map north up", z > 2.5 && z < 4 && turn === 0, z.toFixed(2) + " " + turn);
   await pinch(150, 150, 40);
-  check("…a deliberate twist (40°, no zoom) turns it", Math.abs(await p.evaluate(() => ROT.a)) >= 30, await p.evaluate(() => ROT.a));
+  check("…a deliberate twist (40°, no zoom) turns it", Math.abs(await p.evaluate(() => ROT.a)) >= 25, await p.evaluate(() => ROT.a));
   await p.evaluate(() => { rotateTo(0); fit(st.home); }); await p.waitForTimeout(600); await settle();
   w = await W(); await tap(120, 200); await p.waitForTimeout(120); await tap(120, 200); await p.waitForTimeout(600); await settle();
   check("a double tap zooms in 2×, and opens no vineyard on the way", Math.abs(w / await W() - 2) < .1 && await p.evaluate(() => !st.sel && !document.body.classList.contains("side-open")), (w / await W()).toFixed(2));

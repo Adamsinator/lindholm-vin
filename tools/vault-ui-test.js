@@ -51,12 +51,12 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   await p.click('#tbl tr.main:has-text("Domaine Roulot")'); await p.waitForTimeout(200);
   await p.fill("#tbl input.setloc", "Kælder, reol 3, hylde 2"); await p.press("#tbl input.setloc", "Tab"); await p.waitForTimeout(1200);
   check("a location can be set in the details", (await p.textContent("#tbl")).includes("Kælder, reol 3, hylde 2"));
-  check("…and the filter offers its place", (await p.$$eval("#fLoc option", o => o.map(x => x.textContent))).includes("Kælder") && await p.isVisible("#fLoc"));
+  await p.click("#fBtn"); check("…and the filter offers its place", (await p.$$eval("#fLoc option", o => o.map(x => x.textContent))).includes("Kælder") && await p.isVisible("#fLoc"));
   await p.selectOption("#fLoc", "-"); await p.waitForTimeout(200);
   check("…'No location yet' hides it", !(await p.textContent("#tbl")).includes("Domaine Roulot"));
   await p.selectOption("#fLoc", "Kælder"); await p.waitForTimeout(200);
   check("…its place shows it", (await p.textContent("#tbl")).includes("Domaine Roulot"));
-  await p.selectOption("#fLoc", ""); await p.fill("#q", "hylde 2"); await p.waitForTimeout(200);
+  await p.selectOption("#fLoc", ""); await p.click("#fDone"); await p.fill("#q", "hylde 2"); await p.waitForTimeout(200);
   check("…and search finds it", (await p.textContent("#tbl")).includes("Domaine Roulot"));
   await p.fill("#q", ""); await p.dispatchEvent("#q", "input"); await p.waitForTimeout(200);
   // the edit dialog: location, source and note; sparkling stays sparkling

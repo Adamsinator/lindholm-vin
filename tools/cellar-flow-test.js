@@ -92,6 +92,16 @@ const W = async (prod, name) => (await (await wines())).find(w => w.producer ===
   await p.click("#jSave"); await p.waitForTimeout(800);
   check("…and no duplicate Enjoyed row appears", (await wines()).length === nBefore, `${nBefore} → ${(await wines()).length}`);
 
+  // 2b. a bottle drunk long ago, journaled from Enjoyed today: it is that bottle, on that day, with the score it has
+  await go("enjoyed"); await openRow("#eTbl", "Domaine Ponsot");
+  const pRow = (await W("Domaine Ponsot")).row; await p.evaluate(async row => { const r = await api({ action: "rate", row, rating: 8 }); WINES = normalize(r.wines); renderEnjoyed(); }, pRow); await p.waitForTimeout(300);
+  await openRow("#eTbl", "Domaine Ponsot"); const p0 = await W("Domaine Ponsot"), n0 = (await wines()).length;
+  await detail("#eTbl", "Domaine Ponsot").locator("button.jlog").click(); await p.waitForTimeout(300);
+  check("from Enjoyed: already there, nothing ticked; the day and the score carried over", await p.isVisible("#jEnjoyDone") && await p.isHidden("#jEnjoyWrap") && !(await p.isChecked("#jEnjoy")) && (await p.inputValue("#jDate")) === p0.drunkDate && (await p.inputValue("#jRating")) === "8", JSON.stringify([await p.inputValue("#jDate"), p0.drunkDate, await p.inputValue("#jRating")]));
+  await p.fill("#jDate", "2026-01-01"); check("…on another date too: it can't be drunk twice", await p.isHidden("#jEnjoyWrap"));
+  await p.selectOption("#jRating", "7"); await p.click("#jSave"); await p.waitForTimeout(900); const p1 = await W("Domaine Ponsot");
+  check("…saved: no second row or bottle, one score for the one bottle", (await wines()).length === n0 && p1.drunk === p0.drunk && p1.rating === 7, JSON.stringify([n0, p1.drunk, p1.rating]));
+
   // 3. a wine drunk elsewhere, via the journal: one Enjoyed row, classified
   await go("journal"); await p.click("#jAddBtn"); await p.waitForTimeout(300);
   await p.fill("#jProducer", "Domaine Bizot"); await p.fill("#jWine", "Echezeaux"); await p.fill("#jVintage", "2019");

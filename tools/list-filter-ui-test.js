@@ -32,10 +32,32 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
 
   // ── a computer ──
   let p = await open({ viewport: { width: 1300, height: 900 } });
-  check("the menus are in the row above the list, no Filter button", await p.isVisible("#fAcq") && await p.isVisible("#fSort") && await p.isHidden("#fBtn"));
-  await p.setViewportSize({ width: 1650, height: 900 }); await p.waitForTimeout(300);
-  check("…on one line; the count, Columns and Select beside List | Timeline", await p.evaluate(() => { const y = s => Math.round(document.querySelector(s).getBoundingClientRect().top), b = document.querySelector("#pageCellar .filters").getBoundingClientRect(); return b.height < 70 && ["#count", "#colBtn", "#selBtn"].every(s => y(s) > b.bottom && Math.abs(y(s) - y("#pageCellar .viewswitch")) < 16); }));
-  await p.setViewportSize({ width: 1300, height: 900 });
+  const H1 = () => p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { bar: r("#pageCellar .filters").height, same: ["#q", "#fBtn", "#fSort"].every(s => Math.abs(r(s).top + r(s).height / 2 - r("#fBtn").top - r("#fBtn").height / 2) < 4), wide: document.documentElement.scrollWidth <= innerWidth }; });
+  check("one row: the search, Filter and the sort; the menus wait behind Filter", await p.isVisible("#fBtn") && await p.isVisible("#fSort") && await p.isHidden("#fAcq") && await p.isHidden("#fStyle"));
+  for (const width of [1300, 1024, 760, 1650]) { await p.setViewportSize({ width, height: 900 }); await p.waitForTimeout(250); const h = await H1(); check("…on one line at " + width + " px", h.same && h.bar < 60 && h.wide, JSON.stringify(h)); }
+  check("the count, Columns and Select beside List | Timeline", await p.evaluate(() => { const y = s => Math.round(document.querySelector(s).getBoundingClientRect().top); return ["#count", "#colBtn", "#selBtn"].every(s => Math.abs(y(s) - y("#pageCellar .viewswitch")) < 16); }));
+  for (const width of [390, 1300, 390, 1300]) { await p.setViewportSize({ width, height: 900 }); await p.waitForTimeout(250); }
+  check("narrow and wide again, twice: every menu still there", await p.evaluate(() => ["fSort", "fStyle", "fReady", "fAcq", "fAcqD", "fCountry", "fRegion", "fLoc", "fStatus", "clear"].every(i => document.querySelectorAll("#" + i).length === 1) && document.querySelector("#fSort").parentElement.className.includes("filters")));
+  await p.click("#fBtn"); check("Filter opens a panel under the button; the list stays in view", await p.isVisible("#fAcq") && await p.getAttribute("#fBtn", "aria-expanded") === "true" && await p.evaluate(() => { const f = document.querySelector("#fSheet").getBoundingClientRect(), b = document.querySelector("#fBtn").getBoundingClientRect(); return f.top >= b.bottom && f.left >= 0 && f.right <= innerWidth && f.height < 400; }));
+  await p.selectOption("#fStyle", "Rød"); check("the list follows at once, with what's on as a chip", await p.evaluate(() => SHOWN.length && SHOWN.every(w => w.style === "Rød")) && /Red/.test(await p.textContent("#fChips")) && (await p.textContent("#fBtn b")) === "1");
+  await p.mouse.click(5, 5); check("a click outside closes it, the filter stays on", await p.isHidden("#fAcq") && await p.getAttribute("#fBtn", "aria-expanded") === "false" && (await p.textContent("#fBtn b")) === "1");
+  await p.click('#fChips [data-k="style"]'); check("a click on the chip takes it off", (await p.evaluate(() => SHOWN.length)) === 20);
+  await p.click("#fBtn"); await p.keyboard.press("Escape"); check("Escape closes it", await p.isHidden("#fAcq"));
+  // the search: words in any order and language, a colour as a colour, a typo read as the nearest word in the cellar
+  const find = async q => { await p.fill("#q", q); await p.waitForTimeout(150); return (await p.evaluate(() => SHOWN.length)) + "|" + await p.textContent("#fixNote"); };
+  const q = {}; for (const s of ["france", "frankrig", "frankreich", "blanc", "weiss", "burgundy", "red burgundy 2015", "2015 rouge", "white", "italy", "gama", "zzzzz", ""]) q[s] = await find(s);
+  check("a country and a region in any language, a colour and a vintage", q.france === "20|" && q.frankrig === "20|" && q.frankreich === "20|" && q.blanc === "16|" && q.weiss === "16|" && q.burgundy === "20|" && q["red burgundy 2015"] === "1|" && q["2015 rouge"] === "1|" && q.white === "16|" && q.italy === "0|", JSON.stringify(q));
+  check("a typo finds the nearest word and says so; nonsense finds nothing", /^1\|.*gamma/.test(q.gama) && q.zzzzz === "0|" && q[""] === "20|", JSON.stringify(q));
+  await p.fill("#q", "zzzzz"); await p.click("#fBack"); check("nothing found: one click back to every wine", (await p.evaluate(() => SHOWN.length)) === 20 && (await p.inputValue("#q")) === "");
+  check("countries in the page's language, numbers too", /France/.test(await p.textContent("#rows")) && !/Frankrig/.test(await p.textContent("#rows") + await p.textContent("#fCountry")) && await p.evaluate(() => kr(1234)) === "1,234 kr.", await p.evaluate(() => kr(1234)));
+  await p.evaluate(() => { WINES.push({ ...WINES[0], row: 999, producer: "Nowhere", region: "" }); renderOverview(); renderTable(); }); check("a wine without a region doesn't blank the region menu", (await p.$eval("#fRegion", e => e.selectedOptions[0]?.textContent)) === "All regions" && await p.$$eval("#fRegion option", o => o.every(x => x.textContent.trim())));
+  await p.evaluate(() => { WINES[WINES.length - 1].country = "France"; renderOverview(); renderTable(); });
+  const one = await p.$$eval("#fCountry option", o => o.map(x => x.textContent)); await p.evaluate(() => { $("fCountry").value = "Frankrig"; $("fCountry").dispatchEvent(new Event("change")); });
+  check("France and Frankrig are one country in the menu, and both are found", one.filter(x => x === "France").length === 1 && (await p.evaluate(() => SHOWN.length)) === 21, one.join());
+  await p.evaluate(() => { $("fCountry").value = ""; $("fCountry").dispatchEvent(new Event("change")); });
+  await p.evaluate(() => { WINES.pop(); renderOverview(); renderTable(); });
+  await p.hover("#brandHome"); check("the whole of AllWine is underlined", await p.evaluate(() => { const s = document.querySelector("#brandHome span"); return s.textContent === "AllWine" && getComputedStyle(s).textDecorationLine === "underline"; }));
+  await p.mouse.move(0, 500); await p.click("#fBtn");
   const years = await p.$$eval("#fAcq option", o => o.map(x => x.value));
   check("the years offered are those wines were bought in, newest first", years.filter(y => /^\d{4}$/.test(y)).join() === [...new Set(["2018", "2019", "2020", iso(5).slice(0, 4), iso(100).slice(0, 4)])].sort().reverse().join(), years.join());
   await p.selectOption("#fAcq", "2018"); check("bought in 2018: 1 January and 31 December, not the day after", await shown(p) === "Beta,Alpha", await shown(p));
@@ -47,7 +69,7 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   await p.fill("#fAcqA", "2018-12-31"); check("from a date: that day too, none without a date", await shown(p) === "Zeta,Delta,Gamma,Beta", await shown(p));
   await p.fill("#fAcqB", "2019-01-01"); check("…to a date: that day too", await shown(p) === "Gamma,Beta", await shown(p));
   await p.fill("#fAcqB", "2018-01-01"); check("…the wrong way round is still a period", await shown(p) === "Beta,Alpha", await shown(p));
-  await p.click("#clear"); check("Clear filters clears it", (await p.evaluate(() => SHOWN.length)) === 20 && (await p.inputValue("#fAcq")) === "" && await p.isHidden("#fAcqA"));
+  await p.click("#fDone"); await p.click("#clear"); check("Clear filters clears it", (await p.evaluate(() => SHOWN.length)) === 20 && (await p.inputValue("#fAcq")) === "" && await p.isHidden("#fAcqA"));
   await p.selectOption("#fSort", "acquired1"); let o = await shown(p); check("oldest purchase first, no date last", o === "Alpha,Beta,Gamma,Zeta,Delta,Epsilon", o);
   await p.selectOption("#fSort", "acquired-1"); o = await shown(p); check("newest purchase first, no date still last", o === "Delta,Zeta,Gamma,Beta,Alpha,Epsilon", o);
   await p.click("#tbl th[data-k=producer] [data-i18n]"); check("a click on a heading shows in the menu as well", ["", "producer1"].includes(await p.inputValue("#fSort")));

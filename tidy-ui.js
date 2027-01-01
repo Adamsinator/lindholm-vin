@@ -28,6 +28,39 @@ function tidyPlan(){
   const allEdits = [...byRowE.values()].filter(e => Object.keys(e.fields).length);
   Object.assign(TIDY_STATE, {fixes:t.fixes, edits:allEdits, groups, gaps:[...gaps.values()].sort((a, b) => b.rows.length - a.rows.length)});
 }
+// the same wine twice in Enjoyed: a bottle from the cellar marked drunk, and a row the journal added as drunk elsewhere (or
+// two such rows), within 45 days. It may well have been two bottles, so it's only asked; "Two bottles" is remembered here
+const TWICE_KEY = "vinTwice", twiceHash = s => { let h = 5381; for(const c of s) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h.toString(36); };
+const twiceKept = () => { try{ return JSON.parse(localStorage.getItem(TWICE_KEY) || "[]"); }catch(e){ return []; } };
+function enjoyedTwice(){
+  const n = s => window.WINE_KB ? WINE_KB.norm(s) : String(s || "").toLowerCase().trim(), day = w => Date.parse(String(w.drunkDate || "").slice(0, 10)), by = new Map(), kept = new Set(twiceKept()), out = [];
+  const t = tidier().wines(WINES.map(w => ({row:w.row, producer:w.producer, name:w.name, commune:w.commune, region:w.region, country:w.country, grape:w.grape, vintage:w.vintage, size:w.size, elsewhere:w.elsewhere})), {}).wines;
+  WINES.forEach((w, i) => { if(!(w.drunk > 0)) return; const v = n(w.vintage), k = [TIDY.prodKey(t[i].producer), n(t[i].name) || n(t[i].commune), v === "nv" ? "" : v].join("|"); (by.get(k) || by.set(k, []).get(k)).push(w); });
+  for(const [k, ws] of by){ if(ws.length < 2) continue;
+    const extra = ws.filter(isElsewhere).sort((a, b) => (b.elsewhere ? 1 : 0) - (a.elsewhere ? 1 : 0) || (day(b) || 0) - (day(a) || 0)), used = new Set();
+    for(const x of extra){ if(used.has(x)) continue;
+      const o = ws.filter(w => w !== x && !used.has(w) && !(Math.abs(day(w) - day(x)) > 45 * 864e5)).sort((a, b) => (isElsewhere(a) ? 1 : 0) - (isElsewhere(b) ? 1 : 0) || Math.abs(day(a) - day(x)) - Math.abs(day(b) - day(x)))[0]; if(!o) continue;
+      const id = twiceHash([k, ...[x.drunkDate, o.drunkDate].map(String).sort()].join("|")); used.add(x); if(kept.has(id)) continue;
+      out.push({id, keep:o, extra:x}); } }
+  return out;
+}
+function twiceRender(){
+  let box = $("tidyTwice"); if(!box){ box = document.createElement("div"); box.id = "tidyTwice"; $("tidyLookWrap").before(box); }
+  const L = TIDY_STATE.twice = enjoyedTwice(), from = w => isElsewhere(w) ? tr("drunk elsewhere") : tr("from your cellar"), line = w => `${esc(w.drunkDate ? fmtDate(w.drunkDate) : tr("no date"))}, ${esc(from(w))}${Number(w.rating) ? " · " + Number(w.rating) + "/10" : ""}`;
+  box.hidden = !L.length;
+  box.innerHTML = L.length ? `<h3>${esc(tr("Twice in Enjoyed: one bottle or two?"))}</h3><p class="imphint">${esc(tr("Written down twice, or did you drink two? Nothing is removed unless you say it was one bottle."))}</p>` + L.map(d => `<div class="ttwice"><b>${esc(d.keep.producer)}</b> ${esc([d.keep.name, d.keep.vintage].filter(Boolean).join(" "))}
+    <div class="aimeta">${line(d.keep)}<br>${line(d.extra)}</div><div class="ttacts"><button type="button" class="btn" data-one="${d.id}">${esc(tr("One bottle: remove the extra"))}</button><button type="button" class="btn" data-two="${d.id}">${esc(tr("Two bottles: keep both"))}</button></div></div>`).join("") : "";
+}
+async function twiceAct(e){
+  const b = e.target.closest("button[data-one],button[data-two]"); if(!b) return; const d = (TIDY_STATE.twice || []).find(x => x.id === (b.dataset.one || b.dataset.two)); if(!d) return;
+  if(b.dataset.two){ try{ localStorage.setItem(TWICE_KEY, JSON.stringify([...twiceKept(), d.id].slice(-500))); }catch(err){} tidyRender(); return; }
+  document.querySelectorAll("#tidyTwice button").forEach(x => x.disabled = true); $("tidyErr").textContent = "";
+  try{ // the score goes with it, if the bottle that stays has none
+    if(Number(d.extra.rating) && !Number(d.keep.rating)) await api({action:"rate", row:d.keep.row, rating:Number(d.extra.rating)});
+    const r = await api({action:"delete", row:d.extra.row}); WINES = normalize(r.wines); KEEP_OPEN = null; renderOverview(); renderTable(); renderEnjoyed(); tidyRender();
+    afterDelete(d.extra, [d.extra.producer, d.extra.name, d.extra.vintage].filter(Boolean).join(" "));
+  }catch(err){ twiceRender(); $("tidyErr").textContent = tr("Could not tidy: {0}", errText(err)); }
+}
 // what the tidy-up can't decide for you: wines worth a look, and how complete the cellar is
 // prices far from the same wine's other rows (same bottle size), or above any plausible price; tenfold = a digit off
 function priceChecks(){
@@ -66,7 +99,7 @@ function tidyLook(){
     ["Price", w => Number(w.price) > 0], ["Drinking window", w => !!(w.drinkTo || w.drinkFrom)]].map(([l, ok]) => [l, live.length ? Math.round(100 * live.filter(ok).length / live.length) : 100])};
 }
 function tidyRender(){
-  tidyPlan();
+  tidyPlan(); twiceRender();
   const S = TIDY_STATE, offList = [...S.off].map(k => { const i = k.indexOf("|"); return {field:k.slice(0, i), from:k.slice(i + 1), off:true}; });
   const fx = S.fixes.concat(offList);
   $("tidyFixWrap").hidden = !fx.length;
@@ -89,9 +122,9 @@ function tidyRender(){
   $("tidyLook").innerHTML = L.look.map(([l, ws, note]) => `<details class="tlook"><summary>${esc(tr(l))} <span class="aimeta">${esc(trn(ws.length, "{0} wine", "{0} wines"))}</span></summary>
     <div class="tlist">${ws.slice(0, 12).map(w => `<button type="button" class="tlw" data-row="${w.row}">${esc(w.producer)} ${esc([w.name, w.vintage].filter(Boolean).join(" "))}${note ? ` <span class="aimeta">${esc(note(w))}</span>` : ""}</button>`).join("")}${ws.length > 12 ? `<span class="aimeta">${esc(tr("and {0} more", ws.length - 12))}</span>` : ""}</div></details>`).join("");
   const nEdit = S.edits.length, nGroup = S.groups.filter(g => !S.groupsOff.has(String(g.keep))).length;
-  $("tidyIntro").textContent = (nEdit || S.groups.length || S.gaps.length) ? tr("Here's what can be tidied. Untick anything you want left as it is.") : tr("Nothing to tidy: every spelling is consistent and no wine is in two rows.");
+  $("tidyIntro").textContent = (nEdit || S.groups.length || S.gaps.length) ? tr("Here's what can be tidied. Untick anything you want left as it is.") : S.twice.length ? tr("The spellings are consistent. One thing to ask you:") : tr("Nothing to tidy: every spelling is consistent and no wine is in two rows.");
   $("tidyGo").hidden = !(nEdit || S.groups.length || S.gaps.length);
-  $("tidyGo").textContent = tr("Tidy {0} wines and join {1} groups", nEdit, nGroup);
+  $("tidyGo").textContent = nGroup ? tr("Tidy {0} wines and join {1} groups", nEdit, nGroup) : tr("Tidy up") + " · " + nWines(nEdit);
   $("tidyGo").disabled = !(nEdit || nGroup);
 }
 async function tidyRun(){
@@ -130,4 +163,6 @@ $("tidyGaps").addEventListener("change", e=>{ const c = e.target.closest("input[
 $("tidyLook").addEventListener("click", e=>{ const b = e.target.closest("button[data-row]"); if(!b) return; const w = WINES.find(x => x.row === Number(b.dataset.row)); if(!w) return; $("tidyModal").classList.remove("open"); showWine(w); });
 $("tidyDups").addEventListener("change", e=>{ const c = e.target.closest("input[data-grp]"); if(!c) return; if(c.checked) TIDY_STATE.groupsOff.delete(c.dataset.grp); else TIDY_STATE.groupsOff.add(c.dataset.grp); tidyRender(); });
 $("tidyGo").addEventListener("click", tidyRun);
+$("tidyModal").addEventListener("click", twiceAct);
+document.head.insertAdjacentHTML("beforeend", "<style>#tidyTwice{margin-bottom:14px} .ttwice{padding:10px 0;border-top:1px solid var(--line)} .ttwice .aimeta{margin:2px 0 4px;line-height:1.5} .ttacts{display:flex;flex-wrap:wrap;gap:0 10px;margin-left:-8px}</style>");
 window.TIDY_UI = true;

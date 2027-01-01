@@ -195,9 +195,11 @@ check(`answers are instant (${ms.toFixed(1)} ms each)`, ms < 50);
 // ── smarter: the dish over "tonight", the year against how long a wine keeps, the cellar's top and its due bottles ──
 t("a dish beats 'tonight'", "en", "what should I drink tonight with steak", /With beef or steak: Cabernet.*From your cellar, ready now: Château Lynch-Bages/);
 t("…with sushi", "en", "what is a good wine with sushi", /With sushi: Riesling Kabinett/);
-t("a young vintage of a named wine", "en", "is 2019 Barolo ready", /Barolo 2019 is probably still too young: it should be at its best about 2027–2049.*2019: ★★★★★/);
+const YOUNG = new Date().getFullYear() - 5; // Barolo is ready from its eighth year: this one isn't, whatever year the test runs in
+t("a young vintage of a named wine", "en", `is ${YOUNG} Barolo ready`, new RegExp(`Barolo ${YOUNG} is probably still too young: it should be at its best about ${YOUNG + 8}–${YOUNG + 30}`));
+t("…with the year's stars", "en", "is 2019 Barolo ready", /about 2027–2049.*2019: ★★★★★/);
 t("…a ready one", "en", "is 2005 Barolo ready?", /Barolo 2005 should be in its window now, about 2013–2035/);
-t("…in Danish", "da", "er 2019 Barolo klar?", /Barolo 2019 er nok stadig for ung/);
+t("…in Danish", "da", `er ${YOUNG} Barolo klar?`, new RegExp(`Barolo ${YOUNG} er nok stadig for ung`));
 t("what you have most of", "en", "which producer do I have most of", /^Most of, by bottles: Château Lynch-Bages · 6 bottles · 43 %/);
 t("…by region, in Danish", "da", "hvilken region har jeg flest af", /^Flest, efter flasker: Bordeaux · 6 flasker · 43 %/);
 t("the most valuable bottle", "en", "what is my most valuable bottle", /most valuable bottles.*Armand Rousseau Clos St-Jacques 2016.*4\.500 kr/);

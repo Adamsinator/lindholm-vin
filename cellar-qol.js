@@ -255,7 +255,7 @@ $("selDrink").addEventListener("click", async ()=>{
   const C = [["comm", "Commune", 0], ["vint", "Vintage", 1], ["reg", "Region", 1], ["qty", "Bottles", 0], ["price", "Price", 1], ["loc", "Location", 0]];
   const key = () => "cols:" + (cfg.user || "");
   document.head.insertAdjacentHTML("beforeend", `<style>#colBtn,#colPop{display:none}
-@media(min-width:701px){#colBtn{display:inline-block} #colPop:not([hidden]){display:block;position:fixed;z-index:60;background:var(--bg);border:1px solid var(--ink);padding:6px 0;min-width:170px}
+@media(min-width:701px){#colBtn{display:inline-block} #colPop:not([hidden]){display:block;position:fixed;z-index:60;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(20,12,16,.16);padding:6px 0;min-width:170px}
 #colPop label{display:flex;gap:8px;align-items:center;padding:6px 14px;cursor:pointer;white-space:nowrap} #colPop label:hover{background:var(--line,rgba(0,0,0,.06))}
 #tbl.x-vint .c-vint,#tbl.x-reg .c-reg,#tbl.x-price .c-price{width:0;padding:0;font-size:0;border:0;overflow:hidden;visibility:hidden}
 #tbl.o-comm th.c-comm{width:16%} #tbl.o-qty th.c-qty{width:84px} #tbl.o-comm .ocm{display:none} #tbl.o-loc td.c-wine .wloc{display:block}}</style>`);
@@ -581,3 +581,35 @@ $("selDrink").addEventListener("click", async ()=>{
   draw();
   new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 })();
+/* ---------- the journal: every entry the same size, so a long review doesn't stretch its whole row. The note shows as many
+   whole lines as there's room for, and "Show more" opens that entry alone; the others keep their size ---------- */
+(() => {
+  const OPEN = new Set(), list = $("jList"); // the entries opened, while the page is
+  document.head.insertAdjacentHTML("beforeend", `<style>#jList{align-items:start} #jList .jentry{position:relative}
+#jList .jentry:not(.open) :is(.jwine,.jmeta,.jfood){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden} #jList .jentry:not(.open) .jwine{-webkit-line-clamp:2}
+#jList .jentry:not(.open) .jnote{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+#jList .jmore{display:block;border:0;background:none;color:var(--accent);font:600 13px/20px var(--sans,system-ui);padding:6px 0 4px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1.5px;text-underline-offset:5px} #jList .jmore:hover{text-decoration-color:currentColor}
+@media(pointer:coarse){#jList .jmore{padding:12px 0}}
+@media(min-width:701px){#jList .jentry{min-height:272px;box-sizing:border-box} #jList .jentry:not(.open){height:272px;overflow:hidden} #jList .jentry:not(.open) .jphoto{position:absolute;right:2px;bottom:14px;width:84px;height:84px;margin:0} #jList .jentry:not(.open):has(.jphoto) .jnote{padding-right:100px}}</style>`);
+  function fit(){
+    if(!list.offsetWidth) return; // not on screen: when it is, the observer calls
+    const wide = innerWidth > 700;
+    list.querySelectorAll(".jentry").forEach(e => {
+      const row = Number(e.querySelector(".jedit").dataset.row), note = e.querySelector(".jnote"), open = OPEN.has(row); let b = e.querySelector(".jmore");
+      e.classList.toggle("open", open); if(b) b.hidden = true; if(!note) return;
+      note.style.webkitLineClamp = "";
+      const lh = parseFloat(getComputedStyle(note).lineHeight) || 24, room = wide ? e.getBoundingClientRect().bottom - 14 - note.getBoundingClientRect().top : lh * 6 + 1;
+      const long = open || note.scrollHeight > Math.floor(room / lh) * lh + 2; if(!long) return;
+      if(!open) note.style.webkitLineClamp = Math.max(1, Math.floor((wide ? room - 30 : room) / lh));
+      if(!b){ b = document.createElement("button"); b.type = "button"; b.className = "jmore"; note.after(b); b.onclick = () => { OPEN.has(row) ? OPEN.delete(row) : OPEN.add(row); fit(); if(!OPEN.has(row)) e.scrollIntoView({block:"nearest"}); }; }
+      b.hidden = false; b.textContent = tr(open ? "Show less" : "Show more"); b.setAttribute("aria-expanded", String(open));
+    });
+  }
+  const rj = window.renderJournal; window.renderJournal = function(){ const r = rj.apply(this, arguments); fit(); return r; };
+  let w = 0; new ResizeObserver(() => { if(list.offsetWidth !== w){ w = list.offsetWidth; fit(); } }).observe(list);
+  if(document.fonts) document.fonts.ready.then(fit);
+  fit();
+})();
+/* ---------- Enjoyed on a phone: the figures in full rows (the producer on a line of its own) and the wines sooner ---------- */
+document.head.insertAdjacentHTML("beforeend", `<style>@media(max-width:900px){#eKpis .wide{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;border-right:0;padding-left:0} #eKpis .wide .lbl{flex-basis:100%} #eKpis .wide .val{font-size:19px} #eKpis .kpi:nth-child(odd):nth-last-child(2){grid-column:1/-1;border-right:0}}
+@media(max-width:700px){#pageEnjoyed:has(#eKpis .wide) > .ph{display:none} #pageEnjoyed .cellar-layout{row-gap:2px} #eKpis{margin-bottom:10px}}</style>`);

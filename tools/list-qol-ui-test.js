@@ -35,7 +35,7 @@ const W = (p, prod) => p.evaluate(n => { const w = WINES.find(x => x.producer ==
   // ── a computer ──
   const { p, errs } = await signup(b, { viewport: { width: 1300, height: 900 } }, "lotte");
   check("four wines in the list", (await rows(p)).length === 4);
-  await p.selectOption("#fCountry", "Frankrig"); await p.waitForTimeout(200);
+  await p.click("#fBtn"); await p.selectOption("#fCountry", "Frankrig"); await p.click("#fDone"); await p.waitForTimeout(200);
   await p.evaluate(() => document.querySelector('th[data-k="vintage"]') && document.querySelector('th[data-k="vintage"]').click()); await p.waitForTimeout(200);
   await p.fill("#q", "chablis"); await p.waitForTimeout(250);
   await p.reload(); await p.waitForSelector("#app:not([hidden])", { timeout: 20000 }); await p.waitForTimeout(700);
