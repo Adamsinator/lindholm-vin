@@ -6,7 +6,7 @@
 // Logs in, clicks through every cellar tab and dialog, every atlas colour mode, filter, vineyard
 // and producer panel, saves an atlas correction, logs out — on desktop, phone and dark mode.
 // Prints any page errors, failed requests, HTTP errors or sideways scrolling; screenshots go to OUT.
-let chromium; try{ ({chromium}=require('playwright')); }catch(e){ ({chromium}=require('/opt/node22/lib/node_modules/playwright')); }
+const {chromium}=require('./pw');
 const press = require("./press"); // a phone presses some buttons through ＋, the tabs or a menu
 const OUT=require('os').tmpdir()+'/allwine-smoke/'; require('fs').mkdirSync(OUT,{recursive:true});
 const BASE=process.env.BASE||'http://localhost:8765/';
@@ -48,7 +48,30 @@ function backend(){
   };
 }
 const findings=[]; const note=(where,what)=>{findings.push(where+': '+what);};
+// A page that freezes answers nothing, and Playwright's evaluate() has no time limit: the suite once waited its whole
+// 15 minutes without a word (Jan 1). So ask the page every 5 s whether it's there. After 60 s of silence, or 6 minutes
+// in all (it takes about 1½), say which step it was, what the page is busy with, and fail.
+let NOW=null, STEP='start', HEARD=Date.now(); const BEGAN=Date.now();
+const within=(pr,ms,late)=>Promise.race([Promise.resolve(pr).catch(e=>String(e.message).split('\n')[0]),new Promise(r=>setTimeout(()=>r(late),ms))]);
+async function follow(p,where){
+  for(const m of ['goto','evaluate','click','fill','press','selectOption','waitForFunction','waitForSelector','waitForURL','waitForTimeout','screenshot','isVisible','textContent','$','$eval']){
+    const f=p[m].bind(p); p[m]=(...a)=>{ if(m!=='waitForTimeout') STEP=where+' '+m+' '+a.slice(0,2).map(x=>String(typeof x==='object'?JSON.stringify(x):x).replace(/\s+/g,' ').slice(0,160)).join(', '); return f(...a); }; }
+  NOW=p; HEARD=Date.now();
+  // the debugger is switched on while the page still answers: switching it on needs the page
+  try{ p.__dbg=await p.context().newCDPSession(p); await within(p.__dbg.send('Debugger.enable'),3000); }catch(e){}
+}
+setInterval(async()=>{ const p=NOW; if(!p||p.isClosed()) { HEARD=Date.now(); return; }
+  if(await within(p.mainFrame().evaluate(()=>1).then(()=>'yes',()=>'yes'),4500,'')) HEARD=Date.now(); },5000).unref();
+const guard=setInterval(async()=>{ const quiet=Date.now()-HEARD, all=Date.now()-BEGAN; if(quiet<60000 && all<360000) return; clearInterval(guard);
+  const step=STEP, d=NOW&&NOW.__dbg;
+  const at=d ? await within(new Promise(r=>{ d.on('Debugger.paused',ev=>r(ev.callFrames.slice(0,8).map(f=>(f.functionName||'(anon)')+' '+String(f.url).replace(BASE,'')+':'+(f.location.lineNumber+1)).join(' < '))); d.send('Debugger.pause').catch(()=>{}); }),4000,'') : '';
+  let procs=''; try{ procs=require('child_process').execSync('ps -eo pid,stat,pcpu,rss,args').toString().split('\n').filter(l=>/--type=renderer/.test(l)).map(l=>l.trim().split(/\s+/).slice(0,4).join(' ')).join(' | '); }catch(e){}
+  console.log('FAIL '+(quiet>=60000?'the page froze: no answer for '+Math.round(quiet/1000)+' s':'not finished after 6 minutes')+', in the step: '+step);
+  console.log('FAIL it is '+(at?'busy in: '+at:'not running any of the page\'s script (the browser itself stands still)')+' · renderers (pid, state, cpu %, memory kB): '+procs);
+  if(findings.length) console.log('FAIL found before that: '+findings.join(' | '));
+  process.exit(1); },2000); guard.unref();
 async function watch(p,where){
+  await follow(p,where);
   p.on('pageerror',e=>note(where,'PAGEERROR '+e.message));
   // IGN has no relief tile for a few squares at the edge of its coverage (404s, dropped by the page)
   const edgeTile = u => /data\.geopf\.fr\/wmts/.test(u||'');
@@ -179,17 +202,16 @@ const overflow=async(p,where)=>{ const o=await p.evaluate(()=>document.documentE
   // itself, after the hundreds of panels above, now and then froze its renderer for 30 s in CI (Nov 22, Dec 5, Dec 6:
   // the server had sent the page; the tab answered neither the page nor the debugger; 35 local tries never did it)
   { const old=p; p=await ctx.newPage(); await watch(p,W_); pending.clear(); p.on('request',r=>pending.add(r)); p.on('requestfinished',r=>pending.delete(r)); p.on('requestfailed',r=>pending.delete(r)); p.on('response',x=>answered.add(x.request())); await Promise.race([old.close(),new Promise(r=>setTimeout(r,5000))]); }
-  try{ p.__dbg=await p.context().newCDPSession(p); await Promise.race([p.__dbg.send('Debugger.enable'),new Promise(r=>setTimeout(r,3000))]); }catch(e){}
   await go(BASE); await p.waitForSelector('#app:not([hidden])',{timeout:20000}).catch(()=>{}); await p.waitForTimeout(300);
   try{ await press(p, '#lockBtn'); await p.waitForTimeout(400); if(!(await p.isVisible('#gate'))) note(tag,'gate not shown after logout'); if(!(await p.isVisible('.atlascard'))) note(tag,'atlas card missing after logout'); }catch(e){note(tag,'logout '+e.message)}
   await ctx.close();
  }
  // atlas DOM size and timing
- const p=await b.newPage(); const t0=Date.now(); await p.goto(BASE+'atlas.html#r=cotedor'); await p.waitForLoadState('load'); await mapReady(p);
+ const p=await b.newPage(); await watch(p,'timing'); const t0=Date.now(); await p.goto(BASE+'atlas.html#r=cotedor'); await p.waitForLoadState('load'); await mapReady(p);
  const stats=await p.evaluate(()=>({nodes:document.getElementsByTagName('*').length, svg:document.querySelectorAll('#map *').length, labels:document.querySelectorAll('#map .lb').length}));
  const t=await p.evaluate(()=>{ const t0=performance.now(); for(let i=0;i<20;i++){ document.getElementById('zIn').click(); } return performance.now()-t0; });
  console.log('atlas load ms', Date.now()-t0, JSON.stringify(stats), '20 zoom clicks ms', Math.round(t));
  console.log(findings.length? findings.join('\n') : 'NO FINDINGS'); console.log('screenshots in', OUT);
  process.exitCode = findings.length ? 1 : 0;
- await b.close();
+ await within(b.close(),10000); process.exit();
 })();
