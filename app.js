@@ -64,11 +64,11 @@ function formatOf(w){
   return FORMAT_BY[raw] || FORMAT_BY[String(FORMAT_ALIAS[raw]||"").toLowerCase()] || BOTTLE;
 }
 const isStdBottle = w => formatOf(w) === BOTTLE;
-const fmtLitres = n => new Intl.NumberFormat("da-DK",{maximumFractionDigits:1}).format(n);
+const fmtLitres = n => new Intl.NumberFormat(I18N_LOCALE(),{maximumFractionDigits:1}).format(n);
 const fmtChip = w => isStdBottle(w) ? "" :
   `<span class="fmt" title="${esc(formatOf(w).note)}">${esc(tr(formatOf(w).key))}</span>`;
 
-const fmt = n => new Intl.NumberFormat("da-DK",{maximumFractionDigits:0}).format(n);
+const fmt = n => new Intl.NumberFormat(I18N_LOCALE(),{maximumFractionDigits:0}).format(n);
 // AllWine's waiting mark: the bottle (left) empties as the glass (right) fills, in ten steps, then again. The centre
 // overlay (cellar-qol.js) and every progress line use it; each copy its own clip ids, on a group: the wine moves
 // inside a still glass (a clip on the moving rect would move with it)
@@ -703,13 +703,13 @@ function renderOverview(){
   drawVintages(cellar);
 
   /* filter dropdown options (preserve selection) */
-  const ctrys = [...new Set(WINES.filter(w=>w.left>0||state.status!=="cellar").map(w=>w.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const ctrys = [...new Set(WINES.filter(w=>w.left>0||state.status!=="cellar").map(w=>w.country).filter(Boolean))].filter((c,i,a)=>a.findIndex(x=>cName(x)===cName(c))===i || c===state.country).sort((a,b)=>cName(a).localeCompare(cName(b)));
   const selC = $("fCountry");
   selC.hidden = ctrys.length < 2 && !state.country; // one country is no choice
-  selC.innerHTML = `<option value="">${esc(tr("All countries"))}</option>` + ctrys.map(c=>`<option${state.country===c?" selected":""}>${esc(c)}</option>`).join("");
+  selC.innerHTML = `<option value="">${esc(tr("All countries"))}</option>` + ctrys.map(c=>`<option value="${esc(c)}"${state.country===c?" selected":""}>${esc(cName(c))}</option>`).join("");
   const selR = $("fRegion");
   selR.innerHTML = `<option value="">${esc(tr("All regions"))}</option>` +
-    regs.map(([name])=>`<option${state.region===name?" selected":""}>${esc(name)}</option>`).join("");
+    regs.filter(([name])=>name).map(([name])=>`<option${state.region===name?" selected":""}>${esc(name)}</option>`).join("");
   const selS = $("fStyle");
   selS.innerHTML = `<option value="">${esc(tr("All styles"))}</option>` +
     STYLES.map(s=>`<option value="${s}"${state.style===s?" selected":""}>${tr(STYLE_EN[s])}</option>`).join("");
@@ -1424,7 +1424,7 @@ function renderTable(){
   let list = WINES.filter(w=>{
     if(state.status==="cellar" && w.left===0) return false;
     if(state.status==="drunk" && w.drunk===0) return false;
-    if(state.country && w.country!==state.country) return false;
+    if(state.country && w.country!==state.country && cName(w.country)!==cName(state.country)) return false; // France and Frankrig are one
     if(state.region && w.region!==state.region) return false;
     if(state.closes && !closesIn(w, state.closes)) return false;
     if(state.style && w.style!==state.style) return false;
@@ -1439,7 +1439,7 @@ function renderTable(){
     }
     if(q){
       const hay = [w.producer,w.name,w.commune,w.region,w.grape,w.classification,String(w.vintage),w.note,w.location,w.farm,w.farm?tr(FARM_LABEL[w.farm]||w.farm):"",tasteText(w.taste)];
-      if(!qMatch(q, hay)) return false;
+      if(!(window.QF ? QF(q, hay, w) : qMatch(q, hay))) return false;
     }
     return true;
   });
@@ -1493,7 +1493,7 @@ function renderTable(){
     const loc = sp ? `<button type="button" class="wloc wstg" data-stg="${w.row}" title="${esc(tr("Show it in Storage"))}">${svgi("pin")} ${esc(sp)}</button>` : w.location ? `<span class="wloc">${svgi("pin")} ${esc(w.location)}</span>` : "";
     // the commune in its own span: with the Commune column shown (cellar-qol.js) it isn't said twice
     const cm = w.commune && w.commune!==w.name ? w.commune : "";
-    const where = (cm ? `<span class="ocm">${esc(cm)}${w.region||w.country ? " · " : ""}</span>` : "") + esc(w.region||"") + (w.country ? `<span class="ctry">${w.region ? " · " : ""}${esc(w.country)}</span>` : "");
+    const where = (cm ? `<span class="ocm">${esc(cm)}${w.region||w.country ? " · " : ""}</span>` : "") + esc(w.region||"") + (w.country ? `<span class="ctry">${w.region ? " · " : ""}${esc(cName(w.country))}</span>` : "");
     return `<tr class="main${w.left===0?" gone":""}" data-i="${i}" data-row="${w.row}" tabindex="0" aria-level="1" aria-expanded="false">
       <td class="c-prod"><span class="prod">${esc(w.producer)}</span>${badge}${rbadge}<br class="ponly"><span class="wname ponly">${dot}${fmtChip(w)}${esc(nm)}${classChip(w, !!nm)}${w.rating?` · <span class="myscore">${w.rating}/10</span>`:""}</span>${loc?`<br class="ponly"><span class="ponly">${loc}</span>`:""}</td>
       <td class="c-wine"><span class="wname">${dot}${wine}</span>${loc}</td>
@@ -1651,7 +1651,7 @@ async function loadData(quiet){
     if(!$("pageStorage").hidden) openStorage(); // opened at #storage: it waited for the cellar
     else stgPeek(); // where the wines are in Storage, for the list
     if(!VINT_W && VINT_CELLAR.length) drawVintages(VINT_CELLAR); // drawn while hidden (no width yet): again, for the width it has now
-    if(!window.CELLAR_QOL) loadJS("list-ui.js?v=1").then(()=>loadJS("cellar-qol.js?v=19")).catch(()=>{}); // the conveniences: swipes, keys, several wines at once
+    if(!window.CELLAR_QOL) loadJS("list-ui.js?v=2").then(()=>loadJS("cellar-qol.js?v=20")).catch(()=>{}); // the conveniences: swipes, keys, several wines at once
     if(/^test/i.test(cfg.user||"") && !window.TESTKIT) loadJS("testkit.js?v=2").then(()=>TESTKIT.mount()).catch(()=>{}); // test data
     loadJournalSilently(); refreshDeleted(); checkOwner(); takePrefill();
     if(location.hash === "#tour"){ history.replaceState(null, "", location.pathname + location.search); startTour(); } // the help page's link // checkOwner asks "me", which says if the feed is on
@@ -2294,7 +2294,7 @@ $("addMany").addEventListener("click", withTools(()=>{ $("addModal").classList.r
 const SOMM = {ready:null};
 // the import, export and tidy-up tools (tidy.js, import.js, export.js): not needed to show the cellar, so fetched once
 // it's on screen; whatever uses them waits for them first
-const TOOLS_JS = ["tidy.js?v=6", "tidy-ui.js?v=4", "import.js?v=9", "import-ui.js?v=3", "export.js?v=3", "share-ui.js?v=1"]; let TOOLS_LOAD = null;
+const TOOLS_JS = ["tidy.js?v=6", "tidy-ui.js?v=5", "import.js?v=9", "import-ui.js?v=3", "export.js?v=3", "share-ui.js?v=1"]; let TOOLS_LOAD = null;
 function needTools(){ return window.TIDY && window.TIDY_UI && window.IMPORT && window.IMPORT_UI && window.EXPORT && window.SHARE_UI ? Promise.resolve() : TOOLS_LOAD || (TOOLS_LOAD = Promise.all(TOOLS_JS.map(loadJS)).catch(e => { TOOLS_LOAD = null; throw e; })); }
 // each file once: a second call while the first is still on its way gets the same promise, so a script that wraps a
 // function (cellar-qol.js wraps renderOverview) can't run twice; a failed load is forgotten so it can be tried again
@@ -2398,12 +2398,12 @@ function storeNote(){ let seen = true; try{ seen = localStorage.getItem(STORE_KE
   $("storeNote").hidden = !cfg.user || isBiz() || !tourSeen() || seen || !$("tips").hidden || location.hash === "#storage"; }
 function storeSeen(){ try{ localStorage.setItem(STORE_KEY(), "1"); }catch(e){} $("storeNote").hidden = true; }
 function storageTour(){ storeSeen(); if(location.hash !== "#storage"){ location.hash = "#storage"; route(); } // route now: stgLoading is set below
-  (stgLoading || Promise.resolve()).then(()=>window.TOUR ? null : loadJS("tour.js?v=5"))
+  (stgLoading || Promise.resolve()).then(()=>window.TOUR ? null : loadJS("tour.js?v=6"))
     .then(()=>{ if(STG && !$("pageStorage").hidden) setTimeout(()=>TOUR.start(0, "storage"), 120); }) // after the planner's first draw
     .catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
 $("storeGo").addEventListener("click", storageTour);
 $("storeNo").addEventListener("click", storeSeen);
-function startTour(){ $("tourNote").hidden = true; (window.TOUR ? Promise.resolve() : loadJS("tour.js?v=5")).then(()=>TOUR.start()).catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
+function startTour(){ $("tourNote").hidden = true; (window.TOUR ? Promise.resolve() : loadJS("tour.js?v=6")).then(()=>TOUR.start()).catch(()=>toast(tr("Couldn't load the tour. Check your connection and try again."))); }
 ["tipsTour","tourGo","tourBtn"].forEach(id=>$(id).addEventListener("click", startTour));
 $("tourNo").addEventListener("click", ()=>{ try{ localStorage.setItem(TOUR_KEY(), "1"); }catch(e){} $("tourNote").hidden = true; });
 
@@ -2543,10 +2543,7 @@ const COUNTRIES = [
   {key:"Bosnia",   geo:[44.20,17.80], match:["bosnien","bosnia","bosnie"]},
   {key:"Albania",  geo:[41.10,20.10], match:["albanien","albania","albanie"]},
 ];
-const COUNTRY_EN = {France:"France",Italy:"Italy",Germany:"Germany",Spain:"Spain",Portugal:"Portugal",Austria:"Austria",Denmark:"Denmark",
-  Switzerland:"Switzerland",Hungary:"Hungary",Croatia:"Croatia",Slovenia:"Slovenia",Greece:"Greece","United Kingdom":"United Kingdom",Czechia:"Czechia",
-  Slovakia:"Slovakia",Luxembourg:"Luxembourg",Romania:"Romania",Bulgaria:"Bulgaria",Serbia:"Serbia","North Macedonia":"North Macedonia",Moldova:"Moldova",
-  Montenegro:"Montenegro",Bosnia:"Bosnia and Herzegovina",Albania:"Albania"};
+const COUNTRY_EN = {Bosnia:"Bosnia and Herzegovina"}; // the others are their own key
 function countryOf(w){ const c=normName(w.country); return COUNTRIES.find(k=>k.match.some(m=>c.includes(m))) || null; }
 // Which country a drill-down region lives in (for the map's back button).
 const REGION_COUNTRY = {Bourgogne:"France",Champagne:"France",Mosel:"Germany",Piemonte:"Italy"};
@@ -2728,6 +2725,7 @@ function bindDot(c, tipHtml, onClick){
 const DRILLABLE = ["Bourgogne","Champagne","Mosel","Piemonte"];
 const MM = () => window.MAPM || {v:w=>w.left, f:btl, p:n=>n, t:nBottles}; // what a wine counts on the map (cellar-qol.js: value, ready)
 const baseCountry = k => String(k).replace(/~\d+$/,"");     // "Italy~1" → "Italy"
+const cName = c => { const k = countryOf({country:c}); return k ? countryLabel(k.key) : c; }; // as typed → in the page's language
 const countryLabel = k => tr(COUNTRY_EN[k] || k);            // any country, in the interface language
 
 // Top level: the whole of Europe. Every country is clickable → its country map.
@@ -4525,7 +4523,7 @@ function openStorage(){
   if(stgLoading) return;
   const spin = $("stSpin"); spin.hidden = false; spin.textContent = tr("Opening your storage…");
   const user = cfg.user;
-  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=20"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
+  stgLoading = Promise.all([window.STORAGE ? null : loadJS("storage.js?v=21"), stgDict(), api({action:"storage"})]).then(([, , res])=>{
     if(cfg.user !== user) return; // logged out meanwhile
     mountStorage(user, res); spin.hidden = true; stgSet(res.storage);
   }).catch(err=>{ spin.textContent = tr("Couldn't open your storage: {0}", errText(err)); }).finally(()=>{ stgLoading = null; });

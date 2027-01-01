@@ -398,7 +398,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     const mid = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tabs: [...r.querySelectorAll("#tabs [data-act=room] b")].map(b => b.textContent), txt: r.querySelector("#s2d").innerText, del: r.querySelector("[data-act=delstore]").textContent }; });
     await R("[data-act=delstore]").click(); await R("[data-act=delstore]").click(); await p.waitForTimeout(300);
     const post = await ev(() => { const r = document.getElementById("planner").shadowRoot; return { tabs: [...r.querySelectorAll("#tabs [data-act=room] b")].map(b => b.textContent), st: STORAGE.mount(document.getElementById("planner"), { demo: true }).stats() }; });
-    check("Pantry opens on its fridge, and Customize there says Remove fridge: the room stays, empty, and its Customize says Remove room", delLbl === "Remove fridge" && mid.tabs.includes("Pantry") && /Nothing stands in Pantry yet/.test(mid.txt) && mid.del === "Remove room", JSON.stringify({ delLbl, mid }));
+    check("Pantry opens on its fridge, and Customise there says Remove fridge: the room stays, empty, and its Customise says Remove room", delLbl === "Remove fridge" && mid.tabs.includes("Pantry") && /Nothing stands in Pantry yet/.test(mid.txt) && mid.del === "Remove room", JSON.stringify({ delLbl, mid }));
     check("…Remove room: Pantry gone, its fridge's bottles waiting in Not placed, none lost", !post.tabs.includes("Pantry") && post.st.stores === pre.stores - 2 && post.st.out > pre.out && post.st.placed + post.st.out === pre.placed + pre.out, JSON.stringify({ pre, post }));
     await R("#editBtn").click(); await p.waitForTimeout(150);
     // the open room's tab has ＋ (add things, from any view) and ⋯ (rename, remove); a selected thing goes with Delete, twice
@@ -484,7 +484,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     await R("[data-act=view][data-v='2d']").click(); await p.waitForTimeout(200); await R('#tabs .tgrp.in > [data-act=room]').click(); await p.waitForTimeout(200);
     await R("#editBtn").click(); await p.waitForTimeout(150);
     const lastLbl = await R("[data-act=delstore]").textContent(); await R("[data-act=delstore]").click(); await p.waitForTimeout(200);
-    check("the last room: Customize says Start over, which opens setup on Replace everything; nothing is deleted yet", lastLbl === "Start over" && await R("#w-fresh").isChecked() && (await look()).st.placed === 3, lastLbl);
+    check("the last room: Customise says Start over, which opens setup on Replace everything; nothing is deleted yet", lastLbl === "Start over" && await R("#w-fresh").isChecked() && (await look()).st.placed === 3, lastLbl);
     check("old layout: no page errors", !errs.length, errs.join(" | "));
     await ctx.close();
   }
@@ -500,7 +500,7 @@ const state = p => p.evaluate(() => { const c = document.querySelector(".tour-ca
     check("phone: a sheet at the bottom, lowered, its tabs showing", s0.pos === "fixed" && s0.st === "peek" && s0.h < 100 && await R(".stab[data-v=tray]").isVisible(), JSON.stringify(s0));
     check("…one way to add a room: + Add room, at the end of the tabs; no Set up storage anywhere", await R("#tabs [data-act=wizard]").count() === 1 && await R(".tools [data-act=wizard]").count() === 0);
     await R(".tools .more summary").click(); await p.waitForTimeout(150);
-    check("…⋯ holds Import, Customize, History, Backups and Help", await R(".more .menu .mo[data-act=import]").isVisible() && await R(".more .menu [data-act=sheet][data-v=bk]").isVisible());
+    check("…⋯ holds Import, Customise, History, Backups and Help", await R(".more .menu .mo[data-act=import]").isVisible() && await R(".more .menu [data-act=sheet][data-v=bk]").isVisible());
     await R(".tools .more summary").click(); await p.waitForTimeout(150);
     await R(".stab[data-v=find]").click(); await p.waitForTimeout(350);
     const s1 = await side();

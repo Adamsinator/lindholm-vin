@@ -91,7 +91,7 @@ function tidyRender(){
   const nEdit = S.edits.length, nGroup = S.groups.filter(g => !S.groupsOff.has(String(g.keep))).length;
   $("tidyIntro").textContent = (nEdit || S.groups.length || S.gaps.length) ? tr("Here's what can be tidied. Untick anything you want left as it is.") : tr("Nothing to tidy: every spelling is consistent and no wine is in two rows.");
   $("tidyGo").hidden = !(nEdit || S.groups.length || S.gaps.length);
-  $("tidyGo").textContent = tr("Tidy {0} wines and join {1} groups", nEdit, nGroup);
+  $("tidyGo").textContent = nGroup ? tr("Tidy {0} wines and join {1} groups", nEdit, nGroup) : tr("Tidy up") + " · " + nWines(nEdit);
   $("tidyGo").disabled = !(nEdit || nGroup);
 }
 async function tidyRun(){

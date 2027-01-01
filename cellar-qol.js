@@ -255,7 +255,7 @@ $("selDrink").addEventListener("click", async ()=>{
   const C = [["comm", "Commune", 0], ["vint", "Vintage", 1], ["reg", "Region", 1], ["qty", "Bottles", 0], ["price", "Price", 1], ["loc", "Location", 0]];
   const key = () => "cols:" + (cfg.user || "");
   document.head.insertAdjacentHTML("beforeend", `<style>#colBtn,#colPop{display:none}
-@media(min-width:701px){#colBtn{display:inline-block} #colPop:not([hidden]){display:block;position:fixed;z-index:60;background:var(--bg);border:1px solid var(--ink);padding:6px 0;min-width:170px}
+@media(min-width:701px){#colBtn{display:inline-block} #colPop:not([hidden]){display:block;position:fixed;z-index:60;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(20,12,16,.16);padding:6px 0;min-width:170px}
 #colPop label{display:flex;gap:8px;align-items:center;padding:6px 14px;cursor:pointer;white-space:nowrap} #colPop label:hover{background:var(--line,rgba(0,0,0,.06))}
 #tbl.x-vint .c-vint,#tbl.x-reg .c-reg,#tbl.x-price .c-price{width:0;padding:0;font-size:0;border:0;overflow:hidden;visibility:hidden}
 #tbl.o-comm th.c-comm{width:16%} #tbl.o-qty th.c-qty{width:84px} #tbl.o-comm .ocm{display:none} #tbl.o-loc td.c-wine .wloc{display:block}}</style>`);

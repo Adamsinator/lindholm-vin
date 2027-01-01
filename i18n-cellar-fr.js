@@ -1147,5 +1147,6 @@ Object.assign(window.I18N_DICT.fr = window.I18N_DICT.fr || {}, {
   "shelf {0}, no. {1}, front": "clayette {0}, n° {1}, devant",
   "shelf {0}, no. {1}, behind": "clayette {0}, n° {1}, derrière",
   "shelf {0}, no. {1}, row {2} from the front": "clayette {0}, n° {1}, rangée {2} depuis l’avant",
-  "In Storage: {0}": "Dans le rangement : {0}"
+  "In Storage: {0}": "Dans le rangement : {0}",
+  "Btl.": "Bt."
 });

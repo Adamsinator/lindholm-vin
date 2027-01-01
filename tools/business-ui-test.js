@@ -46,7 +46,7 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   await p.evaluate(() => { location.hash = ""; }); await p.waitForTimeout(300);
   const inv = await p.textContent("#pageInventory");
   check("the inventory: every wine in stock as a line, with the stock, the cost and what it's worth (3×300 + 2×500 + 2×400 = 2,700)",
-    (await p.$$("#bzInvBody tr")).length === 3 && /Armand Rousseau/.test(inv) && /2\.700 kr/.test(inv) && /Bottles/.test(inv), inv.slice(0, 300));
+    (await p.$$("#bzInvBody tr")).length === 3 && /Armand Rousseau/.test(inv) && /2,700 kr/.test(inv) && /Bottles/.test(inv), inv.slice(0, 300));
   await p.fill("#bzInvQ", "pucel"); await p.waitForTimeout(150);
   check("…searched as you type", (await p.$$("#bzInvBody tr")).length === 1 && /Leflaive/.test(await p.textContent("#bzInvBody")));
   await p.fill("#bzInvQ", ""); await p.waitForTimeout(150);
@@ -73,7 +73,7 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   check("…the menu price under the cost in the list", /900/.test(await p.textContent('#tbl tr.main:has-text("Armand Rousseau") .c-price')));
   const panel = await p.textContent("#bizPanel");
   check("the panel: stock at cost (3×300 + 2×500 + 2×400 = 2,700) and at menu price (2,700), margin 58 %, one by the glass, the supplier",
-    /2\.700 kr/.test(panel) && /Stock at menu price/.test(panel) && /58 %/.test(panel) && /Vinimportøren/.test(panel) && /2 wines in stock have no menu price/.test(panel), panel.slice(0, 400));
+    /2,700 kr/.test(panel) && /Stock at menu price/.test(panel) && /58 %/.test(panel) && /Vinimportøren/.test(panel) && /2 wines in stock have no menu price/.test(panel), panel.slice(0, 400));
 
   // selling: a bottle, then glasses (5 to a bottle): the first glass opens a bottle, the stock goes down by the bottle
   await p.click(`${det} button[data-sell="bottle"]`); await p.waitForTimeout(900);
@@ -87,7 +87,7 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   check("two glasses: a second bottle opened, 3 glasses left in it (5 to a bottle)", st[0] === 1 && st[1] === 3 && /3 glasses left in the open bottle/.test(await p.textContent(det)), JSON.stringify(st));
   const sp = await p.textContent("#bizPanel");
   check("…the panel: 1 bottle + 2 glasses this week, 900 + 2 × 150 = 1,200 kr. taken, Rousseau the best seller (1.4 bottles)",
-    /1\s*\+ 2 glasses/.test(sp) && /1\.200 kr/.test(sp) && /Best sellers/.test(sp) && /1[.,]4 bottles/.test(sp), sp.slice(sp.indexOf("Sales"), sp.indexOf("Sales") + 400));
+    /1\s*\+ 2 glasses/.test(sp) && /1,200 kr/.test(sp) && /Best sellers/.test(sp) && /1[.,]4 bottles/.test(sp), sp.slice(sp.indexOf("Sales"), sp.indexOf("Sales") + 400));
   await p.click('.tab[data-page="accounts"]'); await p.waitForTimeout(400);
   check("Sales & accounts is a page of its own", await p.isVisible("#bizPanel") && await p.isHidden("#pageCellar"));
   const acc = await p.textContent("#bizPanel");
@@ -173,7 +173,7 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   await p.click("#bzReport"); await p.waitForSelector("#bzReportSheet.open");
   const rep = await p.evaluate(() => ({ t: document.getElementById("bzRepBody").textContent.replace(/\s+/g, " "),
     cost: WINES.filter(w => w.left > 0 && !w.elsewhere).reduce((t, w) => t + (w.price > 0 ? w.price * w.left : 0), 0) }));
-  const kr0 = n => n.toLocaleString("da-DK");
+  const kr0 = n => n.toLocaleString("en-GB");
   check("the stock report: the stock at cost, and the year's sales (1,200 with VAT: 960 without, 240 VAT)", rep.t.includes(kr0(rep.cost) + " kr.") && /960 kr\. ?Sales, VAT excluded ?VAT 240 kr\./.test(rep.t), rep.t.slice(0, 400));
   const [rdl] = await Promise.all([p.waitForEvent("download", { timeout: 5000 }), p.click("#bzRepCsv")]);
   const rcsv = require("fs").readFileSync(await rdl.path(), "utf8");
