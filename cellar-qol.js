@@ -610,3 +610,6 @@ $("selDrink").addEventListener("click", async ()=>{
   if(document.fonts) document.fonts.ready.then(fit);
   fit();
 })();
+/* ---------- Enjoyed on a phone: the figures in full rows (the producer on a line of its own) and the wines sooner ---------- */
+document.head.insertAdjacentHTML("beforeend", `<style>@media(max-width:900px){#eKpis .wide{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;border-right:0;padding-left:0} #eKpis .wide .lbl{flex-basis:100%} #eKpis .wide .val{font-size:19px} #eKpis .kpi:nth-child(odd):nth-last-child(2){grid-column:1/-1;border-right:0}}
+@media(max-width:700px){#pageEnjoyed:has(#eKpis .wide) > .ph{display:none} #pageEnjoyed .cellar-layout{row-gap:2px} #eKpis{margin-bottom:10px}}</style>`);

@@ -213,6 +213,8 @@ const wines = Array.from({ length: 120 }, (_, i) => { const p = P[i % P.length];
   const kpi = await p.$$eval("#eKpis .kpi", ks => ks.map(k => k.textContent).join(" | "));
   check("…and 'Value enjoyed' counts both, saying so", /134[.,\s]?000/.test(kpi) && /value where none was paid/.test(kpi), kpi);
   await p.fill("#eq", "");
+  const kb = await p.$$eval("#eKpis .kpi", ks => { const P = ks[0].parentElement.getBoundingClientRect(), rows = {}; ks.forEach(k => { const r = k.getBoundingClientRect(), y = Math.round(r.y); rows[y] = (rows[y] || 0) + r.width; }); return { w: P.width, rows: Object.values(rows).map(Math.round) }; });
+  check("…the figures fill their rows: no empty box", kb.rows.length >= 2 && kb.rows.every(r => r >= kb.w - 2), JSON.stringify(kb));
 
   // ── the journal as a grid ──
   await p.setViewportSize({ width: 1650, height: 1000 });

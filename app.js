@@ -789,7 +789,7 @@ function renderInsights(cellar){
   if(tg) items.push([tr("Top grape"), esc(tg[0]), btl(tg[1])]);
   const rated=cellar.filter(w=>w.rating!=null);
   if(rated.length){ const avg=rated.reduce((s,w)=>s+w.rating,0)/rated.length;
-    items.push([tr("Average score"), avg.toFixed(1)+"/10", tr("{0} rated", rated.length)]); }
+    items.push([tr("Average score"), dec1(avg)+"/10", tr("{0} rated", rated.length)]); }
   const windowed=cellar.filter(w=>readiness(w));
   if(windowed.length){ const ready=cellar.filter(w=>{const r=readiness(w);return r&&r.k==="now";}).reduce((s,w)=>s+w.left,0);
     items.push([tr("Ready to drink"), btl(fmt(ready)), tr("in their window now")]); }
@@ -3754,6 +3754,7 @@ $("jForm").addEventListener("submit", async e=>{
 });
 
 /* ---------- enjoyed (cellar history) ---------- */
+const dec1 = n => n.toLocaleString(I18N_LOCALE(), {minimumFractionDigits:1, maximumFractionDigits:1}); // 7,3 in Danish
 const eState = {q:"", style:"", cls:"", where:"", sortK:"drunkDate", sortDir:-1};
 // classification groups for the Enjoyed filter (a suggested one counts until you set your own)
 const clsGroup = w => { const c = classShown(w); const k = c ? clsKey(c.txt) : ""; return k==="GC" ? "GC" : k==="1er" ? "1er" : k==="V" ? "V" : "other"; };
@@ -3772,10 +3773,10 @@ function renderEnjoyed(){
   const kpis = [[tr("Bottles enjoyed"), fmt(bottles), (drunk.length===1 ? tr("1 different wine") : tr("{0} different wines", drunk.length)), ""]];
   if(SHOW_PRICES) kpis.push([tr("Value enjoyed"), kr(valueDrunk), drunk.some(w=>!w.price && w.value) ? tr("at purchase price, or value where none was paid") : tr("at purchase price"), ""]);
   else kpis.push([tr("Value enjoyed"), tr("hidden"), tr("press Show prices"), "locked"]);
-  if(top) kpis.push([tr("Most enjoyed"), esc(top[0]), esc(nBottles(top[1])), ""]);
   const rated = drunk.filter(w=>w.rating), away = drunk.filter(isElsewhere);
-  if(rated.length) kpis.push([tr("Your average score"), (rated.reduce((s,w)=>s+w.rating,0)/rated.length).toFixed(1)+"/10", rated.length===1 ? tr("1 wine scored") : tr("{0} wines scored", rated.length), ""]);
-  kpis.push([tr("Drunk elsewhere"), fmt(away.reduce((s,w)=>s+w.drunk,0)), tr("restaurants, friends' tables · the rest came from your cellar"), ""]);
+  if(rated.length) kpis.push([tr("Average score"), dec1(rated.reduce((s,w)=>s+w.rating,0)/rated.length)+"/10", rated.length===1 ? tr("1 wine scored") : tr("{0} wines scored", rated.length), ""]);
+  kpis.push([tr("Drunk elsewhere"), fmt(away.reduce((s,w)=>s+w.drunk,0)), tr("{0} from your cellar", fmt(bottles - away.reduce((s,w)=>s+w.drunk,0))), ""]);
+  if(top) kpis.push([tr("Most enjoyed"), esc(top[0]), esc(nBottles(top[1])), "wide"]); // last: on a phone a line of its own
   $("eKpis").innerHTML = kpis.map(([l,v,h,c])=>
     `<div class="kpi ${c}"><div class="lbl">${l}</div><div class="val">${v}</div><div class="hint">${h}</div></div>`).join("");
 
