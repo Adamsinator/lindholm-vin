@@ -63,16 +63,16 @@ header.top .ttl a{color:inherit;text-decoration:none} header.top .ttl a:hover{co
 .langpick button.on{opacity:1;box-shadow:0 0 0 2px var(--accent)}
 @media(pointer:coarse){.langpick button{width:32px!important;height:24px!important} table.own a,.note a{display:inline-block;padding:4px 0} .back{display:inline-block;padding:4px 0}}
 .back{font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none;white-space:nowrap}
-.btn{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;min-height:38px}
-.btn:hover{border-color:var(--accent)} .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.quiet{border-color:transparent;background:none;color:var(--muted)}
-input,select{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font:inherit;font-size:15px;height:40px}
+.btn{display:inline-flex;align-items:center;border:1px solid transparent;background:none;color:var(--ink);border-radius:3px;padding:8px 8px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1.5px;text-underline-offset:6px;min-height:38px}
+.btn:hover{color:var(--accent);text-decoration-color:currentColor} .btn.primary,.btn.primary:hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);text-decoration:none;padding-inline:16px}
+.btn.quiet{color:var(--muted)}
+input,select{background:none;border:0;border-bottom:1.5px solid var(--line);color:var(--ink);border-radius:0;padding:8px 4px;font:inherit;font-size:15px;height:40px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .listbar{display:flex;gap:8px;margin-bottom:12px} .listbar input{flex:1;max-width:420px;font-size:16px;min-width:0} .listbar select{min-width:0;flex:0 1 auto} /* (a phone's 390 px: both may shrink) */
 .ph{color:var(--muted);font-size:13px}
 .lhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap} .lhead h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-weight:600;margin:4px 0 10px}
 .dlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
-.dlist a{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;text-decoration:none;color:var(--ink);min-height:44px}
+.dlist a{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px;text-decoration:none;color:var(--ink);min-height:44px}
 .dlist a:hover{border-color:var(--accent)} .dlist b{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:17px;font-weight:600} .dlist span{color:var(--muted);font-size:12.5px}
 /* one domaine */
 .dhead h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:clamp(28px,4.4vw,44px);font-weight:600;margin:6px 0 2px;line-height:1.1}
@@ -85,7 +85,7 @@ input,select{background:var(--card);border:1px solid var(--line);color:var(--ink
 .dright:has(.mapfig.one){position:sticky;top:12px}
 @media(max-width:900px){.dright{position:static}}
 .mapfig{margin:0 0 12px} .mapfig figcaption{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 4px 2px;font-weight:700}
-.dmap{display:block;width:100%;height:min(46vh,440px);background:var(--mapbg);border:1px solid var(--line);border-radius:12px}
+.dmap{display:block;width:100%;height:min(46vh,440px);background:var(--mapbg);border:1px solid var(--line);border-radius:6px}
 .mapfig.one .dmap{height:min(78vh,820px)}
 @media(max-width:900px){.dmap{height:42svh} .mapfig.one .dmap{height:56svh}}
 .dmap .mv{fill:var(--base);stroke:var(--muted);stroke-opacity:.35;stroke-width:1;vector-effect:non-scaling-stroke}
@@ -98,7 +98,7 @@ input,select{background:var(--card);border:1px solid var(--line);color:var(--ink
 .dmap .mb{pointer-events:none}
 .mapnote{margin:6px 2px 0}
 .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 12px}
-.fact{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 .fact .l{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
 .fact .v{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:22px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums} .fact small{font-size:13px;color:var(--muted)}
 @media(max-width:600px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -107,7 +107,7 @@ h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted
 .clsbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:8px 0 6px;gap:2px}
 .clsbar span.GC,.clsleg i.GC,.cls.GC{background:var(--gc)} .clsbar span.p1,.clsleg i.p1,.cls.p1{background:var(--pc)} .clsbar span.V,.clsleg i.V,.cls.V{background:var(--vc)}
 .clsleg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--muted)} .clsleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px} .clsleg b{color:var(--ink)}
-table.own{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table.own{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
 table.own th{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
 table.own td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top} table.own tr:first-child td{border-top:0}
 table.own .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums} table.own .num{color:var(--muted);font-variant-numeric:tabular-nums;width:2.2em}

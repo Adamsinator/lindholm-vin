@@ -1,6 +1,7 @@
 // Danish for allwine.dk: i18n.js loads the one dictionary the page's language needs (English is the source text).
 window.I18N_DICT = window.I18N_DICT || {};
 window.I18N_DICT.da = {
+  "from your cellar": "fra din kælder",
   "Storage": "Lager",
   "Date": "Dato",
   "Source": "Kilde",

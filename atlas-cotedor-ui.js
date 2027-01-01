@@ -318,8 +318,8 @@ function ownersHtml(c) {
     const sv = $("cdVil"); if (sv) sv.onchange = () => { if (sv.value) selectVillage(sv.value, true); };
   }
   document.head.insertAdjacentHTML("beforeend", `<style>#map .cdwall{fill:none;stroke:var(--wall,#5b4636);stroke-linejoin:round} #map .cdmono{fill:none;stroke:var(--ink);stroke-opacity:.75}
-    #map .t-bld{fill:var(--town);stroke:none;opacity:.9} .cdjump{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0} .cdjump select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);flex:1;min-width:150px}
-    .seg.cdonly{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden} .seg.cdonly button{border:0;background:var(--card);color:var(--ink);padding:5px 10px;font:inherit;font-size:13px;cursor:pointer} .seg.cdonly button.on{background:var(--ink);color:var(--card)}
+    #map .t-bld{fill:var(--town);stroke:none;opacity:.9} .cdjump{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0} .cdjump select{font:inherit;padding:6px 4px;color:var(--ink);flex:1;min-width:150px}
+    .seg.cdonly button{font-size:13px;padding:5px 1px}
     .vtab td,.vtab th{padding:3px 0} .vtab .vs{min-width:30px;text-align:center}</style>`);
   /* ---------- the texts in the page's language: burgundy-i18n-<lang>.js (Danish, French, German) ---------- */
   const I18F = { da: "burgundy-i18n-da.js?v=7", fr: "burgundy-i18n-fr.js?v=7", de: "burgundy-i18n-de.js?v=2" }, i18nP = {};

@@ -94,6 +94,21 @@ const results = []; const check = (name, ok, extra = "") => { results.push(ok); 
   check("Tidy up flags a price far from the same wine's other rows, and asks if it's a digit too many", /A price that looks off/.test(pl) && /Domaine Rapet Pernand-Vergelesses 2020/.test(pl) && /a digit too many\?/.test(pl)
     && !/Pernand-Vergelesses 2018/.test(pl.split("A price that looks off")[1].split(/No vintage|No price|Past its|No drinking|Unusually/)[0]), pl.slice(0, 400));
   await p.click("#tidyCancel");
+  // twice in Enjoyed: the cellar's bottle marked drunk, and the journal's row for the same one; a second wine drunk in spring and in autumn was two
+  const add = (w, date, elsewhere) => p.evaluate(async ([w, d, e]) => { const wine = { producer: w[0], name: w[1], vintage: w[2], country: "Frankrig", region: "Champagne", type: "Hvid" }; let r;
+    if (e) r = await api({ action: "enjoyadd", entry: { producer: w[0], wine: w[1], vintage: w[2], country: "Frankrig", region: "Champagne", rating: 8, drunkDate: d } }); // as the journal does it
+    else { r = await api({ action: "add", wine: { ...wine, qty: 1 } }); const row = normalize(r.wines).find(y => y.producer === w[0] && y.left > 0).row; await api({ action: "drink", row, qty: 1 }); r = await api({ action: "setdate", row, field: "drunkDate", value: d }); }
+    WINES = normalize(r.wines); renderTable(); renderEnjoyed(); }, [w, date, elsewhere]);
+  const B = ["Jacques Busin", "Verzenay", "NV"], K = ["Krug", "Grande Cuvée", "NV"];
+  await add(B, "2026-12-24", false); await add(B, "2027-01-01", true); await add(K, "2026-03-01", false); await add(K, "2026-10-01", true);
+  const E = () => p.evaluate(() => WINES.filter(w => w.drunk > 0).map(w => [w.producer, !!w.elsewhere, w.drunkDate, w.rating].join("|")).sort());
+  const before = await E(); check("…(two wines, each with two rows in Enjoyed)", before.length === 4, JSON.stringify(before));
+  await p.click("#tidyBtn"); await p.waitForTimeout(400); const tw = await p.textContent("#tidyTwice");
+  check("Twice in Enjoyed: asks about the two a week apart, with both dates, and not about the two in spring and autumn", /Jacques Busin/.test(tw) && /from your cellar/.test(tw) && /drunk elsewhere · 8\/10/.test(tw) && !/Krug/.test(tw), tw);
+  await p.click("#tidyTwice [data-two]"); await p.waitForTimeout(200); check("…two bottles: both stay, and it isn't asked again", await p.isHidden("#tidyTwice") && (await E()).length === 4);
+  await p.evaluate(() => { localStorage.removeItem("vinTwice"); tidyRender(); }); await p.click("#tidyTwice [data-one]"); await p.waitForTimeout(1500); const after = await E();
+  check("…one bottle: the extra goes, the cellar's stays and has the score", after.length === 3 && after.some(x => x === "Jacques Busin|false|2026-12-24|8") && await p.isHidden("#tidyTwice"), JSON.stringify(after));
+  await p.click("#tidyCancel"); await p.click('#actBtns button:has-text("Undo")'); await p.waitForTimeout(1200); check("…and Undo brings it back", (await E()).length === 4, JSON.stringify(await E()));
   check("no console errors", !errs.length, errs.join(" | "));
   await b.close();
   const n = results.filter(Boolean).length; console.log(`\n${n}/${results.length} passed`); process.exit(n === results.length ? 0 : 1);
