@@ -1136,7 +1136,7 @@ function loadKind(){
 function setKindLocal(k, keepStored){
   KIND = k; document.documentElement.dataset.kind = k; $("acctKind").value = k;
   if(!keepStored) try{ localStorage.setItem(kindKey(), k); }catch(e){}
-  if(k!=="private" && !window.BIZ){ const s = document.createElement("script"); s.src = "business.js?v=22";
+  if(k!=="private" && !window.BIZ){ const s = document.createElement("script"); s.src = "business.js?v=23";
     s.onload = ()=>{ if(WINES.length){ renderOverview(); renderTable(); } }; document.head.appendChild(s); }
   else if(window.BIZ) BIZ.apply();
 }
@@ -1493,7 +1493,7 @@ function renderTable(){
     const loc = sp ? `<button type="button" class="wloc wstg" data-stg="${w.row}" title="${esc(tr("Show it in Storage"))}">${svgi("pin")} ${esc(sp)}</button>` : w.location ? `<span class="wloc">${svgi("pin")} ${esc(w.location)}</span>` : "";
     // the commune in its own span: with the Commune column shown (cellar-qol.js) it isn't said twice
     const cm = w.commune && w.commune!==w.name ? w.commune : "";
-    const where = (cm ? `<span class="ocm">${esc(cm)}${w.region||w.country ? " · " : ""}</span>` : "") + esc(w.region||"") + (w.country ? `<span class="ctry">${w.region ? " · " : ""}${esc(cName(w.country))}</span>` : "");
+    const where = (cm ? `<span class="ocm">${esc(cm)}${w.region||w.country ? "<i> · </i>" : ""}</span>` : "") + esc(w.region||"") + (w.country ? `<span class="ctry">${w.region ? " · " : ""}${esc(cName(w.country))}</span>` : "");
     return `<tr class="main${w.left===0?" gone":""}" data-i="${i}" data-row="${w.row}" tabindex="0" aria-level="1" aria-expanded="false">
       <td class="c-prod"><span class="prod">${esc(w.producer)}</span>${badge}${rbadge}<br class="ponly"><span class="wname ponly">${dot}${fmtChip(w)}${esc(nm)}${classChip(w, !!nm)}${w.rating?` · <span class="myscore">${w.rating}/10</span>`:""}</span>${loc?`<br class="ponly"><span class="ponly">${loc}</span>`:""}</td>
       <td class="c-wine"><span class="wname">${dot}${wine}</span>${loc}</td>
@@ -1651,7 +1651,7 @@ async function loadData(quiet){
     if(!$("pageStorage").hidden) openStorage(); // opened at #storage: it waited for the cellar
     else stgPeek(); // where the wines are in Storage, for the list
     if(!VINT_W && VINT_CELLAR.length) drawVintages(VINT_CELLAR); // drawn while hidden (no width yet): again, for the width it has now
-    if(!window.CELLAR_QOL) loadJS("list-ui.js?v=2").then(()=>loadJS("cellar-qol.js?v=20")).catch(()=>{}); // the conveniences: swipes, keys, several wines at once
+    if(!window.CELLAR_QOL) loadJS("list-ui.js?v=3").then(()=>loadJS("cellar-qol.js?v=20")).catch(()=>{}); // the conveniences: swipes, keys, several wines at once
     if(/^test/i.test(cfg.user||"") && !window.TESTKIT) loadJS("testkit.js?v=2").then(()=>TESTKIT.mount()).catch(()=>{}); // test data
     loadJournalSilently(); refreshDeleted(); checkOwner(); takePrefill();
     if(location.hash === "#tour"){ history.replaceState(null, "", location.pathname + location.search); startTour(); } // the help page's link // checkOwner asks "me", which says if the feed is on
@@ -1871,7 +1871,7 @@ function showGate(msg){
   $("who").hidden = true; $("who").textContent = "";
   $("gateApiWrap").hidden = !!cfg.api;
   $("gateErr").textContent = msg||"";
-  if(!document.getElementById("bizband")) loadJS("landing-biz.js?v=5").catch(()=>{});
+  if(!document.getElementById("bizband")) loadJS("landing-biz.js?v=6").catch(()=>{});
   // On phones the atlas sits above the login; focusing would pop the keyboard and scroll past it.
   // Only if nothing has the focus yet: on a slow machine the moment came after typing had begun in another field, and
   // the rest of the typing went into the username (CI's sign-ups: "bodilbodil@example.com")
