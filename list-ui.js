@@ -55,24 +55,24 @@
 
   document.head.insertAdjacentHTML("beforeend", `<style>
 #fChips{display:none} #fixNote{font-size:13.5px;color:var(--muted);margin:0 0 8px} #fixNote:empty{display:none} #fixNote b{color:var(--ink)}
-#fBtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);font:600 15px/1 var(--sans,system-ui);cursor:pointer}
+#fBtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 8px;border:0;background:none;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1.5px;text-underline-offset:6px;font:600 15px/1 var(--sans,system-ui);cursor:pointer}
 #fBtn b{background:var(--accent);color:var(--accent-ink,#fff);border-radius:99px;min-width:20px;padding:3px 5px;font-size:12px;text-align:center} #fBtn b:empty{display:none}
-#fChips button{flex:none;border:0;border-radius:99px;background:var(--ink);color:var(--bg);font:600 13px/1 var(--sans,system-ui);padding:0 12px;min-height:36px;cursor:pointer} #fChips .all{background:none;color:var(--accent)}
+#fChips button{flex:none;border:0;border-bottom:2px solid var(--accent);background:none;color:var(--ink);font:600 13px/1 var(--sans,system-ui);padding:0 2px;min-height:36px;cursor:pointer} #fChips .all{border-color:transparent;color:var(--accent)}
 #fSheet .frow{display:grid;grid-template-columns:minmax(84px,34%) 1fr;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px} #fSheet .frow:has(>select[hidden]){display:none} #fSheet select{width:100%;min-width:0}
 .acqd{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)} .acqd[hidden]{display:none}
 .acqd input{border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink);font:inherit;font-size:14px;padding:7px 8px} .acqt{color:var(--ink)}
-@media(min-width:701px){#pageCellar .filters{position:relative;flex-wrap:nowrap;z-index:5} #pageCellar .filters input[type=search]{min-width:0;flex:1 1 auto} #pageCellar .filters>select{flex:none;max-width:220px;min-height:38px} #fBtn{flex:none;min-height:38px;font-size:14px} #fBtn:hover,#fBtn[aria-expanded=true]{border-color:var(--accent)} #clear{flex:none}
-#fSheet{position:absolute;inset:calc(100% + 8px) 0 auto auto;width:min(640px,100%);padding:0;background:none;overflow:visible;z-index:30} #fSheet .card{width:100%;max-width:none;margin:0;padding:14px 20px 16px;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(20,12,16,.2)} #fSheet h2,#fSheet [id=fNone]:disabled{display:none}
+@media(min-width:701px){#pageCellar .filters{position:relative;flex-wrap:nowrap;z-index:5} #pageCellar .filters input[type=search]{min-width:0;flex:1 1 auto} #pageCellar .filters>select{flex:none;max-width:220px;min-height:38px} #fBtn{flex:none;min-height:38px;font-size:14px} #fBtn:hover,#fBtn[aria-expanded=true]{color:var(--accent);text-decoration-color:currentColor} #clear{flex:none}
+#fSheet{position:absolute;inset:calc(100% + 8px) 0 auto auto;width:min(640px,100%);padding:0;background:none;overflow:visible;z-index:30} #fSheet .card{width:100%;max-width:none;margin:0;padding:14px 20px 16px;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 14px 40px rgba(20,12,16,.2)} #fSheet h2,#fSheet [id=fNone]:disabled{display:none}
 #fRows{display:grid;grid-template-columns:1fr 1fr;gap:0 28px} #fSheet .frow{grid-template-columns:104px minmax(0,1fr);border:0;padding:5px 0;font-size:14px} #fSheet select{min-height:38px} #fSheet .acqd{grid-column:1/-1;padding:5px 0} #fSheet .fend{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}
-#fChips:not(:empty){display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px} #fChips button{min-height:30px} #fChips button:hover{background:var(--accent)} #fChips .all{display:none}}
+#fChips:not(:empty){display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px} #fChips button{min-height:30px} #fChips button:hover{color:var(--accent)} #fChips .all{display:none}}
 #fView{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;margin:2px 0 10px} #fView .viewswitch{margin:0 auto 0 0} #fTools{display:flex;align-items:center;gap:8px} #fTools .count{margin:0}
 @media(max-width:700px){
-#fChips:not(:empty){display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 8px;padding:0 16px}
+#fChips:not(:empty){display:flex;gap:6px;column-gap:16px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 8px;padding:0 16px}
 body:has(#sommPanel:not([hidden])) :is(#toast,#actbar){visibility:hidden} /* a notice waits until the chat is closed */
 #fChips:not(:empty) ~ #prioPanel{display:none} /* filtered: the wines come next */
 #fMeta{display:flex;align-items:center;gap:10px;margin:0 0 8px} #fMeta .count{margin:0 auto 0 0;white-space:normal}
 #pageCellar .filters{flex-wrap:nowrap} .filters input[type=search]{min-width:0}
-#fSheet select{min-height:42px} #fSheet .acqd{display:grid;grid-template-columns:auto 1fr;padding:8px 0} #fSheet .acqd[hidden]{display:none} #fSheet .acqd input{min-width:0;min-height:42px}
+#fSheet select{min-height:42px;border:0} #fSheet .acqd{display:grid;grid-template-columns:auto 1fr;padding:8px 0} #fSheet .acqd[hidden]{display:none} #fSheet .acqd input{min-width:0;min-height:42px}
 #fSheet .fend{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));display:flex;gap:10px;background:var(--bg);padding:14px 0 calc(8px + env(safe-area-inset-bottom))} #fSheet .fend .btn{flex:1;justify-content:center;min-height:46px;font-size:15px}
 }</style>`);
   $("fReady").insertAdjacentHTML("afterend", `<select id="fAcq"></select><span class="acqd" id="fAcqD" hidden><span></span><input type="date" id="fAcqA"><span></span><input type="date" id="fAcqB"></span><select id="fSort"></select>`);

@@ -1148,5 +1148,6 @@ Object.assign(window.I18N_DICT.da = window.I18N_DICT.da || {}, {
   "shelf {0}, no. {1}, behind": "hylde {0}, nr. {1}, bagved",
   "shelf {0}, no. {1}, row {2} from the front": "hylde {0}, nr. {1}, række {2} forfra",
   "In Storage: {0}": "På lageret: {0}",
+  "Choose a photo": "Vælg et foto",
   "Btl.": "Fl."
 });

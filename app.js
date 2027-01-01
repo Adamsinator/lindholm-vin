@@ -1304,7 +1304,7 @@ function detailHTML(w){
   // facts, notes, actions, your settings, links
   const pn = PRODUCER_NOTES[w.producer], sc = suggestClass(w);
   const cells = [
-    ["Wine", w.name],["Vintage", w.vintage||"NV"],["Region", [w.region, w.country && countryLabel(w.country)].filter(Boolean).join(", ")],["Commune", w.commune],
+    ["Wine", w.name],["Vintage", w.vintage||"NV"],["Region", [w.region, w.country && cName(w.country)].filter(Boolean).join(", ")],["Commune", w.commune],
     ["Classification", w.classification || (sc ? "≈ "+sc.cls+" ("+tr("suggested")+")" : "")],["Colour", w.style ? tr(STYLE_EN[w.style]||w.style) : ""],["Grape", w.grape],
     ["In cellar", isElsewhere(w) ? "" : btl(Math.max(0,w.left))],["Bought", btl(w.qty)],["Enjoyed", w.drunk?btl(w.drunk):""],
     [KIND==="private" ? "Price" : "Cost price", SHOW_PRICES && w.price ? kr(w.price) : w.gift ? tr("A gift") : ""],["Source", w.source],
@@ -2294,7 +2294,7 @@ $("addMany").addEventListener("click", withTools(()=>{ $("addModal").classList.r
 const SOMM = {ready:null};
 // the import, export and tidy-up tools (tidy.js, import.js, export.js): not needed to show the cellar, so fetched once
 // it's on screen; whatever uses them waits for them first
-const TOOLS_JS = ["tidy.js?v=6", "tidy-ui.js?v=5", "import.js?v=9", "import-ui.js?v=3", "export.js?v=3", "share-ui.js?v=1"]; let TOOLS_LOAD = null;
+const TOOLS_JS = ["tidy.js?v=6", "tidy-ui.js?v=5", "import.js?v=9", "import-ui.js?v=4", "export.js?v=3", "share-ui.js?v=1"]; let TOOLS_LOAD = null;
 function needTools(){ return window.TIDY && window.TIDY_UI && window.IMPORT && window.IMPORT_UI && window.EXPORT && window.SHARE_UI ? Promise.resolve() : TOOLS_LOAD || (TOOLS_LOAD = Promise.all(TOOLS_JS.map(loadJS)).catch(e => { TOOLS_LOAD = null; throw e; })); }
 // each file once: a second call while the first is still on its way gets the same promise, so a script that wraps a
 // function (cellar-qol.js wraps renderOverview) can't run twice; a failed load is forgotten so it can be tried again
@@ -3228,6 +3228,8 @@ function enjoyTarget(entry){
   const pick = f => (J_ROW && WINES.find(w=>w.row===J_ROW && f(w))) || WINES.find(f);
   const logged = pick(w=>same(w) && w.drunk>0 && w.drunkDate===date);
   if(logged) return {kind:"logged", wine:logged, elsewhere:isElsewhere(logged)};
+  const own = J_ROW && WINES.find(w=>w.row===J_ROW && same(w) && w.drunk>0 && !w.left); // its last bottle is drunk: nothing to add, whatever the note's date
+  if(own) return {kind:"logged", wine:own, elsewhere:isElsewhere(own)};
   const owned = pick(w=>same(w) && w.left>0);
   if(owned) return {kind:"cellar", wine:owned};
   return {kind:"new"};
@@ -3578,6 +3580,8 @@ function openJournalModal(prefill){
   $("jEnjoy").checked = true; // journaling a wine means you drank it
   $("jDate").value = todayStr();
   if(prefill){
+    const w = WINES.find(x=>x.row===J_ROW); // from Enjoyed: the day it was drunk and the score it has
+    if(w && w.drunk>0 && (!w.left || location.hash==="#enjoyed" || w.drunkDate===todayStr())){ if(w.drunkDate) $("jDate").value = w.drunkDate; if(w.rating) $("jRating").value = matchOpt($("jRating"), String(w.rating)); }
     $("jProducer").value = prefill.producer || "";
     $("jWine").value = prefill.wine || "";
     $("jVintage").value = prefill.vintage || "";
@@ -3714,8 +3718,8 @@ $("jForm").addEventListener("submit", async e=>{
         }
         if(r2){ WINES = normalize(r2.wines); renderOverview(); renderTable(); renderEnjoyed(); }
       }catch(e2){ /* journal saved regardless */ }
-    }else if(!tOld && t.kind==="logged" && !t.elsewhere && entry.rating !== "" && !t.wine.rating){
-      // the bottle was marked drunk from the cellar first: tonight's score becomes the wine's if it had none
+    }else if(!tOld && t.kind==="logged" && !t.elsewhere && entry.rating !== "" && Number(entry.rating) !== Number(t.wine.rating||0)){
+      // the bottle was marked drunk first: one bottle, one score, so a new one here is Enjoyed's too
       try{
         const r5 = await api({action:"rate", row:t.wine.row, rating:entry.rating});
         WINES = normalize(r5.wines); renderOverview(); renderTable(); renderEnjoyed();

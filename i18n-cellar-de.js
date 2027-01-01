@@ -1148,5 +1148,6 @@ Object.assign(window.I18N_DICT.de = window.I18N_DICT.de || {}, {
   "shelf {0}, no. {1}, behind": "Boden {0}, Nr. {1}, hinten",
   "shelf {0}, no. {1}, row {2} from the front": "Boden {0}, Nr. {1}, Reihe {2} von vorn",
   "In Storage: {0}": "Im Lager: {0}",
+  "Choose a photo": "Foto auswählen",
   "Btl.": "Fl."
 });

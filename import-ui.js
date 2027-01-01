@@ -2,6 +2,46 @@
 // the browser (import.js), checked with the tidy-up's spellings (tidy.js), then sent in parts ('addmany'). Loaded with
 // the tools once the cellar is on screen, so the cellar page doesn't wait for it; it uses app.js's globals.
 "use strict";
+// what Import, Export and Tidy up look like, with them
+document.head.insertAdjacentHTML("beforeend", `<style>
+.modal .card.imp{max-width:880px}
+.impdrop{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:120px;border:2px dashed var(--line);border-radius:var(--r-lg);background:var(--card2);cursor:pointer;text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--ink)!important;padding:16px;text-align:center}
+.impdrop.over{border-color:var(--accent);background:var(--bg)}
+.impdrop input{width:auto!important;max-width:100%}
+.impfile{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
+.impfile select{width:auto!important}
+.imphint{font-size:13px;color:var(--muted);margin:8px 0 4px}
+.impcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.2fr);gap:4px 10px;align-items:center;font-size:13px;max-height:38vh;overflow:auto;padding:6px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.impcols .ih{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.impcols .il{font-weight:600;overflow-wrap:anywhere}
+.impcols .is{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.impcols select{padding:5px 6px!important;font-size:13px!important}
+.impcols select.on{border-color:var(--accent)}
+.impprev{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);padding-bottom:10px} /* room for a scrollbar drawn over the content (macOS) */
+.impprev table{border-collapse:collapse;width:100%;font-size:12.5px}
+.impprev th,.impprev td{padding:5px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.impprev th{font-weight:600;color:var(--muted);background:var(--card2)}
+.impprev tr:last-child td{border-bottom:0}
+.impprev .dup{font-size:11px;color:var(--gold);font-weight:600}
+.impsum{font-size:14px;margin:10px 0 0}
+.impsum small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+.impfixes{max-height:30vh;overflow:auto;border:1px solid var(--line);border-radius:var(--r);padding:2px 10px 8px}
+.tidyhealth h3 .aimeta{font-weight:400;margin-left:6px}.thbars{display:grid;gap:6px;margin:6px 0 12px}
+.thbar{display:grid;grid-template-columns:8.5em 1fr 3.2em;align-items:center;gap:8px;font-size:13.5px}.thbar b{text-align:right;font-weight:600}
+.thbar i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--p),var(--line) var(--p))}
+.tlook{border-top:1px solid var(--line);padding:8px 0}.tlook summary{cursor:pointer;font-weight:600}.tlook summary .aimeta{font-weight:400}
+.tlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tlw{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.tlw:hover{border-color:var(--accent)}
+.impfixes label.jcheck{margin-top:6px;font-size:13px;align-items:flex-start}
+.impfixes .fixf{display:inline-block;min-width:92px;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+#impDup{border:1px solid var(--line);border-radius:var(--r);padding:6px 12px 10px;margin:12px 0 0}
+#impDup legend{font-size:13.5px;padding:0 4px}
+.expopts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.expopt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:12px 14px;height:auto}
+.expopt{padding-left:0!important}.expopt small{display:inline-block;font-size:12.5px;color:var(--muted);font-weight:400}
+@media (max-width:480px){.expopts{grid-template-columns:1fr}}
+@media (max-width:600px){.impcols{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.impcols .is{display:none}}
+</style>`);
 const IMP_FIELDS = {"":"— not imported —", producer:"Producer", name:"Vineyard / cuvée", commune:"Commune", region:"Region",
   country:"Country", classification:"Classification", type:"Type (red, white…)", grape:"Grape", vintage:"Vintage",
   qty:"Bottles", left:"Bottles left", drunk:"Drunk", price:"Price per bottle", value:"Value now", source:"Bought at",
